@@ -1,0 +1,782 @@
+import html
+import json
+import re
+import subprocess
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlparse
+
+import pandas as pd
+import streamlit as st
+
+BASE_DIR = Path(__file__).resolve().parent
+SOURCES_PATH = BASE_DIR / "sources.json"
+ARCHIVE_PATH = BASE_DIR / "archive.csv"
+STATE_PATH = BASE_DIR / "site_state.json"
+CRAWLER_PATH = BASE_DIR / "crawler.py"
+ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+
+# 8 大法規動態類別定義：(類別名稱, 色系邏輯 'red'|'yellow', 判定定義說明)
+CATEGORIES_META: list[tuple[str, str, str]] = [
+    ("管制加嚴", "red", "既有物質濃度限值加嚴、擴大禁用範圍或提高合規義務"),
+    ("新增列管物質", "red", "正式新增列入公約附錄、化審法第一種特定化學物質或管制清單"),
+    ("REACH Annex XVII規定變動", "red", "歐盟 REACH 附錄 17 條文正式增修或限制條件變更"),
+    ("PFAS管制清單更新", "red", "PFAS 專項管制清單、受管物質清冊或盤查範圍正式更新"),
+    ("豁免到期", "red", "特定用途豁免期限屆滿、延長審查或豁免正式終止"),
+    ("會議預告", "yellow", "締約方大會 COP、POPRC 審查委員會或法規審議會議預告與議程"),
+    ("修法草案討論", "yellow", "法規修訂草案、評估報告、工作計畫或早期政策研議"),
+    ("公眾諮詢", "yellow", "官方公開徵求利害關係人意見、豁免評估諮詢或提案意見徵集"),
+]
+
+CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_META}
+ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
+
+# 各來源機構簡稱與個別監測定義說明
+SOURCE_SHORT_NAMES: dict[str, str] = {
+    "斯德哥爾摩公約": "斯德哥爾摩公約",
+    "歐盟執委會環境總署 EC": "歐盟執委會 EC",
+    "美國 US EPA": "美國 US EPA",
+    "日本環境省 MOE": "日本環境省 MOE",
+    "日本經濟產業省 METI": "日本經產省 METI",
+}
+
+SOURCE_DEFINITIONS: dict[str, str] = {
+    "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
+    "歐盟執委會環境總署 EC": "歐盟執委會環境總署官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
+    "美國 US EPA": "美國環境保護署（EPA）PFAS 專責新聞與管制專區，追蹤聯邦飲用水標準、TSCA 申報與限制規範、PFAS 管制清單更新及最新執法政策。",
+    "日本環境省 MOE": "日本環境省化學物質審查與環境風險評估新聞專區，監測化審法審議結果、POPs 國內實施計畫、PFOS／PFOA 等物質環境基準與調查報告。",
+    "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
+}
+
+st.set_page_config(
+    page_title="國際法規與趨勢監測儀表板",
+    page_icon="🛡️",
+    layout="wide",
+)
+
+st.markdown(
+    """
+<style>
+.hero-tag {
+    color: #00D4FF;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.2rem;
+}
+.hero-title {
+    font-size: 2rem;
+    font-weight: 800;
+    margin-top: 0;
+    margin-bottom: 0.3rem;
+}
+.hero-sub {
+    color: #94A3B8;
+    font-size: 1rem;
+    margin-bottom: 1.1rem;
+}
+/* 頂部國家／機構純文字按鈕卡片樣式 */
+section.main [data-testid="stHorizontalBlock"] button,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button {
+    min-height: 76px !important;
+    border-radius: 12px !important;
+    padding: 12px 10px !important;
+    font-weight: 700 !important;
+    font-size: 1rem !important;
+    line-height: 1.45 !important;
+    white-space: pre-line !important;
+    transition: all 0.18s ease !important;
+}
+section.main [data-testid="stHorizontalBlock"] button[kind="secondary"],
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="secondary"] {
+    background: #141B2D !important;
+    border: 1px solid #2A3954 !important;
+    color: #CBD5E1 !important;
+}
+section.main [data-testid="stHorizontalBlock"] button[kind="secondary"]:hover,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="secondary"]:hover {
+    border-color: #00D4FF !important;
+    background: #1A2740 !important;
+    color: #FFFFFF !important;
+    transform: translateY(-2px);
+}
+section.main [data-testid="stHorizontalBlock"] button[kind="primary"],
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="primary"] {
+    background: linear-gradient(135deg, #0B314E 0%, #172A4A 100%) !important;
+    border: 2px solid #00D4FF !important;
+    box-shadow: 0 0 16px rgba(0, 212, 255, 0.32) !important;
+    color: #FFFFFF !important;
+}
+/* 8 大法規類別卡片網格（4 欄 × 2 列） */
+.cat-grid-8 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 8px;
+}
+.cat-card {
+    background: #141B2D;
+    border-radius: 12px;
+    padding: 16px 16px 14px 16px;
+    border: 1px solid #1E293B;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.cat-card-red {
+    border-top: 4px solid #FF4B7D;
+    background: linear-gradient(180deg, rgba(255, 75, 125, 0.08) 0%, #141B2D 45%);
+}
+.cat-card-yellow {
+    border-top: 4px solid #F59E0B;
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, #141B2D 45%);
+}
+.cat-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.cat-card-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    line-height: 1.35;
+}
+.cat-card-num-red {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #FF6B93;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+.cat-card-num-yellow {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: #FBBF24;
+    line-height: 1.1;
+    margin-bottom: 8px;
+}
+.cat-card-unit {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #94A3B8;
+    margin-left: 3px;
+}
+.cat-card-desc {
+    font-size: 0.82rem;
+    color: #94A3B8;
+    line-height: 1.48;
+    border-top: 1px solid #222F46;
+    padding-top: 8px;
+}
+.alert-card {
+    background: linear-gradient(135deg, #1E1B2E 0%, #2B1628 100%);
+    border: 1px solid #FF4B7D;
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.8rem;
+}
+.alert-title {
+    color: #FF6B93;
+    font-weight: 700;
+    font-size: 1.05rem;
+    margin-bottom: 0.4rem;
+}
+/* 自適應自動換行紀錄表（零水平捲軸） */
+.reg-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    background: #141B2D;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #1E293B;
+    font-size: 0.9rem;
+    margin-top: 6px;
+}
+.reg-table th {
+    background: #1B253B;
+    color: #94A3B8;
+    font-weight: 700;
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid #293548;
+}
+.reg-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #1E293B;
+    color: #E2E8F0;
+    vertical-align: top;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.55;
+}
+.reg-table tr:hover td {
+    background: #192236;
+}
+.reg-link {
+    color: #38BDF8;
+    text-decoration: none;
+    font-weight: 600;
+}
+.reg-link:hover {
+    text-decoration: underline;
+}
+.cat-badge-red {
+    display: inline-block;
+    background: rgba(255, 75, 125, 0.18);
+    color: #FF85A6;
+    border: 1px solid #FF4B7D;
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.cat-badge-yellow {
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.18);
+    color: #FCD34D;
+    border: 1px solid #F59E0B;
+    padding: 3px 9px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.muted-time {
+    color: #64748B;
+    font-size: 0.82rem;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
+
+def extract_iso_date(raw: str) -> str:
+    if not raw:
+        return ""
+    m = ISO_DATE_RE.search(str(raw))
+    return m.group(1) if m else ""
+
+
+def infer_sub_category(level: str, title: str, summary: str) -> str:
+    blob = f"{title} {summary}".lower()
+    if level == "重大":
+        if "reach" in blob or "annex xvii" in blob or "附錄 17" in blob or "附錄17" in blob:
+            return "REACH Annex XVII規定變動"
+        if "pfas" in blob or "全氟" in blob:
+            return "PFAS管制清單更新"
+        if "豁免" in blob or "exemption" in blob:
+            return "豁免到期"
+        if "新增" in blob or "列管" in blob or "指定" in blob or "第一種特定" in blob:
+            return "新增列管物質"
+        return "管制加嚴"
+    else:
+        if "諮詢" in blob or "意見" in blob or "consultation" in blob or "views" in blob:
+            return "公眾諮詢"
+        if "會議" in blob or "締約" in blob or "委員會" in blob or "大會" in blob or "meeting" in blob or "poprc" in blob:
+            return "會議預告"
+        return "修法草案討論"
+
+
+def load_sources() -> list[dict]:
+    if not SOURCES_PATH.exists():
+        return []
+    try:
+        return json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def load_site_state() -> dict:
+    if not STATE_PATH.exists():
+        return {}
+    try:
+        return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def load_archive(state: dict) -> pd.DataFrame:
+    cols = [
+        "頁面更新時間",
+        "來源機構",
+        "頁面標題",
+        "網址",
+        "變更類型",
+        "分級",
+        "細分類",
+        "中文摘要",
+        "建議處置",
+        "巡查時間",
+    ]
+    if not ARCHIVE_PATH.exists():
+        return pd.DataFrame(columns=cols + ["_eff_date", "_month_key", "_color"])
+    df = pd.read_csv(ARCHIVE_PATH, encoding="utf-8-sig").fillna("")
+
+    if "分級" in df.columns:
+        df = df[df["分級"].isin(["重大", "重要"])].copy()
+
+    if "來源機構" not in df.columns:
+        df["來源機構"] = "斯德哥爾摩公約"
+    if "巡查時間" not in df.columns:
+        df["巡查時間"] = df["日期"] if "日期" in df.columns else ""
+    if "頁面更新時間" not in df.columns:
+        page_dates = []
+        for _, row in df.iterrows():
+            u = str(row.get("網址", ""))
+            st_info = state.get(u) if isinstance(state.get(u), dict) else {}
+            dt = (
+                st_info.get("page_updated")
+                or extract_iso_date(st_info.get("lastmod", ""))
+                or extract_iso_date(u)
+                or "未標註"
+            )
+            page_dates.append(dt)
+        df["頁面更新時間"] = page_dates
+
+    if "細分類" not in df.columns:
+        df["細分類"] = ""
+
+    fixed_subs: list[str] = []
+    for _, row in df.iterrows():
+        lv = str(row["分級"]).strip()
+        sc = str(row["細分類"]).strip()
+        if sc not in ALL_VALID_CATS:
+            sc = infer_sub_category(lv, str(row.get("頁面標題", "")), str(row.get("中文摘要", "")))
+        fixed_subs.append(sc)
+    df["細分類"] = fixed_subs
+
+    for c in cols:
+        if c not in df.columns:
+            df[c] = ""
+    df = df[cols].iloc[::-1].reset_index(drop=True)
+
+    eff_dates: list[str] = []
+    for _, r in df.iterrows():
+        d1 = extract_iso_date(str(r["頁面更新時間"]))
+        d2 = extract_iso_date(str(r["巡查時間"]))
+        eff_dates.append(d1 or d2 or "")
+    df["_eff_date"] = eff_dates
+    df["_month_key"] = [d[:7] if len(d) >= 7 else "未標註日期" for d in eff_dates]
+    df["_color"] = [CAT_COLOR_MAP.get(str(c), "yellow") for c in df["細分類"]]
+
+    # 排序邏輯：1. 紅色警示固定排最前面 2. 同色系內依更新日期由新到舊 3. 同日期保留最新巡查在前
+    df["_priority"] = df["_color"].map({"red": 0, "yellow": 1}).fillna(2)
+    df["_orig_order"] = range(len(df))
+    df = (
+        df.sort_values(
+            by=["_priority", "_eff_date", "_orig_order"],
+            ascending=[True, False, True],
+            kind="mergesort",
+        )
+        .drop(columns=["_priority", "_orig_order"])
+        .reset_index(drop=True)
+    )
+    return df
+
+
+def resolve_page_source(url: str, page_info: dict, host_to_name: dict[str, str]) -> str:
+    if isinstance(page_info, dict) and page_info.get("source"):
+        return str(page_info["source"])
+    host = (urlparse(url).hostname or "").lower()
+    for allowed_host, name in host_to_name.items():
+        if host == allowed_host or host.endswith("." + allowed_host):
+            return name
+    return "其他來源"
+
+
+def render_category_badge(cat_name: str) -> str:
+    safe_cat = html.escape(cat_name)
+    if CAT_COLOR_MAP.get(cat_name) == "red":
+        return f'<span class="cat-badge-red">🔴 {safe_cat}</span>'
+    return f'<span class="cat-badge-yellow">🟡 {safe_cat}</span>'
+
+
+def render_records_table(target_df: pd.DataFrame) -> None:
+    rows_html = []
+    for _, r in target_df.iterrows():
+        p_upd = html.escape(str(r["頁面更新時間"] or "未標註"))
+        src = html.escape(str(r["來源機構"]))
+        title = html.escape(str(r["頁面標題"]))
+        url = html.escape(str(r["網址"]))
+        cat_badge = render_category_badge(str(r["細分類"]))
+        summary = html.escape(str(r["中文摘要"]))
+        action = html.escape(str(r["建議處置"]))
+        c_time = html.escape(str(r["巡查時間"]))
+        rows_html.append(
+            f"<tr>"
+            f"<td><b>{p_upd}</b></td>"
+            f"<td>{src}</td>"
+            f"<td><a class='reg-link' href='{url}' target='_blank'>{title} ↗</a></td>"
+            f"<td>{cat_badge}</td>"
+            f"<td>{summary}</td>"
+            f"<td>{action}</td>"
+            f"<td class='muted-time'>{c_time}</td>"
+            f"</tr>"
+        )
+
+    table_html = (
+        "<table class='reg-table'>"
+        "<colgroup>"
+        "<col style='width:9%;'>"
+        "<col style='width:11%;'>"
+        "<col style='width:18%;'>"
+        "<col style='width:13%;'>"
+        "<col style='width:27%;'>"
+        "<col style='width:14%;'>"
+        "<col style='width:8%;'>"
+        "</colgroup>"
+        "<thead><tr>"
+        "<th>頁面更新時間</th>"
+        "<th>來源機構</th>"
+        "<th>頁面標題（點擊開啟）</th>"
+        "<th>法規動態類別</th>"
+        "<th>中文摘要</th>"
+        "<th>建議處置</th>"
+        "<th>巡查時間</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody>"
+        "</table>"
+    )
+    st.markdown(table_html, unsafe_allow_html=True)
+
+
+sources_cfg = load_sources()
+host_to_name = {s["allowed_host"].lower(): s["name"] for s in sources_cfg if "allowed_host" in s and "name" in s}
+state = load_site_state()
+df_all = load_archive(state)
+
+source_names: list[str] = [s["name"] for s in sources_cfg if "name" in s]
+for src_in_csv in df_all["來源機構"].unique().tolist():
+    if src_in_csv and src_in_csv not in source_names:
+        source_names.append(src_in_csv)
+
+state_by_source: dict[str, list[dict]] = {name: [] for name in source_names}
+for url, info in state.items():
+    if not isinstance(info, dict):
+        continue
+    sname = resolve_page_source(url, info, host_to_name)
+    state_by_source.setdefault(sname, []).append(info)
+
+# --- 左側控制面板 ---
+with st.sidebar:
+    st.markdown("### 🛰️ 監測控制中心")
+    st.caption(f"已納管來源：{len(source_names):,} 個國際官方機構")
+    st.caption("核心主題：PFAS、POPs、內分泌干擾物、REACH Annex XVII")
+    st.divider()
+
+    if st.button("🚀 立即執行一次巡查", use_container_width=True, type="primary"):
+        with st.spinner("正在巡查多國官網並呼叫 Gemini AI 判讀，請稍候..."):
+            proc = subprocess.run(
+                [sys.executable, str(CRAWLER_PATH)],
+                cwd=str(BASE_DIR),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            st.session_state["last_log"] = (proc.stdout or "") + "\n" + (proc.stderr or "")
+            st.session_state["last_code"] = proc.returncode
+        st.rerun()
+
+    if "last_log" in st.session_state:
+        if st.session_state.get("last_code") == 0:
+            st.success("巡查完成，數據已更新！")
+        else:
+            st.error("執行過程中出現錯誤，請展開紀錄查看。")
+        with st.expander("查看上次執行紀錄"):
+            st.code(st.session_state["last_log"], language="text")
+
+    st.divider()
+    if not df_all.empty:
+        export_cols = [c for c in df_all.columns if not c.startswith("_")]
+        csv_bytes = df_all[export_cols].to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
+        st.download_button(
+            label="📥 下載完整歸檔報表 (CSV)",
+            data=csv_bytes,
+            file_name="reg_monitor_report.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
+
+# --- 主畫面頂部標題 ---
+st.markdown('<div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>', unsafe_allow_html=True)
+st.markdown('<div class="hero-title">國際法規與趨勢監測儀表板</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="hero-sub">自動巡查公約、歐盟、美國、日本官網變更，由 Gemini AI 判讀 PFAS / POPs / 內分泌干擾物 / REACH Annex XVII 動態類別</div>',
+    unsafe_allow_html=True,
+)
+
+# --- 頂部純文字按鈕式國家／視角切換卡片 ---
+GLOBAL_VIEW_KEY = "全球總覽"
+view_options = [GLOBAL_VIEW_KEY] + source_names
+if "selected_view" not in st.session_state or st.session_state["selected_view"] not in view_options:
+    st.session_state["selected_view"] = GLOBAL_VIEW_KEY
+
+st.caption("點擊下方卡片切換檢視範圍（目前亮框為作用中視角）：")
+nav_cols = st.columns(len(view_options))
+for idx, opt in enumerate(view_options):
+    is_active = st.session_state["selected_view"] == opt
+    if opt == GLOBAL_VIEW_KEY:
+        short_label = "全球總覽"
+        page_cnt = sum(len(v) for v in state_by_source.values())
+    else:
+        short_label = SOURCE_SHORT_NAMES.get(opt, opt)
+        page_cnt = len(state_by_source.get(opt, []))
+    btn_caption = f"{short_label}\n監測 {page_cnt:,} 頁"
+    if nav_cols[idx].button(
+        btn_caption,
+        key=f"nav_btn_{idx}",
+        use_container_width=True,
+        type="primary" if is_active else "secondary",
+    ):
+        st.session_state["selected_view"] = opt
+        st.rerun()
+
+selected_view = st.session_state["selected_view"]
+
+if selected_view == GLOBAL_VIEW_KEY:
+    df = df_all.copy()
+    active_pages = [p for plist in state_by_source.values() for p in plist]
+else:
+    df = df_all[df_all["來源機構"] == selected_view].copy()
+    active_pages = state_by_source.get(selected_view, [])
+
+st.write("")
+
+# --- 頂部 4 欄概覽 KPI ---
+total_pages = len(active_pages)
+total_attachments = sum(len(p.get("attachments") or []) for p in active_pages)
+red_count = int((df["_color"] == "red").sum()) if not df.empty else 0
+yellow_count = int((df["_color"] == "yellow").sum()) if not df.empty else 0
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
+c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
+c3.metric("🔴 紅色警示（強制變動）", f"{red_count:,} 筆")
+c4.metric("🟡 黃色關注（程序動態）", f"{yellow_count:,} 筆")
+
+# --- 各國監測狀態總表（僅在「全球總覽」顯示） ---
+if selected_view == GLOBAL_VIEW_KEY and source_names:
+    st.divider()
+    st.subheader("🌍 各國／機構監測狀態總表")
+    overview_rows = []
+    for name in source_names:
+        pages_list = state_by_source.get(name, [])
+        sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
+        last_times = [p.get("last_checked", "") for p in pages_list if p.get("last_checked")]
+        last_checked = max(last_times)[:16].replace("T", " ") if last_times else "尚未巡查"
+        att_total = sum(len(p.get("attachments") or []) for p in pages_list)
+        red_sub = int((sub_df["_color"] == "red").sum()) if not sub_df.empty else 0
+        yel_sub = int((sub_df["_color"] == "yellow").sum()) if not sub_df.empty else 0
+        overview_rows.append(
+            {
+                "來源機構": name,
+                "監測頁數": f"{len(pages_list):,}",
+                "追蹤附件": f"{att_total:,}",
+                "🔴 紅色警示": f"{red_sub:,}",
+                "🟡 黃色關注": f"{yel_sub:,}",
+                "最後巡查時間": last_checked,
+            }
+        )
+    overview_df = pd.DataFrame(overview_rows)
+    st.dataframe(overview_df, use_container_width=True, hide_index=True)
+
+# --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分） ---
+st.divider()
+st.subheader(f"📊 法規動態 8 大類別統計與定義（{selected_view}）")
+st.caption("視覺圖例：🔴 紅色卡片（5 項）代表強制性管制變動，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤")
+
+cards_html = []
+for cat_name, color_key, desc in CATEGORIES_META:
+    cnt = int((df["細分類"] == cat_name).sum()) if not df.empty else 0
+    card_cls = "cat-card-red" if color_key == "red" else "cat-card-yellow"
+    num_cls = "cat-card-num-red" if color_key == "red" else "cat-card-num-yellow"
+    dot = "🔴" if color_key == "red" else "🟡"
+    cards_html.append(
+        f'<div class="cat-card {card_cls}">'
+        f'<div>'
+        f'<div class="cat-card-top"><span class="cat-card-title">{dot} {html.escape(cat_name)}</span></div>'
+        f'<div class="{num_cls}">{cnt:,}<span class="cat-card-unit">筆</span></div>'
+        f'</div>'
+        f'<div class="cat-card-desc">{html.escape(desc)}</div>'
+        f'</div>'
+    )
+
+st.markdown(f'<div class="cat-grid-8">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+
+st.divider()
+
+# --- 紅色警示追蹤清單 ---
+st.subheader(f"🚨 紅色警示重點追蹤清單（{selected_view}）")
+red_df = df[df["_color"] == "red"] if not df.empty else pd.DataFrame()
+
+if red_df.empty:
+    st.info(f"「{selected_view}」目前暫無紅色警示項目，系統持續監測中。")
+else:
+    for _, row in red_df.iterrows():
+        st.markdown(
+            f"""
+<div class="alert-card">
+<div class="alert-title">🔴 [{html.escape(str(row['來源機構']))}] 【{html.escape(str(row['細分類']))}】 {html.escape(str(row['頁面標題']))}（更新：{html.escape(str(row['頁面更新時間']))}）</div>
+<div><b>重點摘要：</b>{html.escape(str(row['中文摘要']))}</div>
+<div style="margin-top:0.35rem;"><b>建議研析方向：</b>{html.escape(str(row['建議處置']))}</div>
+<div style="margin-top:0.4rem;"><a href="{html.escape(str(row['網址']))}" target="_blank" style="color:#00D4FF;">🔗 前往官方原文頁面</a></div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+st.divider()
+
+# --- 法規變更紀錄（近期動態 vs. 歷史封存庫分流，紅色警示固定排最前面） ---
+st.subheader(f"📋 法規變更與處置紀錄（{selected_view}）")
+
+if df.empty:
+    st.warning(f"「{selected_view}」目前尚無有效法規動態紀錄。")
+else:
+    labeled_cat_options = [
+        f"{'🔴' if color == 'red' else '🟡'} {name}" for name, color, _ in CATEGORIES_META
+    ]
+    label_to_raw_cat = {
+        f"{'🔴' if color == 'red' else '🟡'} {name}": name for name, color, _ in CATEGORIES_META
+    }
+
+    f1, f2, f3, f4 = st.columns([1.2, 2.4, 1.6, 1.1])
+    with f1:
+        color_filter = st.selectbox(
+            "1. 色系快篩",
+            options=["全部（紅＋黃）", "🔴 僅看紅色（5 項）", "🟡 僅看黃色（3 項）"],
+            index=0,
+        )
+    with f2:
+        selected_cat_labels = st.multiselect(
+            "2. 指定類別標籤（留空＝顯示全部）",
+            options=labeled_cat_options,
+            default=[],
+            placeholder="點選一或多個類別縮小範圍...",
+        )
+    with f3:
+        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、化審法...")
+    with f4:
+        recent_days_label = st.selectbox(
+            "4. 近期動態範圍",
+            options=["近 7 天", "近 30 天", "近 90 天"],
+            index=1,
+        )
+
+    days_map = {"近 7 天": 7, "近 30 天": 30, "近 90 天": 90}
+    cutoff_str = (datetime.now() - timedelta(days=days_map[recent_days_label])).strftime("%Y-%m-%d")
+
+    filtered = df.copy()
+    if color_filter.startswith("🔴"):
+        filtered = filtered[filtered["_color"] == "red"]
+    elif color_filter.startswith("🟡"):
+        filtered = filtered[filtered["_color"] == "yellow"]
+
+    if selected_cat_labels:
+        chosen_raw = [label_to_raw_cat[lbl] for lbl in selected_cat_labels]
+        filtered = filtered[filtered["細分類"].isin(chosen_raw)]
+
+    if keyword.strip():
+        kw = keyword.strip()
+        mask = (
+            filtered["頁面標題"].str.contains(kw, case=False, na=False)
+            | filtered["細分類"].str.contains(kw, case=False, na=False)
+            | filtered["中文摘要"].str.contains(kw, case=False, na=False)
+            | filtered["建議處置"].str.contains(kw, case=False, na=False)
+        )
+        filtered = filtered[mask]
+
+    is_recent = (filtered["_eff_date"] == "") | (filtered["_eff_date"] >= cutoff_str)
+    recent_df = filtered[is_recent]
+    history_df = filtered[~is_recent]
+
+    tab_recent, tab_archive = st.tabs(
+        [
+            f"📌 近期動態（{recent_days_label}：{len(recent_df):,} 筆）",
+            f"🗄️ 歷史封存庫（超過{recent_days_label.replace('近 ', '')}：{len(history_df):,} 筆）",
+        ]
+    )
+
+    with tab_recent:
+        if recent_df.empty:
+            st.info(f"在「{recent_days_label}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。")
+        else:
+            st.caption(
+                f"排序規則：🔴 紅色警示固定置頂，同色系內依更新時間由新到舊（共 {len(recent_df):,} 筆）"
+            )
+            render_records_table(recent_df)
+
+    with tab_archive:
+        show_all_months = st.checkbox("連同近 30 天資料一併依月份檢視", value=False)
+        archive_target = filtered if show_all_months else history_df
+
+        if archive_target.empty:
+            st.info(
+                f"目前尚無超過 {recent_days_label.replace('近 ', '')} 的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。"
+            )
+        else:
+            months = sorted(archive_target["_month_key"].unique().tolist(), reverse=True)
+            st.caption(f"共 {len(archive_target):,} 筆歷史紀錄，已自動歸類為 {len(months):,} 個月份資料夾：")
+            for idx_m, m_key in enumerate(months):
+                m_df = archive_target[archive_target["_month_key"] == m_key]
+                m_red = int((m_df["_color"] == "red").sum())
+                m_yel = int((m_df["_color"] == "yellow").sum())
+                folder_title = (
+                    f"📁 {m_key} 歸檔紀錄（共 {len(m_df):,} 筆｜"
+                    f"🔴 {m_red:,} · 🟡 {m_yel:,}）"
+                )
+                with st.expander(folder_title, expanded=(idx_m == 0)):
+                    render_records_table(m_df)
+
+# --- 最下方：監測資料來源網址與個別定義說明 ---
+st.divider()
+st.subheader("🌐 監測資料來源與範圍定義")
+st.caption(f"目前共納管 {len(sources_cfg):,} 個國際官方監測來源，以下列出各來源之監測入口網址、技術模式與個別業務定義：")
+
+if sources_cfg:
+    src_rows_html = []
+    for s in sources_cfg:
+        s_name = html.escape(str(s.get("name", "未命名來源")))
+        mode = str(s.get("mode", "crawl"))
+        target_url = str(s.get("sitemap_url") if mode == "sitemap" else s.get("start_url", ""))
+        safe_url = html.escape(target_url)
+        prefixes = s.get("allowed_prefixes") or []
+        prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
+        mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）" if mode == "sitemap" else f"專區爬蟲巡查（路徑：{prefix_str}）"
+        definition = SOURCE_DEFINITIONS.get(
+            str(s.get("name", "")),
+            "監測該官方機構發布之 PFAS、POPs、內分泌干擾物與化學品管制法規異動。",
+        )
+        src_rows_html.append(
+            f"<tr>"
+            f"<td><b>{s_name}</b></td>"
+            f"<td><a class='reg-link' href='{safe_url}' target='_blank'>{safe_url} ↗</a></td>"
+            f"<td>{html.escape(mode_desc)}</td>"
+            f"<td>{html.escape(definition)}</td>"
+            f"</tr>"
+        )
+
+    src_table_html = (
+        "<table class='reg-table'>"
+        "<colgroup>"
+        "<col style='width:16%;'>"
+        "<col style='width:28%;'>"
+        "<col style='width:20%;'>"
+        "<col style='width:36%;'>"
+        "</colgroup>"
+        "<thead><tr>"
+        "<th>來源機構</th>"
+        "<th>監測入口／Sitemap 網址</th>"
+        "<th>巡查模式與鎖定路徑</th>"
+        "<th>個別監測定義與範圍說明</th>"
+        "</tr></thead>"
+        f"<tbody>{''.join(src_rows_html)}</tbody>"
+        "</table>"
+    )
+    st.markdown(src_table_html, unsafe_allow_html=True)

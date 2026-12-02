@@ -1,0 +1,42 @@
+[
+  {
+    "name": "斯德哥爾摩公約",
+    "mode": "crawl",
+    "start_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
+    "allowed_host": "chm.pops.int",
+    "allowed_prefixes": [],
+    "max_pages": 100
+  },
+  {
+    "name": "歐盟執委會環境總署 EC",
+    "mode": "sitemap",
+    "sitemap_url": "https://environment.ec.europa.eu/sitemap.xml",
+    "allowed_host": "environment.ec.europa.eu",
+    "allowed_prefixes": ["/news/", "/topics/chemicals"],
+    "max_pages": 0
+  },
+  {
+    "name": "美國 US EPA",
+    "mode": "sitemap",
+    "sitemap_url": "https://www.epa.gov/sitemap.xml",
+    "allowed_host": "www.epa.gov",
+    "allowed_prefixes": ["/pfas/"],
+    "max_pages": 0
+  },
+  {
+    "name": "日本環境省 MOE",
+    "mode": "crawl",
+    "start_url": "https://www.env.go.jp/press/chemi/index.html",
+    "allowed_host": "www.env.go.jp",
+    "allowed_prefixes": ["/press/chemi/"],
+    "max_pages": 0
+  },
+  {
+    "name": "日本經濟產業省 METI",
+    "mode": "crawl",
+    "start_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
+    "allowed_host": "www.meti.go.jp",
+    "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
+    "max_pages": 0
+  }
+]

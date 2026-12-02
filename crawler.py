@@ -1,0 +1,938 @@
+# 多國國際法規監測引擎：雙主級×八細分類判讀、Windows/Linux 無頭瀏覽器自動補抓、Sitemap 智慧基準、Gmail 自動通知
+REQUEST_DELAY = 1.0
+AI_DELAY = 2.0
+GEMINI_MODEL = "gemini-2.5-flash"
+SITEMAP_INITIAL_FETCH_LIMIT = 15
+
+import csv
+import hashlib
+import html
+import json
+import os
+import re
+import smtplib
+import sys
+import time
+import xml.etree.ElementTree as ET
+from collections import deque
+from datetime import datetime
+from email.message import EmailMessage
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlparse, urlunparse
+
+import requests
+from bs4 import BeautifulSoup
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+BASE_DIR = Path(__file__).resolve().parent
+SOURCES_PATH = BASE_DIR / "sources.json"
+STATE_PATH = BASE_DIR / "site_state.json"
+ARCHIVE_PATH = BASE_DIR / "archive.csv"
+LOG_PATH = BASE_DIR / "last_run.log"
+REQUEST_TIMEOUT = 15
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
+
+MAJOR_SUBS = [
+    "管制加嚴",
+    "新增列管物質",
+    "REACH Annex XVII規定變動",
+    "PFAS管制清單更新",
+    "豁免到期",
+]
+IMPORTANT_SUBS = [
+    "會議預告",
+    "修法草案討論",
+    "公眾諮詢",
+]
+ALL_VALID_SUBS = MAJOR_SUBS + IMPORTANT_SUBS
+
+ATTACHMENT_RE = re.compile(r"\.(pdf|docx?|xlsx?)(?=$|[?&#/])", re.IGNORECASE)
+IMAGE_RE = re.compile(
+    r"\.(png|jpe?g|gif|webp|svg|bmp|ico|tiff?)(?=$|[?&#/])",
+    re.IGNORECASE,
+)
+ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+JS_BLOCK_RE = re.compile(
+    r"(enable javascript|javascript is disabled|javascript must be enabled|"
+    r"turn on javascript|requires javascript|browser does not support javascript|"
+    r"please enable cookies|access denied|403 forbidden)",
+    re.IGNORECASE,
+)
+NOISE_TAGS = ("script", "style", "nav", "header", "footer")
+WHITESPACE_RE = re.compile(r"\s+")
+
+CSV_HEADERS = [
+    "頁面更新時間",
+    "來源機構",
+    "頁面標題",
+    "網址",
+    "變更類型",
+    "分級",
+    "細分類",
+    "中文摘要",
+    "建議處置",
+    "巡查時間",
+]
+
+
+def normalize_text(value: str) -> str:
+    return WHITESPACE_RE.sub(" ", value).strip()
+
+
+def extract_iso_date(raw: str) -> str:
+    if not raw:
+        return ""
+    m = ISO_DATE_RE.search(str(raw))
+    return m.group(1) if m else ""
+
+
+def infer_sub_category(level: str, title: str, summary: str) -> str:
+    blob = f"{title} {summary}".lower()
+    if level == "重大":
+        if "reach" in blob or "annex xvii" in blob or "附錄 17" in blob or "附錄17" in blob:
+            return "REACH Annex XVII規定變動"
+        if "pfas" in blob or "全氟" in blob:
+            return "PFAS管制清單更新"
+        if "豁免" in blob or "exemption" in blob:
+            return "豁免到期"
+        if "新增" in blob or "列管" in blob or "指定" in blob or "第一種特定" in blob:
+            return "新增列管物質"
+        return "管制加嚴"
+    else:
+        if "諮詢" in blob or "意見" in blob or "consultation" in blob or "views" in blob:
+            return "公眾諮詢"
+        if "會議" in blob or "締約" in blob or "委員會" in blob or "大會" in blob or "meeting" in blob or "poprc" in blob:
+            return "會議預告"
+        return "修法草案討論"
+
+
+def is_unreadable_page(text: str) -> bool:
+    cleaned = (text or "").strip()
+    if len(cleaned) < 120:
+        return True
+    if JS_BLOCK_RE.search(cleaned[:1000]):
+        return True
+    return False
+
+
+def fetch_with_edge_fallback(url: str) -> str | None:
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return None
+
+    try:
+        with sync_playwright() as p:
+            try:
+                browser = p.chromium.launch(channel="msedge", headless=True)
+            except Exception:
+                browser = p.chromium.launch(headless=True)
+            try:
+                page = browser.new_page(user_agent=USER_AGENT)
+                page.goto(url, wait_until="domcontentloaded", timeout=25000)
+                page.wait_for_timeout(2000)
+                return page.content()
+            finally:
+                browser.close()
+    except Exception as exc:
+        print(f"    [瀏覽器補抓失敗] {exc}", flush=True)
+        return None
+
+
+def same_host(hostname: str | None, allowed_host: str) -> bool:
+    host = (hostname or "").lower()
+    target = allowed_host.lower()
+    return host == target or host.endswith("." + target)
+
+
+def match_prefixes(url: str, prefixes: list[str]) -> bool:
+    if not prefixes:
+        return True
+    path = (urlparse(url).path or "/").lower()
+    return any(path.startswith(p.lower()) for p in prefixes)
+
+
+def canonicalize(url: str) -> str:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    pairs = parse_qsl(parsed.query, keep_blank_values=True)
+    query = urlencode(sorted(pairs))
+    path = re.sub(r"/{2,}", "/", parsed.path or "/")
+    return urlunparse(("https", host, path, "", query, ""))
+
+
+def classify_link(
+    href: str, base_url: str, allowed_host: str, allowed_prefixes: list[str]
+) -> tuple[str, str | None]:
+    raw = (href or "").strip()
+    if not raw:
+        return "skip", None
+    lowered = raw.lower()
+    if lowered.startswith(("mailto:", "javascript:", "tel:", "data:")) or raw.startswith("#"):
+        return "skip", None
+
+    absolute = urljoin(base_url, raw)
+    parsed = urlparse(absolute)
+    if parsed.scheme not in ("http", "https"):
+        return "skip", None
+    if not same_host(parsed.hostname, allowed_host):
+        return "skip", None
+
+    canonical = canonicalize(absolute)
+    decoded = unquote(urlparse(canonical).path + "?" + urlparse(canonical).query)
+    if ATTACHMENT_RE.search(decoded):
+        return "attachment", canonical
+    if IMAGE_RE.search(decoded):
+        return "skip", None
+
+    probe = canonical.lower()
+    if "/ctl/" in probe or "login" in probe or "register" in probe or "search?" in probe:
+        return "skip", None
+    if not match_prefixes(canonical, allowed_prefixes):
+        return "skip", None
+    return "page", canonical
+
+
+def extract_html_date(soup: BeautifulSoup, url: str) -> str:
+    meta_keys = (
+        "article:modified_time",
+        "article:published_time",
+        "og:updated_time",
+        "dcterms.modified",
+        "dcterms.date",
+        "last-modified",
+        "date",
+    )
+    for meta in soup.find_all("meta"):
+        key = (meta.get("property") or meta.get("name") or meta.get("http-equiv") or "").lower().strip()
+        if key in meta_keys:
+            dt = extract_iso_date(meta.get("content") or "")
+            if dt:
+                return dt
+
+    for time_el in soup.find_all("time"):
+        dt = extract_iso_date(time_el.get("datetime") or time_el.get_text(" ", strip=True))
+        if dt:
+            return dt
+
+    return extract_iso_date(url)
+
+
+def parse_document(
+    page_html: str, base_url: str, allowed_host: str, allowed_prefixes: list[str]
+) -> tuple[str, str, list[str], list[str], str]:
+    soup = BeautifulSoup(page_html, "html.parser")
+    html_date = extract_html_date(soup, base_url)
+
+    attachments: list[str] = []
+    page_links: list[str] = []
+    seen_attachments: set[str] = set()
+    seen_pages: set[str] = set()
+    for anchor in soup.find_all("a", href=True):
+        kind, url = classify_link(anchor["href"], base_url, allowed_host, allowed_prefixes)
+        if url is None:
+            continue
+        if kind == "attachment" and url not in seen_attachments:
+            seen_attachments.add(url)
+            attachments.append(url)
+        elif kind == "page" and url not in seen_pages:
+            seen_pages.add(url)
+            page_links.append(url)
+
+    for tag in soup.find_all(NOISE_TAGS):
+        tag.decompose()
+
+    title = normalize_text(soup.title.get_text(" ", strip=True) if soup.title else "")
+    text = normalize_text(soup.get_text(" ", strip=True))
+    attachments.sort()
+    return title, text, attachments, page_links, html_date
+
+
+def make_content_hash(text: str, attachments: list[str]) -> str:
+    payload = text + "\n" + "\n".join(attachments)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def load_sources() -> list[dict]:
+    if not SOURCES_PATH.exists():
+        raise FileNotFoundError(f"找不到 {SOURCES_PATH}，請先建立 sources.json。")
+    return json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
+
+
+def load_state(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_state(path: Path, state: dict) -> None:
+    path.write_text(
+        json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def make_session() -> requests.Session:
+    session = requests.Session()
+    session.headers.update(
+        {
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8,de;q=0.7,ja;q=0.7",
+        }
+    )
+    return session
+
+
+def fetch_sitemap_entries(
+    session: requests.Session, sitemap_url: str, allowed_prefixes: list[str]
+) -> list[tuple[str, str]]:
+    results: list[tuple[str, str]] = []
+    try:
+        resp = session.get(sitemap_url, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        root = ET.fromstring(resp.content)
+    except Exception as exc:
+        print(f"    [警告] 讀取 Sitemap 失敗 ({sitemap_url})：{exc}", flush=True)
+        return results
+
+    tag_name = root.tag.split("}")[-1].lower()
+    if tag_name == "sitemapindex":
+        sub_locs = [
+            child.findtext("{*}loc")
+            for child in root.findall("{*}sitemap")
+            if child.findtext("{*}loc")
+        ]
+        print(f"    發現分頁型 Sitemap Index，共 {len(sub_locs)} 個子清單，正在掃描...", flush=True)
+        for sub_url in sub_locs:
+            results.extend(fetch_sitemap_entries(session, sub_url.strip(), allowed_prefixes))
+    elif tag_name == "urlset":
+        for url_el in root.findall("{*}url"):
+            loc = (url_el.findtext("{*}loc") or "").strip()
+            lastmod = (url_el.findtext("{*}lastmod") or "").strip()
+            if not loc:
+                continue
+            canonical = canonicalize(loc)
+            if match_prefixes(canonical, allowed_prefixes):
+                results.append((canonical, lastmod))
+    return results
+
+
+def crawl_via_sitemap(
+    source: dict, old_state: dict
+) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+    name = source["name"]
+    sitemap_url = source["sitemap_url"]
+    allowed_host = source["allowed_host"]
+    allowed_prefixes = source.get("allowed_prefixes") or []
+    max_pages = int(source.get("max_pages", 0))
+
+    session = make_session()
+    print(f"\n>>> [Sitemap 模式] 開始掃描【{name}】({sitemap_url})", flush=True)
+    entries = fetch_sitemap_entries(session, sitemap_url, allowed_prefixes)
+    print(f"    符合專區路徑之網址共 {len(entries)} 筆", flush=True)
+
+    to_fetch: list[tuple[str, str]] = []
+    for url, lastmod in entries:
+        prev = old_state.get(url)
+        if not isinstance(prev, dict):
+            to_fetch.append((url, lastmod))
+        elif lastmod and prev.get("lastmod") != lastmod:
+            to_fetch.append((url, lastmod))
+
+    to_fetch.sort(key=lambda x: x[1] or "", reverse=True)
+
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+    checked_at = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    fetch_limit = max_pages if max_pages > 0 else SITEMAP_INITIAL_FETCH_LIMIT
+    if len(to_fetch) > fetch_limit:
+        baseline_entries = to_fetch[fetch_limit:]
+        to_fetch = to_fetch[:fetch_limit]
+        for b_url, b_lastmod in baseline_entries:
+            pages[b_url] = {
+                "source": name,
+                "url": b_url,
+                "title": "",
+                "content_hash": "",
+                "attachments": [],
+                "lastmod": b_lastmod,
+                "page_updated": extract_iso_date(b_lastmod),
+                "last_checked": checked_at,
+                "baseline_only": True,
+            }
+        print(
+            f"    [智慧建檔] 已直接將 {len(baseline_entries)} 筆歷史網址寫入基準線（0 請求防 429），"
+            f"本次僅下載最新 {len(to_fetch)} 頁進行檢查。",
+            flush=True,
+        )
+    else:
+        print(f"    其中需要下載檢查（新增或 lastmod 異動）：{len(to_fetch)} 頁", flush=True)
+
+    consecutive_429 = 0
+    for idx, (url, lastmod) in enumerate(to_fetch, start=1):
+        if idx > 1:
+            time.sleep(REQUEST_DELAY)
+        print(f"  [{idx}/{len(to_fetch)}] {url}", flush=True)
+        try:
+            resp = session.get(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+            if resp.status_code == 429:
+                consecutive_429 += 1
+                print("    [限流保護] 收到 429，暫停 5 秒...", flush=True)
+                time.sleep(5)
+                if consecutive_429 >= 3:
+                    print("    [限流保護] 連續 3 次 429，暫停此來源下載，其餘留待下次巡查。", flush=True)
+                    break
+                continue
+            resp.raise_for_status()
+            consecutive_429 = 0
+        except requests.RequestException as exc:
+            print(f"    [警告] 連線失敗：{exc}", flush=True)
+            failures.append(url)
+            continue
+
+        if "html" not in resp.headers.get("Content-Type", "").lower():
+            continue
+        if resp.encoding is None or resp.encoding.lower() == "iso-8859-1":
+            resp.encoding = resp.apparent_encoding or "utf-8"
+
+        title, text, attachments, _, html_date = parse_document(
+            resp.text, resp.url, allowed_host, allowed_prefixes
+        )
+
+        if is_unreadable_page(text):
+            print("    [JS 偵測] 頁面需執行 JavaScript 或內容過短，改用無頭瀏覽器補抓...", flush=True)
+            rendered = fetch_with_edge_fallback(resp.url)
+            if rendered:
+                title, text, attachments, _, html_date = parse_document(
+                    rendered, resp.url, allowed_host, allowed_prefixes
+                )
+            if is_unreadable_page(text):
+                print("    [跳過] 無法取得有效頁面內容，不列入基準線與 AI 判讀。", flush=True)
+                failures.append(url)
+                continue
+
+        page_updated = html_date or extract_iso_date(lastmod)
+        pages[url] = {
+            "source": name,
+            "url": url,
+            "title": title,
+            "content_hash": make_content_hash(text, attachments),
+            "attachments": attachments,
+            "lastmod": lastmod,
+            "page_updated": page_updated,
+            "last_checked": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        page_texts[url] = text[:3000]
+
+    return pages, page_texts, failures
+def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+    name = source["name"]
+    start_url = canonicalize(source["start_url"])
+    allowed_host = source["allowed_host"]
+    allowed_prefixes = source.get("allowed_prefixes") or []
+    max_pages = int(source.get("max_pages", 0))
+
+    session = make_session()
+    queue: deque[str] = deque([start_url])
+    seen: set[str] = {start_url}
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+    attempted = 0
+    limit_label = "無上限" if max_pages <= 0 else f"{max_pages} 頁"
+
+    print(f"\n>>> [爬蟲模式] 開始巡查【{name}】({start_url})｜上限：{limit_label}", flush=True)
+
+    while queue and (max_pages <= 0 or attempted < max_pages):
+        url = queue.popleft()
+        if attempted:
+            time.sleep(REQUEST_DELAY)
+        attempted += 1
+        print(f"  [{attempted}/{limit_label}] {url}", flush=True)
+
+        try:
+            response = session.get(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+            response.raise_for_status()
+        except requests.RequestException as exc:
+            print(f"    [警告] 連線失敗：{exc}", flush=True)
+            failures.append(url)
+            continue
+
+        if "html" not in response.headers.get("Content-Type", "").lower():
+            continue
+        if response.encoding is None or response.encoding.lower() == "iso-8859-1":
+            response.encoding = response.apparent_encoding or "utf-8"
+
+        final_parsed = urlparse(response.url)
+        if not same_host(final_parsed.hostname, allowed_host):
+            continue
+
+        final_url = canonicalize(response.url)
+        seen.add(final_url)
+        title, text, attachments, page_links, html_date = parse_document(
+            response.text, response.url, allowed_host, allowed_prefixes
+        )
+
+        if is_unreadable_page(text):
+            print("    [JS 偵測] 頁面需執行 JavaScript 或內容過短，改用無頭瀏覽器補抓...", flush=True)
+            rendered = fetch_with_edge_fallback(response.url)
+            if rendered:
+                title, text, attachments, page_links, html_date = parse_document(
+                    rendered, response.url, allowed_host, allowed_prefixes
+                )
+            if is_unreadable_page(text):
+                print("    [跳過] 無法取得有效頁面內容，不列入基準線與 AI 判讀。", flush=True)
+                failures.append(final_url)
+                continue
+
+        pages[final_url] = {
+            "source": name,
+            "url": final_url,
+            "title": title,
+            "content_hash": make_content_hash(text, attachments),
+            "attachments": attachments,
+            "page_updated": html_date,
+            "last_checked": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        page_texts[final_url] = text[:3000]
+
+        for link in page_links:
+            if link not in seen:
+                seen.add(link)
+                queue.append(link)
+
+    return pages, page_texts, failures
+
+
+def detect_changes(
+    old_state: dict,
+    pages: dict[str, dict],
+    page_texts: dict[str, str],
+) -> list[dict]:
+    changes: list[dict] = []
+    for url, page in pages.items():
+        if page.get("baseline_only"):
+            continue
+        source_name = page.get("source", "未知來源")
+        title = page["title"] or "（無標題）"
+        previous = old_state.get(url)
+        change_types: list[str] = []
+
+        if not isinstance(previous, dict):
+            change_types.append("新增頁面")
+            old_attachments: set[str] = set()
+        else:
+            old_attachments = set(previous.get("attachments") or [])
+            if previous.get("content_hash") != page["content_hash"]:
+                change_types.append("內容更新")
+
+        new_atts = [att for att in page["attachments"] if att not in old_attachments]
+        if new_atts:
+            change_types.append(f"新增附件({len(new_atts)})")
+
+        if change_types:
+            changes.append(
+                {
+                    "source": source_name,
+                    "url": url,
+                    "title": title,
+                    "change_types": "、".join(change_types),
+                    "new_attachments": new_atts,
+                    "known_date": page.get("page_updated", ""),
+                    "text": page_texts.get(url, ""),
+                }
+            )
+    return changes
+
+
+def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
+    attachments_preview = "\n".join(item["new_attachments"][:15]) or "（無新增附件）"
+    if len(item["new_attachments"]) > 15:
+        attachments_preview += f"\n...（其餘 {len(item['new_attachments']) - 15} 筆附件省略）"
+
+    prompt = f"""你是一位專精於國際化學品與環境法規的專家。
+請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文或日文），判斷它與以下四大核心主題的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類：
+
+四大核心主題：
+1. PFAS（全氟及多氟烷基物質）
+2. POPs（持久性有機污染物）
+3. 內分泌干擾物（Endocrine Disruptors / EDs）
+4. REACH Annex XVII（歐盟 REACH 法規附錄 17 限制物質清單之新增、修訂或豁免變動）
+
+【來源機構】：{item["source"]}
+【頁面標題】：{item["title"]}
+【變更類型】：{item["change_types"]}
+【頁面網址】：{item["url"]}
+【已偵測之頁面日期】：{item["known_date"] or "未知"}
+【新增附件連結】：
+{attachments_preview}
+
+【網頁主文摘要（前 3000 字）】：
+{item["text"]}
+
+請嚴格遵守事實與分類原則：
+- 只能依據【網頁主文摘要】中「實際可讀的正文內容」進行判斷。
+- 若網頁主文與四大核心主題無關，或屬於純網站介紹、導覽頁、例行聯絡資訊，或是技術錯誤／JavaScript 禁用提示頁，請將 "level" 設為 "無關"、"sub_category" 設為 ""。
+- 若命中四大核心主題，請嚴格從以下兩組分類擇一歸類：
+  1. 主分級為 "重大" 時，"sub_category" 只能從以下 5 項選擇最精準的一項：
+     - "管制加嚴"（既有物質濃度限值加嚴、擴大禁用範圍或提高合規義務）
+     - "新增列管物質"（正式新增列入公約附錄、化審法第一種特定化學物質或法定管制清單）
+     - "REACH Annex XVII規定變動"（歐盟 REACH 附錄 17 條文正式增修或限制條件變更）
+     - "PFAS管制清單更新"（PFAS 專項管制清單、受管物質清冊或盤查範圍正式更新）
+     - "豁免到期"（特定用途豁免期限屆滿、延長審查或豁免正式終止）
+  2. 主分級為 "重要" 時，"sub_category" 只能從以下 3 項選擇最精準的一項：
+     - "會議預告"（締約方大會 COP、POPRC 審查委員會或法規審議會議預告與議程）
+     - "修法草案討論"（法規修訂草案、評估報告、工作計畫或早期政策研議）
+     - "公眾諮詢"（官方公開徵求利害關係人意見、豁免評估諮詢或提案意見徵集）
+
+請嚴格輸出 JSON 物件，包含以下 6 個欄位：
+- "page_date": 字串，從網頁內文、標題或網址找出的官方發布或更新日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
+- "level": 字串，只能是 "重大"、"重要"、"無關" 三選一。
+- "sub_category": 字串，當 level 為 "重大" 或 "重要" 時，必須完全符合上述對應的 8 個子項名稱之一；若 level 為 "無關" 則填 ""。
+- "summary": 字串，100 字以內的繁體中文重點摘要。
+- "action_suggestion": 字串，若 level 為 "重大"，請提出具體的「建議啟動後續研析」方向；若為 "重要"，請填寫建議追蹤時程或觀察重點；若為 "無關" 則填 ""。
+"""
+
+    for attempt in range(1, 4):
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            result = json.loads(response.text)
+            raw_level = str(result.get("level", "無關")).strip()
+            raw_sub = str(result.get("sub_category", "")).strip()
+
+            if raw_sub in MAJOR_SUBS:
+                final_level = "重大"
+                final_sub = raw_sub
+            elif raw_sub in IMPORTANT_SUBS:
+                final_level = "重要"
+                final_sub = raw_sub
+            elif raw_level == "重大":
+                final_level = "重大"
+                final_sub = infer_sub_category("重大", item["title"], str(result.get("summary", "")))
+            elif raw_level == "重要":
+                final_level = "重要"
+                final_sub = infer_sub_category("重要", item["title"], str(result.get("summary", "")))
+            else:
+                final_level = "無關"
+                final_sub = ""
+
+            return {
+                "page_date": extract_iso_date(result.get("page_date") or ""),
+                "level": final_level,
+                "sub_category": final_sub,
+                "summary": str(result.get("summary", "（AI 未提供摘要）")),
+                "action_suggestion": str(result.get("action_suggestion", "持續觀察即可")),
+            }
+        except Exception as exc:
+            err_msg = str(exc)
+            if attempt < 3 and ("503" in err_msg or "429" in err_msg or "UNAVAILABLE" in err_msg):
+                wait_sec = 5 * attempt
+                print(f"    [重試 {attempt}/3] Gemini 伺服器忙碌，{wait_sec} 秒後重試...", flush=True)
+                time.sleep(wait_sec)
+            else:
+                raise
+def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
+    if not rows:
+        return
+
+    load_dotenv(BASE_DIR / ".env", override=False)
+    gmail_user = (os.getenv("GMAIL_USER") or "").strip()
+    gmail_pass = (os.getenv("GMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
+    gmail_to = (os.getenv("GMAIL_TO") or gmail_user).strip()
+
+    if not gmail_user or not gmail_pass or "請填" in gmail_pass or "請貼" in gmail_pass:
+        print("\n[寄信提醒] 尚未設定 GMAIL_USER / GMAIL_APP_PASSWORD，本次略過寄信。", flush=True)
+        return
+
+    sorted_rows = sorted(rows, key=lambda r: 0 if r.get("分級") == "重大" else 1)
+    red_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重大")
+    yel_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重要")
+    today_label = datetime.now().strftime("%Y-%m-%d")
+
+    prefix = "【測試信】" if is_test else ""
+    subject = f"{prefix}【國際法規監測快報】🔴 {red_cnt:,} 筆紅色警示、🟡 {yel_cnt:,} 筆黃色關注（{today_label}）"
+
+    cards_html = []
+    plain_lines = [subject, "=" * 50]
+    for r in sorted_rows:
+        is_red = r.get("分級") == "重大"
+        border_color = "#FF4B7D" if is_red else "#F59E0B"
+        badge_bg = "#FFE4EC" if is_red else "#FEF3C7"
+        badge_fg = "#BE123C" if is_red else "#B45309"
+        dot = "🔴" if is_red else "🟡"
+
+        src = html.escape(str(r.get("來源機構", "")))
+        sub_cat = html.escape(str(r.get("細分類", "")))
+        title = html.escape(str(r.get("頁面標題", "")))
+        p_upd = html.escape(str(r.get("頁面更新時間", "未標註")))
+        summary = html.escape(str(r.get("中文摘要", "")))
+        action = html.escape(str(r.get("建議處置", "")))
+        url = html.escape(str(r.get("網址", "")))
+
+        cards_html.append(
+            f'<div style="border-left:4px solid {border_color};background:#F8FAFC;'
+            f'padding:12px 16px;margin-bottom:12px;border-radius:6px;">'
+            f'<div style="margin-bottom:6px;">'
+            f'<span style="background:{badge_bg};color:{badge_fg};padding:2px 8px;'
+            f'border-radius:4px;font-weight:bold;font-size:12px;">{dot} {sub_cat}</span> '
+            f'<span style="color:#475569;font-size:13px;font-weight:bold;">[{src}]</span> '
+            f'<span style="color:#64748B;font-size:12px;">頁面更新：{p_upd}</span>'
+            f'</div>'
+            f'<div style="font-size:15px;font-weight:bold;color:#0F172A;margin-bottom:6px;">{title}</div>'
+            f'<div style="font-size:14px;color:#334155;line-height:1.5;margin-bottom:6px;"><b>重點摘要：</b>{summary}</div>'
+            f'<div style="font-size:13px;color:#0F172A;margin-bottom:6px;"><b>建議處置：</b>{action}</div>'
+            f'<div><a href="{url}" style="color:#0284C7;font-size:13px;text-decoration:none;">🔗 前往官方原文頁面 ↗</a></div>'
+            f'</div>'
+        )
+        plain_lines.append(
+            f"{dot} [{r.get('來源機構')}] 【{r.get('細分類')}】 {r.get('頁面標題')} ({r.get('頁面更新時間')})\n"
+            f"   摘要：{r.get('中文摘要')}\n"
+            f"   處置：{r.get('建議處置')}\n"
+            f"   網址：{r.get('網址')}\n"
+        )
+
+    html_body = (
+        '<html><body style="font-family:Microsoft JhengHei,Segoe UI,sans-serif;'
+        'max-width:720px;margin:0 auto;padding:16px;color:#1E293B;">'
+        f'<h2 style="color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:8px;">'
+        f'🛡️ 國際化學品法規與趨勢監測快報（{today_label}）</h2>'
+        f'<p style="font-size:14px;color:#475569;">本次巡查共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
+        f'（🔴 紅色警示 <b>{red_cnt:,}</b> 筆、🟡 黃色關注 <b>{yel_cnt:,}</b> 筆），紅色警示已置頂排列：</p>'
+        f'{"".join(cards_html)}'
+        '<p style="font-size:12px;color:#94A3B8;margin-top:20px;">本信件由國際化學品法規監測系統自動發送。</p>'
+        '</body></html>'
+    )
+
+    recipients = [addr.strip() for addr in gmail_to.split(",") if addr.strip()]
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = gmail_user
+    msg["To"] = ", ".join(recipients)
+    msg.set_content("\n".join(plain_lines))
+    msg.add_alternative(html_body, subtype="html")
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
+            smtp.login(gmail_user, gmail_pass)
+            smtp.send_message(msg)
+        print(f"\n✉️ 已成功發送 Gmail 快報通知至：{', '.join(recipients)}", flush=True)
+    except Exception as exc:
+        print(f"\n[寄信失敗] Gmail SMTP 連線或驗證異常：{exc}", flush=True)
+
+
+def ensure_csv_schema(path: Path, state: dict) -> None:
+    if not path.exists():
+        return
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        if not reader.fieldnames:
+            return
+        old_rows = list(reader)
+
+    migrated_rows: list[dict] = []
+    for r in old_rows:
+        lv = str(r.get("分級", "")).strip()
+        if lv not in ("重大", "重要"):
+            continue
+        url = r.get("網址", "")
+        st_info = state.get(url) if isinstance(state.get(url), dict) else {}
+        page_upd = (
+            r.get("頁面更新時間")
+            or st_info.get("page_updated")
+            or extract_iso_date(st_info.get("lastmod", ""))
+            or extract_iso_date(url)
+            or "未標註"
+        )
+        title = r.get("頁面標題", "")
+        summary = r.get("中文摘要", "")
+        sub_cat = str(r.get("細分類", "")).strip()
+        if sub_cat not in ALL_VALID_SUBS:
+            sub_cat = infer_sub_category(lv, title, summary)
+        crawl_time = r.get("巡查時間") or r.get("日期") or ""
+        migrated_rows.append(
+            {
+                "頁面更新時間": page_upd,
+                "來源機構": r.get("來源機構") or "斯德哥爾摩公約",
+                "頁面標題": title,
+                "網址": url,
+                "變更類型": r.get("變更類型", ""),
+                "分級": lv,
+                "細分類": sub_cat,
+                "中文摘要": summary,
+                "建議處置": r.get("建議處置", ""),
+                "巡查時間": crawl_time,
+            }
+        )
+
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
+        writer.writeheader()
+        writer.writerows(migrated_rows)
+
+
+def append_to_csv(path: Path, rows: list[dict], state: dict) -> None:
+    ensure_csv_schema(path, state)
+    file_exists = path.exists()
+    with path.open("a", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
+        if not file_exists:
+            writer.writeheader()
+        writer.writerows(rows)
+
+
+def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
+    if not changes:
+        print("\n本次無任何新變更需要 AI 分析。", flush=True)
+        return []
+
+    load_dotenv(BASE_DIR / ".env", override=False)
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key or "請貼上" in api_key or "貼這裡" in api_key:
+        print("\n[提醒] 尚未填入有效的 GEMINI_API_KEY，本次略過 AI 判讀。", flush=True)
+        return []
+
+    client = genai.Client(api_key=api_key, http_options=dict(api_version="v1beta"))
+    crawl_time_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    csv_rows: list[dict] = []
+
+    print(f"\n========== 啟動 Gemini AI 法規判讀（共 {len(changes)} 筆變更）==========", flush=True)
+    for idx, item in enumerate(changes, start=1):
+        if idx > 1:
+            time.sleep(AI_DELAY)
+        print(f"[AI {idx}/{len(changes)}] ({item['source']}) {item['title']}", flush=True)
+        try:
+            ai_res = analyze_with_gemini(client, item)
+            if ai_res["level"] not in ("重大", "重要"):
+                print("    ▶ [過濾] 與四大核心主題無關或屬一般例行資訊，已略過歸檔。", flush=True)
+                continue
+
+            page_updated = ai_res["page_date"] or item.get("known_date") or "未標註"
+            print(
+                f"    ▶ 頁面更新：{page_updated}｜分級：【{ai_res['level']} > {ai_res['sub_category']}】\n"
+                f"    ▶ 摘要：{ai_res['summary']}\n"
+                f"    ▶ 建議：{ai_res['action_suggestion']}",
+                flush=True,
+            )
+            csv_rows.append(
+                {
+                    "頁面更新時間": page_updated,
+                    "來源機構": item["source"],
+                    "頁面標題": item["title"],
+                    "網址": item["url"],
+                    "變更類型": item["change_types"],
+                    "分級": ai_res["level"],
+                    "細分類": ai_res["sub_category"],
+                    "中文摘要": ai_res["summary"],
+                    "建議處置": ai_res["action_suggestion"],
+                    "巡查時間": crawl_time_str,
+                }
+            )
+        except Exception as exc:
+            print(f"    [警告] AI 分析失敗：{exc}", flush=True)
+
+    if csv_rows:
+        append_to_csv(ARCHIVE_PATH, csv_rows, state)
+        print(f"\n已將 {len(csv_rows)} 筆有效法規動態歸檔至 {ARCHIVE_PATH}", flush=True)
+    return csv_rows
+
+
+def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    if "--test-mail" in sys.argv:
+        sample = [
+            {
+                "頁面更新時間": datetime.now().strftime("%Y-%m-%d"),
+                "來源機構": "歐盟執委會環境總署 EC",
+                "頁面標題": "【系統測試】PFAS 限制提案與 REACH Annex XVII 通知測試",
+                "網址": "https://environment.ec.europa.eu/",
+                "變更類型": "寄信功能測試",
+                "分級": "重大",
+                "細分類": "PFAS管制清單更新",
+                "中文摘要": "此為國際法規監測系統之 Gmail 自動通知測試信件，確認紅色警示置頂與外部信箱收信正常。",
+                "建議處置": "收到此信即代表雲端與本機寄信模組皆已設定成功。",
+                "巡查時間": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            }
+        ]
+        send_gmail_alert(sample, is_test=True)
+        return
+
+    sources = load_sources()
+    old_state = load_state(STATE_PATH)
+
+    all_pages: dict[str, dict] = {}
+    all_texts: dict[str, str] = {}
+    total_failures = 0
+    changes_for_ai: list[dict] = []
+
+    for src in sources:
+        mode = src.get("mode", "crawl")
+        if mode == "sitemap":
+            pages, texts, failures = crawl_via_sitemap(src, old_state)
+        else:
+            pages, texts, failures = crawl_via_bfs(src)
+
+        all_pages.update(pages)
+        all_texts.update(texts)
+        total_failures += len(failures)
+
+        src_changes = detect_changes(old_state, pages, texts)
+        if len(src_changes) > 10:
+            print(
+                f"  [基準保護] 【{src['name']}】本次偵測到 {len(src_changes)} 頁新基準，"
+                "先抽樣前 3 頁送 AI 判讀，其餘直接寫入基準線。",
+                flush=True,
+            )
+            changes_for_ai.extend(src_changes[:3])
+        else:
+            changes_for_ai.extend(src_changes)
+
+    print("\n========== 多國巡查總結 ==========", flush=True)
+    print(
+        f"本次寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜送交 AI 判讀：{len(changes_for_ai):,}",
+        flush=True,
+    )
+    print("==================================", flush=True)
+
+    merged = dict(old_state)
+    merged.update(all_pages)
+
+    ensure_csv_schema(ARCHIVE_PATH, merged)
+    new_valid_rows = run_ai_analysis(changes_for_ai, merged)
+
+    save_state(STATE_PATH, merged)
+    print(f"已更新 {STATE_PATH}", flush=True)
+
+    if new_valid_rows:
+        send_gmail_alert(new_valid_rows, is_test=False)
+
+    LOG_PATH.write_text(
+        f"最後排程/執行完成時間：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜新增有效動態：{len(new_valid_rows):,}\n",
+        encoding="utf-8",
+    )
+
+
+if __name__ == "__main__":
+    main()
