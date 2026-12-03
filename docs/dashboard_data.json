@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-03 08:22",
-  "last_updated": "2026-12-03 09:56",
+  "generated_at": "2026-12-03 16:54",
+  "last_updated": "2026-12-03 16:22",
   "last_run_log": "最後排程/執行完成時間：2026-12-03 08:22:29\n寫入基準頁面：142｜失敗：43｜新增有效動態：0",
   "categories": [
     {
@@ -54,7 +54,7 @@
       "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
       "page_count": 99,
       "attachment_count": 990,
-      "last_checked": "2026-12-03 08:17"
+      "last_checked": "2026-12-03 16:17"
     },
     {
       "name": "歐盟執委會環境總署 EC",
@@ -65,7 +65,7 @@
       "display_url": "https://environment.ec.europa.eu/sitemap.xml",
       "page_count": 832,
       "attachment_count": 0,
-      "last_checked": "2026-12-03 08:17"
+      "last_checked": "2026-12-03 16:17"
     },
     {
       "name": "美國 US EPA",
@@ -87,7 +87,7 @@
       "display_url": "https://www.env.go.jp/press/chemi/index.html",
       "page_count": 10,
       "attachment_count": 6,
-      "last_checked": "2026-12-03 08:17"
+      "last_checked": "2026-12-03 16:17"
     },
     {
       "name": "日本經濟產業省 METI",
@@ -98,7 +98,7 @@
       "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
       "page_count": 47,
       "attachment_count": 19,
-      "last_checked": "2026-12-03 09:53"
+      "last_checked": "2026-12-03 16:17"
     },
     {
       "name": "澳洲工業化學品署 AICIS",
@@ -120,7 +120,7 @@
       "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
       "page_count": 10,
       "attachment_count": 53,
-      "last_checked": "2026-12-03 08:21"
+      "last_checked": "2026-12-03 16:21"
     },
     {
       "name": "韓國化學物質安全院 NICS",
@@ -131,7 +131,7 @@
       "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
       "page_count": 15,
       "attachment_count": 35,
-      "last_checked": "2026-12-03 08:21"
+      "last_checked": "2026-12-03 16:21"
     },
     {
       "name": "韓國 K-REACH 資訊系統",
@@ -142,7 +142,7 @@
       "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
       "page_count": 15,
       "attachment_count": 20,
-      "last_checked": "2026-12-03 08:22"
+      "last_checked": "2026-12-03 16:22"
     }
   ],
   "records": [

@@ -6,9 +6,48 @@ import logging
 import re
 import shutil
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+
+try:
+    from zoneinfo import ZoneInfo
+
+    TAIPEI_TZ = ZoneInfo("Asia/Taipei")
+except Exception:
+    TAIPEI_TZ = timezone(timedelta(hours=8))
+
+
+def now_taipei() -> datetime:
+    return datetime.now(TAIPEI_TZ)
+
+
+def parse_to_taipei(raw: str) -> datetime | None:
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    normalized = text.replace("Z", "+00:00") if text.endswith("Z") else text
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                dt = datetime.strptime(text[:19], fmt)
+                break
+            except ValueError:
+                dt = None
+        if dt is None:
+            return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=TAIPEI_TZ)
+    return dt.astimezone(TAIPEI_TZ)
+
+
+def latest_taipei_str(raw_times: list[str], default: str = "尚未巡查") -> str:
+    parsed = [dt for t in raw_times if (dt := parse_to_taipei(t)) is not None]
+    if not parsed:
+        return default
+    return max(parsed).strftime("%Y-%m-%d %H:%M")
 
 logging.getLogger("fontTools.subset").setLevel(logging.ERROR)
 
@@ -482,7 +521,7 @@ def build() -> None:
         pages_list = state_by_source.get(name, [])
         last_times = [str(p.get("last_checked", "")) for p in pages_list if p.get("last_checked")]
         all_last_times.extend(last_times)
-        last_checked = max(last_times)[:16].replace("T", " ") if last_times else "尚未巡查"
+        last_checked = latest_taipei_str(last_times, default="尚未巡查")
         att_total = sum(len(p.get("attachments") or []) for p in pages_list)
 
         mode = str(cfg.get("mode", "crawl"))
@@ -516,15 +555,12 @@ def build() -> None:
             }
         )
 
-    last_updated = (
-        max(all_last_times)[:16].replace("T", " ")
-        if all_last_times
-        else datetime.now().strftime("%Y-%m-%d %H:%M")
-    )
+    generated_at = now_taipei().strftime("%Y-%m-%d %H:%M")
+    last_updated = latest_taipei_str(all_last_times, default=generated_at)
     last_run_log = LOG_PATH.read_text(encoding="utf-8").strip() if LOG_PATH.exists() else ""
 
     payload = {
-        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "generated_at": generated_at,
         "last_updated": last_updated,
         "last_run_log": last_run_log,
         "categories": [

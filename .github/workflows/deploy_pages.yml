@@ -4,17 +4,15 @@ on:
   push:
     branches:
       - main
-  workflow_run:
-    workflows:
-      - "國際化學品法規自動巡查"
-    types:
-      - completed
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+
+env:
+  TZ: Asia/Taipei
 
 concurrency:
   group: "pages"

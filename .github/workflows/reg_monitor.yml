@@ -8,6 +8,11 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+env:
+  TZ: Asia/Taipei
 
 jobs:
   monitor:
@@ -44,4 +49,30 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site_state.json archive.csv last_run.log docs/dashboard_data.json docs/archive.csv docs/reg_report.pdf docs/.nojekyll
-          git diff --staged --quiet || (git commit -m "chore: 雲端自動巡查更新法規基準與歸檔" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: 雲端自動巡查更新法規基準與歸檔"
+            git pull --rebase origin main
+            git push
+          fi
+
+      - name: 6. 設定 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 7. 上傳最新靜態儀表板 Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: monitor
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    steps:
+      - name: 8. 部署至 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -3,12 +3,14 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 import pandas as pd
 import streamlit as st
+
+from build_pages import latest_taipei_str, now_taipei
 
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
@@ -586,14 +588,11 @@ with st.sidebar:
                 for p in plist
                 if p.get("last_checked")
             ]
-            last_upd_str = (
-                max(all_times)[:16].replace("T", " ")
-                if all_times
-                else datetime.now().strftime("%Y-%m-%d %H:%M")
-            )
+            now_str = now_taipei().strftime("%Y-%m-%d %H:%M")
+            last_upd_str = latest_taipei_str(all_times, default=now_str)
             pdf_bytes = generate_pdf_report(
                 records=pdf_records,
-                generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+                generated_at=now_str,
                 last_updated=last_upd_str,
             )
         except Exception:
@@ -692,7 +691,7 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
         pages_list = state_by_source.get(name, [])
         sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
         last_times = [p.get("last_checked", "") for p in pages_list if p.get("last_checked")]
-        last_checked = max(last_times)[:16].replace("T", " ") if last_times else "尚未巡查"
+        last_checked = latest_taipei_str(last_times, default="尚未巡查")
         att_total = sum(len(p.get("attachments") or []) for p in pages_list)
         red_sub = int((sub_df["_color"] == "red").sum()) if not sub_df.empty else 0
         yel_sub = int((sub_df["_color"] == "yellow").sum()) if not sub_df.empty else 0
@@ -793,7 +792,7 @@ else:
         )
 
     days_map = {"近 7 天": 7, "近 30 天": 30, "近 90 天": 90}
-    cutoff_str = (datetime.now() - timedelta(days=days_map[recent_days_label])).strftime("%Y-%m-%d")
+    cutoff_str = (now_taipei() - timedelta(days=days_map[recent_days_label])).strftime("%Y-%m-%d")
 
     filtered = df.copy()
     if color_filter.startswith("🔴"):

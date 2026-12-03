@@ -15,10 +15,21 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlparse, urlunparse
+
+try:
+    from zoneinfo import ZoneInfo
+
+    TAIPEI_TZ = ZoneInfo("Asia/Taipei")
+except Exception:
+    TAIPEI_TZ = timezone(timedelta(hours=8))
+
+
+def now_taipei() -> datetime:
+    return datetime.now(TAIPEI_TZ)
 
 import requests
 import urllib3
@@ -535,7 +546,7 @@ def crawl_via_sitemap(
     pages: dict[str, dict] = {}
     page_texts: dict[str, str] = {}
     failures: list[str] = []
-    checked_at = datetime.now().astimezone().isoformat(timespec="seconds")
+    checked_at = now_taipei().isoformat(timespec="seconds")
 
     fetch_limit = max_pages if max_pages > 0 else SITEMAP_INITIAL_FETCH_LIMIT
     if len(to_fetch) > fetch_limit:
@@ -614,7 +625,7 @@ def crawl_via_sitemap(
             "attachments": attachments,
             "lastmod": lastmod,
             "page_updated": page_updated,
-            "last_checked": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "last_checked": now_taipei().isoformat(timespec="seconds"),
         }
         page_texts[url] = text[:3000]
 
@@ -691,7 +702,7 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
             "content_hash": make_content_hash(text, attachments),
             "attachments": attachments,
             "page_updated": html_date,
-            "last_checked": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "last_checked": now_taipei().isoformat(timespec="seconds"),
         }
         page_texts[final_url] = text[:3000]
 
@@ -882,7 +893,7 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
             "content_hash": make_content_hash(text, attachments),
             "attachments": attachments,
             "page_updated": page_date,
-            "last_checked": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "last_checked": now_taipei().isoformat(timespec="seconds"),
         }
         page_texts[url] = text[:3000]
 
@@ -1031,7 +1042,7 @@ def build_alert_email(rows: list[dict], is_test: bool = False) -> tuple[str, str
     sorted_rows = sorted(rows, key=lambda r: 0 if r.get("分級") == "重大" else 1)
     red_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重大")
     yel_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重要")
-    today_label = datetime.now().strftime("%Y-%m-%d")
+    today_label = now_taipei().strftime("%Y-%m-%d")
 
     source_counts: dict[str, int] = {}
     for r in sorted_rows:
@@ -1257,7 +1268,7 @@ def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
         return []
 
     client = genai.Client(api_key=api_key, http_options=dict(api_version="v1beta"))
-    crawl_time_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    crawl_time_str = now_taipei().strftime("%Y-%m-%d %H:%M")
     csv_rows: list[dict] = []
 
     print(f"\n========== 啟動 Gemini AI 法規判讀（共 {len(changes)} 筆變更）==========", flush=True)
@@ -1315,7 +1326,7 @@ def main() -> None:
     if "--test-mail" in sys.argv:
         sample = [
             {
-                "頁面更新時間": datetime.now().strftime("%Y-%m-%d"),
+                "頁面更新時間": now_taipei().strftime("%Y-%m-%d"),
                 "來源機構": "澳洲工業化學品署 AICIS",
                 "頁面標題": "【系統測試】PFAS introduction and use in Australia draft evaluation",
                 "網址": "https://www.industrialchemicals.gov.au/news-and-notices",
@@ -1324,10 +1335,10 @@ def main() -> None:
                 "細分類": "PFAS管制清單更新",
                 "中文摘要": "此為國際法規監測系統之 Gmail 自動通知測試信件，確認澳洲與韓國來源標籤與紅色警示置頂正常。",
                 "建議處置": "收到此信即代表雲端與本機寄信模組皆已設定成功。",
-                "巡查時間": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "巡查時間": now_taipei().strftime("%Y-%m-%d %H:%M"),
             },
             {
-                "頁面更新時間": datetime.now().strftime("%Y-%m-%d"),
+                "頁面更新時間": now_taipei().strftime("%Y-%m-%d"),
                 "來源機構": "韓國化學物質安全院 NICS",
                 "頁面標題": "【系統測試】화학물질의 유해성심사결과 일부개정안 행정예고",
                 "網址": "https://nics.mcee.go.kr/sub.do?menuId=36",
@@ -1336,7 +1347,7 @@ def main() -> None:
                 "細分類": "公眾諮詢",
                 "中文摘要": "測試韓國 NICS 與 K-REACH 韓文公告標籤及連結於每週摘要信中之呈現效果。",
                 "建議處置": "持續追蹤後續正式告示發布時程。",
-                "巡查時間": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "巡查時間": now_taipei().strftime("%Y-%m-%d %H:%M"),
             },
         ]
         send_gmail_alert(sample, is_test=True)
@@ -1409,7 +1420,7 @@ def main() -> None:
         )
 
     LOG_PATH.write_text(
-        f"最後排程/執行完成時間：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"最後排程/執行完成時間：{now_taipei().strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜新增有效動態：{len(new_valid_rows):,}\n",
         encoding="utf-8",
     )

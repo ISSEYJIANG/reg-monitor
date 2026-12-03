@@ -1918,12 +1918,20 @@
 
     async function init() {
       bindEvents();
+      const cacheBust = Date.now();
+      const pdfBtn = document.getElementById("download-pdf-btn");
+      if (pdfBtn) pdfBtn.href = `./reg_report.pdf?t=${cacheBust}`;
+      const csvBtn = document.getElementById("download-csv-btn");
+      if (csvBtn) csvBtn.href = `./archive.csv?t=${cacheBust}`;
       try {
-        const res = await fetch(`./dashboard_data.json?t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetch(`./dashboard_data.json?t=${cacheBust}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         DATA = await res.json();
-        document.getElementById("last-updated-label").textContent =
-          `最後巡查：${DATA.last_updated || DATA.generated_at}`;
+        const statusEl = document.getElementById("last-updated-label");
+        statusEl.textContent = `最後巡查：${DATA.last_updated || DATA.generated_at}`;
+        if (DATA.generated_at) {
+          statusEl.title = `報表建置時間（台北時間）：${DATA.generated_at}`;
+        }
         renderCatChips();
         renderAll();
       } catch (err) {
