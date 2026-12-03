@@ -788,7 +788,7 @@ else:
         recent_days_label = st.selectbox(
             "4. 近期動態範圍",
             options=["近 7 天", "近 30 天", "近 90 天"],
-            index=1,
+            index=0,
         )
 
     days_map = {"近 7 天": 7, "近 30 天": 30, "近 90 天": 90}

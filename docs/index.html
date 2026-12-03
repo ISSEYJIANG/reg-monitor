@@ -1293,8 +1293,8 @@
           <div class="filter-group">
             <label for="recent-days">4. 近期動態範圍</label>
             <select id="recent-days" class="filter-control">
-              <option value="7">近 7 天</option>
-              <option value="30" selected>近 30 天</option>
+              <option value="7" selected>近 7 天</option>
+              <option value="30">近 30 天</option>
               <option value="90">近 90 天</option>
             </select>
           </div>
@@ -1366,7 +1366,7 @@
       colorFilter: "all",
       selectedCats: new Set(),
       keyword: "",
-      recentDays: 30,
+      recentDays: 7,
       activeTab: "recent",
       showAllMonths: false,
     };
