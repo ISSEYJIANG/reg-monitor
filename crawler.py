@@ -21,22 +21,35 @@ from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlencode, urljoin, urlparse, urlunparse
 
 import requests
+import urllib3
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+try:
+    from curl_cffi import requests as cffi_requests
+except ImportError:
+    cffi_requests = None
 
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "site_state.json"
 ARCHIVE_PATH = BASE_DIR / "archive.csv"
 LOG_PATH = BASE_DIR / "last_run.log"
-REQUEST_TIMEOUT = 15
+REQUEST_TIMEOUT = 20
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Safari/537.36"
 )
+DEFAULT_HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7,ko-KR;q=0.6,ko;q=0.5,ja;q=0.5,de;q=0.4",
+}
 
 MAJOR_SUBS = [
     "管制加嚴",
@@ -52,7 +65,8 @@ IMPORTANT_SUBS = [
 ]
 ALL_VALID_SUBS = MAJOR_SUBS + IMPORTANT_SUBS
 
-ATTACHMENT_RE = re.compile(r"\.(pdf|docx?|xlsx?)(?=$|[?&#/])", re.IGNORECASE)
+ATTACHMENT_RE = re.compile(r"\.(pdf|docx?|xlsx?|hwpx?)(?=$|[?&#/])", re.IGNORECASE)
+KR_DOWNLOAD_RE = re.compile(r"(userCmmnFileDown\.do|fileDownload\.do)", re.IGNORECASE)
 IMAGE_RE = re.compile(
     r"\.(png|jpe?g|gif|webp|svg|bmp|ico|tiff?)(?=$|[?&#/])",
     re.IGNORECASE,
@@ -95,19 +109,81 @@ def extract_iso_date(raw: str) -> str:
 def infer_sub_category(level: str, title: str, summary: str) -> str:
     blob = f"{title} {summary}".lower()
     if level == "重大":
-        if "reach" in blob or "annex xvii" in blob or "附錄 17" in blob or "附錄17" in blob:
+        if (
+            "annex xvii" in blob
+            or "附錄 17" in blob
+            or "附錄17" in blob
+            or ("reach" in blob and "k-reach" not in blob)
+        ):
             return "REACH Annex XVII規定變動"
-        if "pfas" in blob or "全氟" in blob:
+        if any(
+            k in blob
+            for k in (
+                "pfas",
+                "pfos",
+                "pfoa",
+                "pfhxs",
+                "全氟",
+                "과불화화합물",
+                "과불화",
+            )
+        ):
             return "PFAS管制清單更新"
-        if "豁免" in blob or "exemption" in blob:
+        if any(k in blob for k in ("豁免", "exemption", "면제", "특례")):
             return "豁免到期"
-        if "新增" in blob or "列管" in blob or "指定" in blob or "第一種特定" in blob:
+        if any(
+            k in blob
+            for k in (
+                "新增",
+                "列管",
+                "指定",
+                "第一種特定",
+                "중점관리물질",
+                "지정고시",
+                "유해화학물질",
+                "제한물질",
+                "금지물질",
+                "허가물질",
+                "인체급성유해성",
+                "인체만성유해성",
+                "생태유해성",
+                "ichems",
+                "inventory",
+            )
+        ):
             return "新增列管物質"
         return "管制加嚴"
     else:
-        if "諮詢" in blob or "意見" in blob or "consultation" in blob or "views" in blob:
+        if any(
+            k in blob
+            for k in (
+                "諮詢",
+                "意見",
+                "consultation",
+                "views",
+                "comment",
+                "have your say",
+                "의견수렴",
+                "행정예고",
+                "입법예고",
+            )
+        ):
             return "公眾諮詢"
-        if "會議" in blob or "締約" in blob or "委員會" in blob or "大會" in blob or "meeting" in blob or "poprc" in blob:
+        if any(
+            k in blob
+            for k in (
+                "會議",
+                "締約",
+                "委員會",
+                "大會",
+                "meeting",
+                "poprc",
+                "회의",
+                "설명회",
+                "공청회",
+                "위원회",
+            )
+        ):
             return "會議預告"
         return "修法草案討論"
 
@@ -186,7 +262,7 @@ def classify_link(
 
     canonical = canonicalize(absolute)
     decoded = unquote(urlparse(canonical).path + "?" + urlparse(canonical).query)
-    if ATTACHMENT_RE.search(decoded):
+    if ATTACHMENT_RE.search(decoded) or KR_DOWNLOAD_RE.search(decoded):
         return "attachment", canonical
     if IMAGE_RE.search(decoded):
         return "skip", None
@@ -284,22 +360,109 @@ def save_state(path: Path, state: dict) -> None:
 
 def make_session() -> requests.Session:
     session = requests.Session()
-    session.headers.update(
-        {
-            "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8,de;q=0.7,ja;q=0.7",
-        }
-    )
+    session.headers.update(DEFAULT_HEADERS)
     return session
 
 
+def decode_response_text(resp) -> str:
+    enc = getattr(resp, "encoding", None)
+    if enc is None or str(enc).lower() == "iso-8859-1":
+        apparent = getattr(resp, "apparent_encoding", None)
+        try:
+            resp.encoding = apparent or "utf-8"
+        except Exception:
+            pass
+    return resp.text
+
+
+def _cffi_get(url: str, timeout: int, verify_ssl: bool):
+    if cffi_requests is None:
+        raise RuntimeError("未安裝 curl_cffi 套件，無法模擬瀏覽器指紋抓取。")
+    try:
+        return cffi_requests.get(
+            url,
+            impersonate="chrome",
+            headers=DEFAULT_HEADERS,
+            timeout=timeout,
+            allow_redirects=True,
+            verify=verify_ssl,
+        )
+    except Exception as exc:
+        err_str = str(exc).lower()
+        # Windows 非 ASCII 路徑會觸發 libcurl (77) CAfile 載入失敗，或特定官站憑證異常時自動降級
+        if verify_ssl and ("curl: (77)" in err_str or "cafile" in err_str or "certificate" in err_str or "ssl" in err_str):
+            return cffi_requests.get(
+                url,
+                impersonate="chrome",
+                headers=DEFAULT_HEADERS,
+                timeout=timeout,
+                allow_redirects=True,
+                verify=False,
+            )
+        raise
+
+
+def http_get_with_retry(
+    session: requests.Session,
+    url: str,
+    *,
+    use_cffi: bool = False,
+    verify_ssl: bool = True,
+    timeout: int = REQUEST_TIMEOUT,
+    max_retries: int = 3,
+):
+    last_exc: Exception | None = None
+    for attempt in range(1, max_retries + 1):
+        try:
+            if use_cffi and cffi_requests is not None:
+                resp = _cffi_get(url, timeout=timeout, verify_ssl=verify_ssl)
+            else:
+                try:
+                    resp = session.get(
+                        url,
+                        timeout=timeout,
+                        allow_redirects=True,
+                        verify=verify_ssl,
+                    )
+                except (requests.exceptions.SSLError, requests.exceptions.Timeout) as std_exc:
+                    if cffi_requests is not None:
+                        print(f"    [連線切換] 標準請求異常（{type(std_exc).__name__}），改用 curl_cffi 重試...", flush=True)
+                        resp = _cffi_get(url, timeout=timeout, verify_ssl=False)
+                    else:
+                        raise
+
+            if resp.status_code in (500, 502, 503, 504) and attempt < max_retries:
+                wait_sec = 2 * attempt
+                print(f"    [重試 {attempt}/{max_retries}] HTTP {resp.status_code}，{wait_sec} 秒後重試...", flush=True)
+                time.sleep(wait_sec)
+                continue
+            return resp
+        except Exception as exc:
+            last_exc = exc
+            if attempt < max_retries:
+                wait_sec = 2 * attempt
+                print(f"    [重試 {attempt}/{max_retries}] 連線異常（{type(exc).__name__}），{wait_sec} 秒後重試...", flush=True)
+                time.sleep(wait_sec)
+            else:
+                raise
+    if last_exc:
+        raise last_exc
+    raise RuntimeError(f"無法連線至 {url}")
+
+
 def fetch_sitemap_entries(
-    session: requests.Session, sitemap_url: str, allowed_prefixes: list[str]
+    session: requests.Session,
+    sitemap_url: str,
+    allowed_prefixes: list[str],
+    *,
+    use_cffi: bool = False,
+    verify_ssl: bool = True,
 ) -> list[tuple[str, str]]:
     results: list[tuple[str, str]] = []
     try:
-        resp = session.get(sitemap_url, timeout=REQUEST_TIMEOUT)
+        resp = http_get_with_retry(
+            session, sitemap_url, use_cffi=use_cffi, verify_ssl=verify_ssl
+        )
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except Exception as exc:
@@ -315,7 +478,15 @@ def fetch_sitemap_entries(
         ]
         print(f"    發現分頁型 Sitemap Index，共 {len(sub_locs)} 個子清單，正在掃描...", flush=True)
         for sub_url in sub_locs:
-            results.extend(fetch_sitemap_entries(session, sub_url.strip(), allowed_prefixes))
+            results.extend(
+                fetch_sitemap_entries(
+                    session,
+                    sub_url.strip(),
+                    allowed_prefixes,
+                    use_cffi=use_cffi,
+                    verify_ssl=verify_ssl,
+                )
+            )
     elif tag_name == "urlset":
         for url_el in root.findall("{*}url"):
             loc = (url_el.findtext("{*}loc") or "").strip()
@@ -336,10 +507,18 @@ def crawl_via_sitemap(
     allowed_host = source["allowed_host"]
     allowed_prefixes = source.get("allowed_prefixes") or []
     max_pages = int(source.get("max_pages", 0))
+    use_cffi = bool(source.get("use_cffi", False))
+    verify_ssl = bool(source.get("verify_ssl", True))
 
     session = make_session()
     print(f"\n>>> [Sitemap 模式] 開始掃描【{name}】({sitemap_url})", flush=True)
-    entries = fetch_sitemap_entries(session, sitemap_url, allowed_prefixes)
+    entries = fetch_sitemap_entries(
+        session,
+        sitemap_url,
+        allowed_prefixes,
+        use_cffi=use_cffi,
+        verify_ssl=verify_ssl,
+    )
     print(f"    符合專區路徑之網址共 {len(entries)} 筆", flush=True)
 
     to_fetch: list[tuple[str, str]] = []
@@ -387,7 +566,9 @@ def crawl_via_sitemap(
             time.sleep(REQUEST_DELAY)
         print(f"  [{idx}/{len(to_fetch)}] {url}", flush=True)
         try:
-            resp = session.get(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+            resp = http_get_with_retry(
+                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
+            )
             if resp.status_code == 429:
                 consecutive_429 += 1
                 print("    [限流保護] 收到 429，暫停 5 秒...", flush=True)
@@ -398,18 +579,17 @@ def crawl_via_sitemap(
                 continue
             resp.raise_for_status()
             consecutive_429 = 0
-        except requests.RequestException as exc:
+        except Exception as exc:
             print(f"    [警告] 連線失敗：{exc}", flush=True)
             failures.append(url)
             continue
 
         if "html" not in resp.headers.get("Content-Type", "").lower():
             continue
-        if resp.encoding is None or resp.encoding.lower() == "iso-8859-1":
-            resp.encoding = resp.apparent_encoding or "utf-8"
+        html_text = decode_response_text(resp)
 
         title, text, attachments, _, html_date = parse_document(
-            resp.text, resp.url, allowed_host, allowed_prefixes
+            html_text, resp.url, allowed_host, allowed_prefixes
         )
 
         if is_unreadable_page(text):
@@ -438,12 +618,16 @@ def crawl_via_sitemap(
         page_texts[url] = text[:3000]
 
     return pages, page_texts, failures
+
+
 def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str]]:
     name = source["name"]
     start_url = canonicalize(source["start_url"])
     allowed_host = source["allowed_host"]
     allowed_prefixes = source.get("allowed_prefixes") or []
     max_pages = int(source.get("max_pages", 0))
+    use_cffi = bool(source.get("use_cffi", False))
+    verify_ssl = bool(source.get("verify_ssl", True))
 
     session = make_session()
     queue: deque[str] = deque([start_url])
@@ -464,17 +648,18 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
         print(f"  [{attempted}/{limit_label}] {url}", flush=True)
 
         try:
-            response = session.get(url, timeout=REQUEST_TIMEOUT, allow_redirects=True)
+            response = http_get_with_retry(
+                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
+            )
             response.raise_for_status()
-        except requests.RequestException as exc:
+        except Exception as exc:
             print(f"    [警告] 連線失敗：{exc}", flush=True)
             failures.append(url)
             continue
 
         if "html" not in response.headers.get("Content-Type", "").lower():
             continue
-        if response.encoding is None or response.encoding.lower() == "iso-8859-1":
-            response.encoding = response.apparent_encoding or "utf-8"
+        html_text = decode_response_text(response)
 
         final_parsed = urlparse(response.url)
         if not same_host(final_parsed.hostname, allowed_host):
@@ -483,7 +668,7 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
         final_url = canonicalize(response.url)
         seen.add(final_url)
         title, text, attachments, page_links, html_date = parse_document(
-            response.text, response.url, allowed_host, allowed_prefixes
+            html_text, response.url, allowed_host, allowed_prefixes
         )
 
         if is_unreadable_page(text):
@@ -513,6 +698,192 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
             if link not in seen:
                 seen.add(link)
                 queue.append(link)
+
+    return pages, page_texts, failures
+
+
+def _extract_board_entries(
+    board_type: str, list_url: str, page_html: str
+) -> list[dict]:
+    soup = BeautifulSoup(page_html, "html.parser")
+    entries: list[dict] = []
+    parsed_list = urlparse(list_url)
+    base_origin = f"https://{parsed_list.hostname}"
+
+    if board_type == "nics":
+        query_params = dict(parse_qsl(parsed_list.query))
+        menu_id = query_params.get("menuId", "36")
+        for tr in soup.select("table tr"):
+            anchor = tr.find("a")
+            if not anchor:
+                continue
+            onclick = anchor.get("onclick") or ""
+            m = re.search(r"fnView\(\s*'?(\d+)'?\s*,\s*'?(\d+)'?\s*\)", onclick)
+            if not m:
+                continue
+            board_master_id, board_id = m.group(1), m.group(2)
+            title = normalize_text(anchor.get_text(" ", strip=True))
+            title = re.sub(r"\s*첨부파일\s*있음\s*$", "", title).strip()
+            row_text = tr.get_text(" ", strip=True)
+            date_str = extract_iso_date(row_text)
+            detail_url = canonicalize(
+                f"{base_origin}/boardView.do?menuId={menu_id}&boardMasterId={board_master_id}&boardId={board_id}"
+            )
+            entries.append(
+                {"url": detail_url, "title": title, "date": date_str}
+            )
+    elif board_type == "kreach":
+        for tr in soup.select("table tr"):
+            anchor = tr.find("a")
+            if not anchor:
+                continue
+            onclick = anchor.get("onclick") or ""
+            m = re.search(r"fn_detail\(\s*'([^']+)'\s*\)", onclick)
+            if not m:
+                continue
+            board_no = m.group(1).strip()
+            title = normalize_text(anchor.get_text(" ", strip=True))
+            title = re.sub(r"^공지\s+", "", title).strip()
+            row_text = tr.get_text(" ", strip=True)
+            date_str = extract_iso_date(row_text)
+            detail_url = canonicalize(
+                f"{base_origin}/repwrt/portal/notifyDetail.do?BOARD_DVSN=ALL&BOARD_NO={board_no}"
+            )
+            entries.append(
+                {"url": detail_url, "title": title, "date": date_str}
+            )
+    return entries
+
+
+def _parse_board_detail(
+    board_type: str,
+    page_html: str,
+    base_url: str,
+    allowed_host: str,
+    allowed_prefixes: list[str],
+    fallback_title: str,
+    fallback_date: str,
+) -> tuple[str, str, list[str], str]:
+    soup = BeautifulSoup(page_html, "html.parser")
+    attachments: list[str] = []
+    seen_att: set[str] = set()
+
+    if board_type == "nics":
+        container = soup.select_one(".sub_content") or soup
+        title_el = soup.select_one(".board_view_title h4.title")
+        title = normalize_text(title_el.get_text(" ", strip=True)) if title_el else fallback_title
+    elif board_type == "kreach":
+        container = soup.select_one("#content") or soup
+        title_el = soup.select_one(".detail-title h2.title")
+        raw_t = normalize_text(title_el.get_text(" ", strip=True)) if title_el else fallback_title
+        title = re.sub(r"^공지\s+", "", raw_t).strip() or fallback_title
+    else:
+        container = soup
+        title = fallback_title
+
+    for anchor in container.find_all("a", href=True):
+        kind, url = classify_link(anchor["href"], base_url, allowed_host, allowed_prefixes)
+        if kind == "attachment" and url and url not in seen_att:
+            seen_att.add(url)
+            attachments.append(url)
+
+    for tag in container.find_all(NOISE_TAGS):
+        tag.decompose()
+
+    text = normalize_text(container.get_text(" ", strip=True))
+    html_date = fallback_date or extract_html_date(soup, base_url) or extract_iso_date(text[:400])
+    attachments.sort()
+    return title or fallback_title, text, attachments, html_date
+
+
+def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+    name = source["name"]
+    board_type = str(source.get("board_type", "")).lower()
+    list_urls = [source["start_url"]] + list(source.get("extra_list_urls") or [])
+    allowed_host = source["allowed_host"]
+    allowed_prefixes = source.get("allowed_prefixes") or []
+    max_pages = int(source.get("max_pages", 15))
+    use_cffi = bool(source.get("use_cffi", False))
+    verify_ssl = bool(source.get("verify_ssl", True))
+
+    session = make_session()
+    print(f"\n>>> [公告列表模式] 開始巡查【{name}】({list_urls[0]})｜上限：{max_pages} 筆", flush=True)
+
+    raw_entries: list[dict] = []
+    failures: list[str] = []
+    for l_idx, list_url in enumerate(list_urls, start=1):
+        if l_idx > 1:
+            time.sleep(REQUEST_DELAY)
+        try:
+            resp = http_get_with_retry(
+                session, list_url, use_cffi=use_cffi, verify_ssl=verify_ssl
+            )
+            resp.raise_for_status()
+            html_text = decode_response_text(resp)
+            found = _extract_board_entries(board_type, resp.url, html_text)
+            print(f"    列表頁 ({list_url}) 擷取到 {len(found)} 筆公告", flush=True)
+            raw_entries.extend(found)
+        except Exception as exc:
+            print(f"    [警告] 公告列表讀取失敗 ({list_url})：{exc}", flush=True)
+            failures.append(list_url)
+
+    # 依網址與標準化標題雙重去重，避免跨分類（如 NICS 法令情報與行政預告）重複收錄
+    deduped: list[dict] = []
+    seen_urls: set[str] = set()
+    seen_titles: set[str] = set()
+    for ent in raw_entries:
+        norm_t = normalize_text(ent["title"]).lower()
+        if ent["url"] in seen_urls or (norm_t and norm_t in seen_titles):
+            continue
+        seen_urls.add(ent["url"])
+        if norm_t:
+            seen_titles.add(norm_t)
+        deduped.append(ent)
+
+    deduped.sort(key=lambda e: e.get("date") or "", reverse=True)
+    if max_pages > 0:
+        deduped = deduped[:max_pages]
+
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    for idx, ent in enumerate(deduped, start=1):
+        if idx > 1:
+            time.sleep(REQUEST_DELAY)
+        url = ent["url"]
+        print(f"  [{idx}/{len(deduped)}] ({ent['date'] or '未標註'}) {ent['title'][:70]}", flush=True)
+        try:
+            resp = http_get_with_retry(
+                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
+            )
+            resp.raise_for_status()
+            html_text = decode_response_text(resp)
+        except Exception as exc:
+            print(f"    [警告] 公告內頁連線失敗：{exc}", flush=True)
+            failures.append(url)
+            continue
+
+        title, text, attachments, page_date = _parse_board_detail(
+            board_type,
+            html_text,
+            resp.url,
+            allowed_host,
+            allowed_prefixes,
+            ent["title"],
+            ent["date"],
+        )
+        if len(text) < 40:
+            text = normalize_text(f"{title} {text}")
+
+        pages[url] = {
+            "source": name,
+            "url": url,
+            "title": title,
+            "content_hash": make_content_hash(text, attachments),
+            "attachments": attachments,
+            "page_updated": page_date,
+            "last_checked": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        page_texts[url] = text[:3000]
 
     return pages, page_texts, failures
 
@@ -564,13 +935,13 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
         attachments_preview += f"\n...（其餘 {len(item['new_attachments']) - 15} 筆附件省略）"
 
     prompt = f"""你是一位專精於國際化學品與環境法規的專家。
-請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文或日文），判斷它與以下四大核心主題的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類：
+請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文、日文或韓文），判斷它與以下四大核心主題與各國重點化學品管制動態的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類：
 
-四大核心主題：
-1. PFAS（全氟及多氟烷基物質）
-2. POPs（持久性有機污染物）
-3. 內分泌干擾物（Endocrine Disruptors / EDs）
-4. REACH Annex XVII（歐盟 REACH 法規附錄 17 限制物質清單之新增、修訂或豁免變動）
+四大核心主題與延伸管制範圍：
+1. PFAS（全氟及多氟烷基物質／韓文：과불화화합물、PFOS、PFOA、PFHxS 等）
+2. POPs（持久性有機污染物／澳洲 IChEMS 附表高關注持久性化學品環境管理標準）
+3. 內分泌干擾物（Endocrine Disruptors / EDs）與各國高關注化學品危害性審查及列管（包含澳洲 AICIS 評估與工業化學品名錄變動、韓國化評法 화평법 / K-REACH 危害性審查 유해성심사、重點管理物質 중점관리물질、有害化學物質 지정고시 與分類標示修訂）
+4. REACH Annex XVII（歐盟 REACH 法規附錄 17 限制物質清單之新增、修訂或豁免變動；注意：韓國 K-REACH 不屬於歐盟 REACH Annex XVII）
 
 【來源機構】：{item["source"]}
 【頁面標題】：{item["title"]}
@@ -585,20 +956,20 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 
 請嚴格遵守事實與分類原則：
 - 只能依據【網頁主文摘要】中「實際可讀的正文內容」進行判斷。
-- 若網頁主文與四大核心主題無關，或屬於純網站介紹、導覽頁、例行聯絡資訊，或是技術錯誤／JavaScript 禁用提示頁，請將 "level" 設為 "無關"、"sub_category" 設為 ""。
-- 若命中四大核心主題，請嚴格從以下兩組分類擇一歸類：
+- 若網頁主文與化學品法規監測無關，或屬於純網站介紹、導覽頁、例行聯絡資訊、系統維護／休假／郵件異常／防詐騙提醒、招標／徵才公告，或是技術錯誤／JavaScript 禁用提示頁，請將 "level" 設為 "無關"、"sub_category" 設為 ""。
+- 若命中核心法規動態，請嚴格從以下兩組分類擇一歸類：
   1. 主分級為 "重大" 時，"sub_category" 只能從以下 5 項選擇最精準的一項：
-     - "管制加嚴"（既有物質濃度限值加嚴、擴大禁用範圍或提高合規義務）
-     - "新增列管物質"（正式新增列入公約附錄、化審法第一種特定化學物質或法定管制清單）
-     - "REACH Annex XVII規定變動"（歐盟 REACH 附錄 17 條文正式增修或限制條件變更）
-     - "PFAS管制清單更新"（PFAS 專項管制清單、受管物質清冊或盤查範圍正式更新）
-     - "豁免到期"（特定用途豁免期限屆滿、延長審查或豁免正式終止）
+     - "管制加嚴"（既有物質濃度限值加嚴、擴大禁用範圍、分類標示／規定數量修訂或提高合規義務）
+     - "新增列管物質"（正式新增列入公約附錄、化審法第一種特定化學物質、澳洲 IChEMS／AICIS 名錄、韓國重點管理物質 중점관리물질 或有害化學物質指定告示）
+     - "REACH Annex XVII規定變動"（僅限歐盟 REACH 附錄 17 條文正式增修或限制條件變更）
+     - "PFAS管制清單更新"（PFAS／과불화화합물 專項管制清單、受管物質清冊、評估或盤查範圍正式更新）
+     - "豁免到期"（特定用途豁免期限屆滿、延長審查、特例／면제 規定異動或豁免正式終止）
   2. 主分級為 "重要" 時，"sub_category" 只能從以下 3 項選擇最精準的一項：
-     - "會議預告"（締約方大會 COP、POPRC 審查委員會或法規審議會議預告與議程）
-     - "修法草案討論"（法規修訂草案、評估報告、工作計畫或早期政策研議）
-     - "公眾諮詢"（官方公開徵求利害關係人意見、豁免評估諮詢或提案意見徵集）
+     - "會議預告"（締約方大會 COP、POPRC 審查委員會、說明會或法規審議會議預告與議程）
+     - "修法草案討論"（法規修訂草案、유해성심사 危害性審查結果、評估報告、實務指引、工作計畫或早期政策研議）
+     - "公眾諮詢"（官方公開徵求利害關係人意見、행정예고 行政預告、입법예고 立法預告、의견수렴 意見徵集或豁免評估諮詢）
 
-請嚴格輸出 JSON 物件，包含以下 6 個欄位：
+請嚴格輸出 JSON 物件，包含以下 5 個欄位：
 - "page_date": 字串，從網頁內文、標題或網址找出的官方發布或更新日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
 - "level": 字串，只能是 "重大"、"重要"、"無關" 三選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 時，必須完全符合上述對應的 8 個子項名稱之一；若 level 為 "無關" 則填 ""。
@@ -617,6 +988,10 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 ),
             )
             result = json.loads(response.text)
+            if isinstance(result, list):
+                result = result[0] if (result and isinstance(result[0], dict)) else {}
+            if not isinstance(result, dict):
+                result = {}
             raw_level = str(result.get("level", "無關")).strip()
             raw_sub = str(result.get("sub_category", "")).strip()
 
@@ -669,11 +1044,17 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
     yel_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重要")
     today_label = datetime.now().strftime("%Y-%m-%d")
 
+    source_counts: dict[str, int] = {}
+    for r in sorted_rows:
+        s_name = str(r.get("來源機構", "未知來源"))
+        source_counts[s_name] = source_counts.get(s_name, 0) + 1
+    source_summary = "、".join(f"{k}（{v}）" for k, v in source_counts.items())
+
     prefix = "【測試信】" if is_test else ""
     subject = f"{prefix}【國際法規監測快報】🔴 {red_cnt:,} 筆紅色警示、🟡 {yel_cnt:,} 筆黃色關注（{today_label}）"
 
     cards_html = []
-    plain_lines = [subject, "=" * 50]
+    plain_lines = [subject, f"涵蓋來源：{source_summary}", "=" * 50]
     for r in sorted_rows:
         is_red = r.get("分級") == "重大"
         border_color = "#FF4B7D" if is_red else "#F59E0B"
@@ -717,7 +1098,8 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
         f'<h2 style="color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:8px;">'
         f'🛡️ 國際化學品法規與趨勢監測快報（{today_label}）</h2>'
         f'<p style="font-size:14px;color:#475569;">本次巡查共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
-        f'（🔴 紅色警示 <b>{red_cnt:,}</b> 筆、🟡 黃色關注 <b>{yel_cnt:,}</b> 筆），紅色警示已置頂排列：</p>'
+        f'（🔴 紅色警示 <b>{red_cnt:,}</b> 筆、🟡 黃色關注 <b>{yel_cnt:,}</b> 筆），紅色警示已置頂排列。<br>'
+        f'<span style="font-size:13px;color:#334155;"><b>涵蓋來源：</b>{html.escape(source_summary)}</span></p>'
         f'{"".join(cards_html)}'
         '<p style="font-size:12px;color:#94A3B8;margin-top:20px;">本信件由國際化學品法規監測系統自動發送。</p>'
         '</body></html>'
@@ -790,14 +1172,47 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
         writer.writerows(migrated_rows)
 
 
-def append_to_csv(path: Path, rows: list[dict], state: dict) -> None:
+def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
     ensure_csv_schema(path, state)
+    existing_url_keys: set[tuple[str, str, str]] = set()
+    existing_title_keys: set[tuple[str, str]] = set()
     file_exists = path.exists()
+    if file_exists:
+        with path.open("r", encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                src = str(r.get("來源機構", "")).strip()
+                url = str(r.get("網址", "")).strip()
+                upd = str(r.get("頁面更新時間", "")).strip()
+                title_norm = normalize_text(str(r.get("頁面標題", ""))).lower()
+                if url:
+                    existing_url_keys.add((src, url, upd))
+                if title_norm:
+                    existing_title_keys.add((src, title_norm))
+
+    unique_rows: list[dict] = []
+    for r in rows:
+        src = str(r.get("來源機構", "")).strip()
+        url = str(r.get("網址", "")).strip()
+        upd = str(r.get("頁面更新時間", "")).strip()
+        title_norm = normalize_text(str(r.get("頁面標題", ""))).lower()
+        u_key = (src, url, upd)
+        t_key = (src, title_norm)
+        if u_key in existing_url_keys or (title_norm and t_key in existing_title_keys):
+            continue
+        existing_url_keys.add(u_key)
+        if title_norm:
+            existing_title_keys.add(t_key)
+        unique_rows.append(r)
+
+    if not unique_rows:
+        return []
+
     with path.open("a", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
         if not file_exists:
             writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(unique_rows)
+    return unique_rows
 
 
 def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
@@ -851,29 +1266,48 @@ def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
             print(f"    [警告] AI 分析失敗：{exc}", flush=True)
 
     if csv_rows:
-        append_to_csv(ARCHIVE_PATH, csv_rows, state)
-        print(f"\n已將 {len(csv_rows)} 筆有效法規動態歸檔至 {ARCHIVE_PATH}", flush=True)
-    return csv_rows
+        saved_rows = append_to_csv(ARCHIVE_PATH, csv_rows, state)
+        skipped_dup = len(csv_rows) - len(saved_rows)
+        if skipped_dup:
+            print(f"    [重複過濾] 已略過 {skipped_dup} 筆既有重複紀錄。", flush=True)
+        if saved_rows:
+            print(f"\n已將 {len(saved_rows)} 筆有效法規動態歸檔至 {ARCHIVE_PATH}", flush=True)
+        return saved_rows
+    return []
 
 
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+    no_mail = "--no-mail" in sys.argv
+
     if "--test-mail" in sys.argv:
         sample = [
             {
                 "頁面更新時間": datetime.now().strftime("%Y-%m-%d"),
-                "來源機構": "歐盟執委會環境總署 EC",
-                "頁面標題": "【系統測試】PFAS 限制提案與 REACH Annex XVII 通知測試",
-                "網址": "https://environment.ec.europa.eu/",
+                "來源機構": "澳洲工業化學品署 AICIS",
+                "頁面標題": "【系統測試】PFAS introduction and use in Australia draft evaluation",
+                "網址": "https://www.industrialchemicals.gov.au/news-and-notices",
                 "變更類型": "寄信功能測試",
                 "分級": "重大",
                 "細分類": "PFAS管制清單更新",
-                "中文摘要": "此為國際法規監測系統之 Gmail 自動通知測試信件，確認紅色警示置頂與外部信箱收信正常。",
+                "中文摘要": "此為國際法規監測系統之 Gmail 自動通知測試信件，確認澳洲與韓國來源標籤與紅色警示置頂正常。",
                 "建議處置": "收到此信即代表雲端與本機寄信模組皆已設定成功。",
                 "巡查時間": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            }
+            },
+            {
+                "頁面更新時間": datetime.now().strftime("%Y-%m-%d"),
+                "來源機構": "韓國化學物質安全院 NICS",
+                "頁面標題": "【系統測試】화학물질의 유해성심사결과 일부개정안 행정예고",
+                "網址": "https://nics.mcee.go.kr/sub.do?menuId=36",
+                "變更類型": "寄信功能測試",
+                "分級": "重要",
+                "細分類": "公眾諮詢",
+                "中文摘要": "測試韓國 NICS 與 K-REACH 韓文公告標籤及連結於每週摘要信中之呈現效果。",
+                "建議處置": "持續追蹤後續正式告示發布時程。",
+                "巡查時間": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            },
         ]
         send_gmail_alert(sample, is_test=True)
         return
@@ -885,11 +1319,14 @@ def main() -> None:
     all_texts: dict[str, str] = {}
     total_failures = 0
     changes_for_ai: list[dict] = []
+    source_stats: list[tuple[str, int, int, int]] = []
 
     for src in sources:
         mode = src.get("mode", "crawl")
         if mode == "sitemap":
             pages, texts, failures = crawl_via_sitemap(src, old_state)
+        elif mode == "board":
+            pages, texts, failures = crawl_via_board(src)
         else:
             pages, texts, failures = crawl_via_bfs(src)
 
@@ -897,11 +1334,15 @@ def main() -> None:
         all_texts.update(texts)
         total_failures += len(failures)
 
+        fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
         src_changes = detect_changes(old_state, pages, texts)
+        src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
+        source_stats.append((src["name"], fetched_cnt, len(pages), len(failures)))
+
         if len(src_changes) > 10:
             print(
                 f"  [基準保護] 【{src['name']}】本次偵測到 {len(src_changes)} 頁新基準，"
-                "先抽樣前 3 頁送 AI 判讀，其餘直接寫入基準線。",
+                "先抽樣最新前 3 頁送 AI 判讀，其餘直接寫入基準線。",
                 flush=True,
             )
             changes_for_ai.extend(src_changes[:3])
@@ -909,6 +1350,11 @@ def main() -> None:
             changes_for_ai.extend(src_changes)
 
     print("\n========== 多國巡查總結 ==========", flush=True)
+    for s_name, fetched_cnt, total_cnt, fail_cnt in source_stats:
+        print(
+            f"  - {s_name}：實抓 {fetched_cnt:,} 頁（基準總計寫入 {total_cnt:,} 頁｜失敗 {fail_cnt:,}）",
+            flush=True,
+        )
     print(
         f"本次寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜送交 AI 判讀：{len(changes_for_ai):,}",
         flush=True,
@@ -924,8 +1370,13 @@ def main() -> None:
     save_state(STATE_PATH, merged)
     print(f"已更新 {STATE_PATH}", flush=True)
 
-    if new_valid_rows:
+    if new_valid_rows and not no_mail:
         send_gmail_alert(new_valid_rows, is_test=False)
+    elif new_valid_rows and no_mail:
+        print(
+            f"\n[略過寄信] 已指定 --no-mail，本次共有 {len(new_valid_rows):,} 筆有效動態未發送 Email。",
+            flush=True,
+        )
 
     LOG_PATH.write_text(
         f"最後排程/執行完成時間：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"

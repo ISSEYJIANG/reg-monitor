@@ -38,5 +38,50 @@
     "allowed_host": "www.meti.go.jp",
     "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
     "max_pages": 0
+  },
+  {
+    "name": "澳洲工業化學品署 AICIS",
+    "mode": "sitemap",
+    "sitemap_url": "https://www.industrialchemicals.gov.au/sitemap.xml",
+    "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
+    "allowed_host": "www.industrialchemicals.gov.au",
+    "allowed_prefixes": ["/news-and-notices/"],
+    "max_pages": 15,
+    "use_cffi": true
+  },
+  {
+    "name": "澳洲環境部 IChEMS",
+    "mode": "crawl",
+    "start_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
+    "allowed_host": "www.dcceew.gov.au",
+    "allowed_prefixes": [
+      "/environment/protection/chemicals-management/national-standard",
+      "/environment/protection/chemicals-management/pfas"
+    ],
+    "max_pages": 20,
+    "use_cffi": true
+  },
+  {
+    "name": "韓國化學物質安全院 NICS",
+    "mode": "board",
+    "board_type": "nics",
+    "start_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
+    "extra_list_urls": [
+      "https://nics.mcee.go.kr/sub.do?menuId=111"
+    ],
+    "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
+    "allowed_host": "nics.mcee.go.kr",
+    "allowed_prefixes": ["/sub.do", "/boardView.do"],
+    "max_pages": 15
+  },
+  {
+    "name": "韓國 K-REACH 資訊系統",
+    "mode": "board",
+    "board_type": "kreach",
+    "start_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
+    "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
+    "allowed_host": "kreach.mcee.go.kr",
+    "allowed_prefixes": ["/repwrt/portal/"],
+    "max_pages": 15
   }
 ]

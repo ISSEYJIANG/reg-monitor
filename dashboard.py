@@ -39,6 +39,10 @@ SOURCE_SHORT_NAMES: dict[str, str] = {
     "美國 US EPA": "美國 US EPA",
     "日本環境省 MOE": "日本環境省 MOE",
     "日本經濟產業省 METI": "日本經產省 METI",
+    "澳洲工業化學品署 AICIS": "澳洲 AICIS",
+    "澳洲環境部 IChEMS": "澳洲 IChEMS",
+    "韓國化學物質安全院 NICS": "韓國 NICS",
+    "韓國 K-REACH 資訊系統": "韓國 K-REACH",
 }
 
 SOURCE_DEFINITIONS: dict[str, str] = {
@@ -47,6 +51,10 @@ SOURCE_DEFINITIONS: dict[str, str] = {
     "美國 US EPA": "美國環境保護署（EPA）PFAS 專責新聞與管制專區，追蹤聯邦飲用水標準、TSCA 申報與限制規範、PFAS 管制清單更新及最新執法政策。",
     "日本環境省 MOE": "日本環境省化學物質審查與環境風險評估新聞專區，監測化審法審議結果、POPs 國內實施計畫、PFOS／PFOA 等物質環境基準與調查報告。",
     "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
+    "澳洲工業化學品署 AICIS": "澳洲工業化學品導入計畫（AICIS）官方新聞與公告中心，監測工業化學品評估報告（含 PFAS 草案評估）、名錄（Inventory）增修與公眾諮詢。",
+    "澳洲環境部 IChEMS": "澳洲氣候變遷、能源、環境與水務部（DCCEEW）工業化學品環境管理標準（IChEMS）與 PFAS 專區，追蹤高關注持久性物質附表管制標準與修法路線圖。",
+    "韓國化學物質安全院 NICS": "韓國氣候能源環境部化學物質安全院（NICS）法令情報與行政預告專區，監測有害化學物質指定告示、化學物質危害性審查結果（유해성심사）及分類標示修訂。",
+    "韓國 K-REACH 資訊系統": "韓國化學物質資訊處理系統（K-REACH／화평법）官方公告專區，監測化學物質登錄、重點管理物質（중점관리물질）、豁免特例與試驗指引意見徵集。",
 }
 
 st.set_page_config(
@@ -265,19 +273,81 @@ def extract_iso_date(raw: str) -> str:
 def infer_sub_category(level: str, title: str, summary: str) -> str:
     blob = f"{title} {summary}".lower()
     if level == "重大":
-        if "reach" in blob or "annex xvii" in blob or "附錄 17" in blob or "附錄17" in blob:
+        if (
+            "annex xvii" in blob
+            or "附錄 17" in blob
+            or "附錄17" in blob
+            or ("reach" in blob and "k-reach" not in blob)
+        ):
             return "REACH Annex XVII規定變動"
-        if "pfas" in blob or "全氟" in blob:
+        if any(
+            k in blob
+            for k in (
+                "pfas",
+                "pfos",
+                "pfoa",
+                "pfhxs",
+                "全氟",
+                "과불화화합물",
+                "과불화",
+            )
+        ):
             return "PFAS管制清單更新"
-        if "豁免" in blob or "exemption" in blob:
+        if any(k in blob for k in ("豁免", "exemption", "면제", "특례")):
             return "豁免到期"
-        if "新增" in blob or "列管" in blob or "指定" in blob or "第一種特定" in blob:
+        if any(
+            k in blob
+            for k in (
+                "新增",
+                "列管",
+                "指定",
+                "第一種特定",
+                "중점관리물질",
+                "지정고시",
+                "유해화학물질",
+                "제한물질",
+                "금지물질",
+                "허가물질",
+                "인체급성유해성",
+                "인체만성유해성",
+                "생태유해성",
+                "ichems",
+                "inventory",
+            )
+        ):
             return "新增列管物質"
         return "管制加嚴"
     else:
-        if "諮詢" in blob or "意見" in blob or "consultation" in blob or "views" in blob:
+        if any(
+            k in blob
+            for k in (
+                "諮詢",
+                "意見",
+                "consultation",
+                "views",
+                "comment",
+                "have your say",
+                "의견수렴",
+                "행정예고",
+                "입법예고",
+            )
+        ):
             return "公眾諮詢"
-        if "會議" in blob or "締約" in blob or "委員會" in blob or "大會" in blob or "meeting" in blob or "poprc" in blob:
+        if any(
+            k in blob
+            for k in (
+                "會議",
+                "締約",
+                "委員會",
+                "大會",
+                "meeting",
+                "poprc",
+                "회의",
+                "설명회",
+                "공청회",
+                "위원회",
+            )
+        ):
             return "會議預告"
         return "修法草案討論"
 
@@ -507,7 +577,7 @@ with st.sidebar:
 st.markdown('<div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero-title">國際法規與趨勢監測儀表板</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">自動巡查公約、歐盟、美國、日本官網變更，由 Gemini AI 判讀 PFAS / POPs / 內分泌干擾物 / REACH Annex XVII 動態類別</div>',
+    '<div class="hero-sub">自動巡查公約、歐盟、美國、日本、澳洲、韓國官網變更，由 Gemini AI 判讀 PFAS / POPs / 內分泌干擾物 / REACH Annex XVII 與各國化學品管制動態</div>',
     unsafe_allow_html=True,
 )
 
@@ -518,24 +588,28 @@ if "selected_view" not in st.session_state or st.session_state["selected_view"] 
     st.session_state["selected_view"] = GLOBAL_VIEW_KEY
 
 st.caption("點擊下方卡片切換檢視範圍（目前亮框為作用中視角）：")
-nav_cols = st.columns(len(view_options))
-for idx, opt in enumerate(view_options):
-    is_active = st.session_state["selected_view"] == opt
-    if opt == GLOBAL_VIEW_KEY:
-        short_label = "全球總覽"
-        page_cnt = sum(len(v) for v in state_by_source.values())
-    else:
-        short_label = SOURCE_SHORT_NAMES.get(opt, opt)
-        page_cnt = len(state_by_source.get(opt, []))
-    btn_caption = f"{short_label}\n監測 {page_cnt:,} 頁"
-    if nav_cols[idx].button(
-        btn_caption,
-        key=f"nav_btn_{idx}",
-        use_container_width=True,
-        type="primary" if is_active else "secondary",
-    ):
-        st.session_state["selected_view"] = opt
-        st.rerun()
+cards_per_row = 5 if len(view_options) > 6 else max(len(view_options), 1)
+for row_start in range(0, len(view_options), cards_per_row):
+    row_opts = view_options[row_start : row_start + cards_per_row]
+    nav_cols = st.columns(cards_per_row)
+    for col_idx, opt in enumerate(row_opts):
+        idx = row_start + col_idx
+        is_active = st.session_state["selected_view"] == opt
+        if opt == GLOBAL_VIEW_KEY:
+            short_label = "全球總覽"
+            page_cnt = sum(len(v) for v in state_by_source.values())
+        else:
+            short_label = SOURCE_SHORT_NAMES.get(opt, opt)
+            page_cnt = len(state_by_source.get(opt, []))
+        btn_caption = f"{short_label}\n監測 {page_cnt:,} 頁"
+        if nav_cols[col_idx].button(
+            btn_caption,
+            key=f"nav_btn_{idx}",
+            use_container_width=True,
+            type="primary" if is_active else "secondary",
+        ):
+            st.session_state["selected_view"] = opt
+            st.rerun()
 
 selected_view = st.session_state["selected_view"]
 
@@ -661,7 +735,7 @@ else:
             placeholder="點選一或多個類別縮小範圍...",
         )
     with f3:
-        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、化審法...")
+        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、化審法、IChEMS、화평법...")
     with f4:
         recent_days_label = st.selectbox(
             "4. 近期動態範圍",
@@ -713,7 +787,7 @@ else:
             render_records_table(recent_df)
 
     with tab_archive:
-        show_all_months = st.checkbox("連同近 30 天資料一併依月份檢視", value=False)
+        show_all_months = st.checkbox(f"連同{recent_days_label}資料一併依月份檢視", value=False)
         archive_target = filtered if show_all_months else history_df
 
         if archive_target.empty:
@@ -744,11 +818,19 @@ if sources_cfg:
     for s in sources_cfg:
         s_name = html.escape(str(s.get("name", "未命名來源")))
         mode = str(s.get("mode", "crawl"))
-        target_url = str(s.get("sitemap_url") if mode == "sitemap" else s.get("start_url", ""))
+        target_url = str(
+            s.get("display_url")
+            or (s.get("sitemap_url") if mode == "sitemap" else s.get("start_url", ""))
+        )
         safe_url = html.escape(target_url)
         prefixes = s.get("allowed_prefixes") or []
         prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-        mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）" if mode == "sitemap" else f"專區爬蟲巡查（路徑：{prefix_str}）"
+        if mode == "sitemap":
+            mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
+        elif mode == "board":
+            mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"
+        else:
+            mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
         definition = SOURCE_DEFINITIONS.get(
             str(s.get("name", "")),
             "監測該官方機構發布之 PFAS、POPs、內分泌干擾物與化學品管制法規異動。",
