@@ -6,4 +6,5 @@ playwright>=1.48.0
 curl-cffi>=0.7.0
 streamlit>=1.39.0
 pandas>=2.2.0
+fpdf2>=2.8.0
 

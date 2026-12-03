@@ -348,23 +348,45 @@
       color: #F8FAFC;
     }
 
-    .btn-download {
-      background: linear-gradient(135deg, #0B314E 0%, #172A4A 100%);
+    .btn-download-pdf {
+      background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 55%, #06B6D4 100%);
       border: 1px solid var(--cyan);
       color: #FFFFFF;
-      font-weight: 700;
-      font-size: 0.82rem;
-      padding: 6px 13px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 7px 14px;
       border-radius: 999px;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 212, 255, 0.28);
       transition: all 0.18s ease;
     }
 
-    .btn-download:hover {
-      box-shadow: 0 0 12px rgba(0, 212, 255, 0.35);
+    .btn-download-pdf:hover {
+      box-shadow: 0 6px 18px rgba(0, 212, 255, 0.45);
       transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .btn-download-csv {
+      background: transparent;
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .btn-download-csv:hover {
+      border-color: var(--cyan);
+      color: #F8FAFC;
+      background: rgba(20, 27, 45, 0.9);
     }
 
     /* Section */
@@ -1216,7 +1238,8 @@
         <div class="header-actions">
           <span id="mini-badge-pages" class="mini-badge">📄 監測頁面：<b>-</b></span>
           <span id="mini-badge-atts" class="mini-badge">📎 追蹤附件：<b>-</b></span>
-          <a class="btn-download" id="download-csv-btn" href="./archive.csv" download="reg_monitor_report.csv">📥 下載報表 (CSV)</a>
+          <a class="btn-download-pdf" id="download-pdf-btn" href="./reg_report.pdf" download="國際化學品法規監測摘要報表.pdf">📄 下載 PDF 摘要報表</a>
+          <a class="btn-download-csv" id="download-csv-btn" href="./archive.csv" download="reg_monitor_report.csv" title="下載原始 CSV 歸檔報表">📥 CSV</a>
         </div>
       </div>
 

@@ -1,13 +1,16 @@
-"""將最新法規監測資料（sources.json / site_state.json / archive.csv）建置為 GitHub Pages 靜態資料檔。"""
+"""將最新法規監測資料（sources.json / site_state.json / archive.csv）建置為 GitHub Pages 靜態資料檔與 PDF 摘要報表。"""
 
 import csv
 import json
+import logging
 import re
 import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
+
+logging.getLogger("fontTools.subset").setLevel(logging.ERROR)
 
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
@@ -17,6 +20,7 @@ LOG_PATH = BASE_DIR / "last_run.log"
 DOCS_DIR = BASE_DIR / "docs"
 DATA_OUT_PATH = DOCS_DIR / "dashboard_data.json"
 CSV_OUT_PATH = DOCS_DIR / "archive.csv"
+PDF_OUT_PATH = DOCS_DIR / "reg_report.pdf"
 NOJEKYLL_PATH = DOCS_DIR / ".nojekyll"
 
 ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
@@ -149,6 +153,234 @@ def resolve_page_source(url: str, info: dict, host_to_name: dict[str, str]) -> s
         if host == allowed_host or host.endswith("." + allowed_host):
             return name
     return "其他來源"
+
+
+def _register_cjk_fonts(pdf) -> str:
+    """註冊跨平台（Windows / Linux Ubuntu / macOS）中、日、韓完整支援之字型與備援鏈。"""
+    # 1. 主字型候選：(regular_path, bold_path_or_none, collection_index)
+    primary_candidates: list[tuple[str, str | None, int]] = [
+        # Linux Ubuntu: 思源黑體 Pan-CJK（index 3 為繁體中文，涵蓋中/日/韓全字集）
+        (
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+            3,
+        ),
+        (
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc",
+            3,
+        ),
+        # Linux 備援開源中文字型
+        ("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", None, 0),
+        ("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", None, 0),
+        # Windows: 微軟正黑體（繁體中文＋日文漢字/假名）
+        (r"C:\Windows\Fonts\msjh.ttc", r"C:\Windows\Fonts\msjhbd.ttc", 0),
+        (r"C:\Windows\Fonts\mingliu.ttc", None, 0),
+        # macOS
+        ("/System/Library/Fonts/PingFang.ttc", None, 0),
+    ]
+
+    primary_family = None
+    for reg_path, bold_path, face_idx in primary_candidates:
+        if Path(reg_path).exists():
+            kwargs = {"collection_font_number": face_idx} if reg_path.lower().endswith((".ttc", ".otc")) else {}
+            pdf.add_font("cjk_main", "", reg_path, **kwargs)
+            if bold_path and Path(bold_path).exists():
+                b_kwargs = {"collection_font_number": face_idx} if bold_path.lower().endswith((".ttc", ".otc")) else {}
+                pdf.add_font("cjk_main", "B", bold_path, **b_kwargs)
+            else:
+                pdf.add_font("cjk_main", "B", reg_path, **kwargs)
+            primary_family = "cjk_main"
+            break
+
+    if not primary_family:
+        raise RuntimeError(
+            "找不到支援 CJK 的系統字型，請安裝 fonts-noto-cjk（Ubuntu）或確認系統字型目錄。"
+        )
+
+    # 2. 備援字型（確保韓文 Hangul 與日文假名在各平台零缺字）
+    fallback_candidates: list[tuple[str, str, str | None]] = [
+        ("cjk_kr", r"C:\Windows\Fonts\malgun.ttf", r"C:\Windows\Fonts\malgunbd.ttf"),
+        ("cjk_jp", r"C:\Windows\Fonts\YuGothR.ttc", r"C:\Windows\Fonts\YuGothB.ttc"),
+        (
+            "cjk_kr_linux",
+            "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+            "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
+        ),
+        (
+            "cjk_jp_linux",
+            "/usr/share/fonts/truetype/ipafont-gothic/ipag.ttf",
+            None,
+        ),
+        ("cjk_kr_mac", "/System/Library/Fonts/AppleSDGothicNeo.ttc", None),
+    ]
+
+    fallbacks: list[str] = []
+    for fam, reg_path, bold_path in fallback_candidates:
+        if Path(reg_path).exists():
+            pdf.add_font(fam, "", reg_path)
+            if bold_path and Path(bold_path).exists():
+                pdf.add_font(fam, "B", bold_path)
+            else:
+                pdf.add_font(fam, "B", reg_path)
+            fallbacks.append(fam)
+
+    if fallbacks:
+        pdf.set_fallback_fonts(fallbacks)
+
+    return primary_family
+
+
+def generate_pdf_report(
+    records: list[dict],
+    generated_at: str,
+    last_updated: str,
+    out_path: Path | None = None,
+) -> bytes:
+    """產出橫向 A4 專業摘要 PDF 報表（支援中／日／韓與可點擊超連結）。"""
+    from fpdf import FPDF
+    from fpdf.enums import TableCellFillMode, VAlign, WrapMode
+    from fpdf.fonts import FontFace
+
+    class RegReportPDF(FPDF):
+        def footer(self):
+            self.set_y(-11)
+            self.set_font("cjk_main", "", 8)
+            self.set_text_color(100, 116, 139)
+            self.cell(
+                0,
+                6,
+                f"國際化學品法規與趨勢監測系統 自動產出報表｜產出時間：{generated_at}",
+                align="L",
+            )
+            self.set_x(-40)
+            self.cell(28, 6, f"第 {self.page_no()} / {{nb}} 頁", align="R")
+
+    pdf = RegReportPDF(orientation="L", unit="mm", format="A4")
+    pdf.alias_nb_pages()
+    pdf.set_margins(left=12, top=12, right=12)
+    pdf.set_auto_page_break(auto=True, margin=15)
+
+    main_font = _register_cjk_fonts(pdf)
+    pdf.add_page()
+
+    usable_w = pdf.w - pdf.l_margin - pdf.r_margin  # 297 - 24 = 273mm
+
+    # --- 頂部深藍高質感抬頭橫幅 ---
+    red_cnt = sum(1 for r in records if r.get("color") == "red")
+    yel_cnt = sum(1 for r in records if r.get("color") == "yellow")
+
+    banner_y = pdf.get_y()
+    pdf.set_fill_color(15, 23, 42)  # #0F172A
+    pdf.rect(pdf.l_margin, banner_y, usable_w, 22, style="F")
+    # 底部亮青裝飾線
+    pdf.set_fill_color(0, 212, 255)  # #00D4FF
+    pdf.rect(pdf.l_margin, banner_y + 21.2, usable_w, 0.8, style="F")
+
+    pdf.set_xy(pdf.l_margin + 6, banner_y + 3.2)
+    pdf.set_font(main_font, "B", 15)
+    pdf.set_text_color(255, 255, 255)
+    pdf.cell(usable_w - 12, 8, "國際化學品法規與趨勢監測摘要報表", align="L")
+
+    pdf.set_xy(pdf.l_margin + 6, banner_y + 12.2)
+    pdf.set_font(main_font, "", 8.8)
+    pdf.set_text_color(186, 230, 253)
+    meta_line = (
+        f"產出時間：{generated_at}　｜　最後巡查：{last_updated}　｜　"
+        f"彙整動態：共 {len(records):,} 筆（重大警示 {red_cnt:,} 筆、重要關注 {yel_cnt:,} 筆）"
+    )
+    pdf.cell(usable_w - 12, 6, meta_line, align="L")
+
+    pdf.set_y(banner_y + 25.5)
+    pdf.set_fill_color(255, 255, 255)
+
+    # 簡短操作提示
+    pdf.set_font(main_font, "", 8.2)
+    pdf.set_text_color(71, 85, 105)
+    pdf.cell(
+        usable_w,
+        5,
+        "說明：依「重大警示置頂 → 更新日期由新到舊」排序；點擊藍色底線標題即可直接開啟官方原文網頁。",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.ln(1.5)
+
+    # --- 四欄摘要表格（來源 / 原文標題與超連結 / 分類 / 中文摘要） ---
+    pdf.set_font(main_font, "", 8.4)
+    pdf.set_draw_color(203, 213, 225)  # #CBD5E1
+    pdf.set_line_width(0.25)
+
+    heading_style = FontFace(
+        emphasis="BOLD",
+        color=(255, 255, 255),
+        fill_color=(30, 41, 59),  # #1E293B
+    )
+    red_cat_style = FontFace(
+        emphasis="BOLD",
+        color=(190, 18, 60),  # #BE123C
+        fill_color=(255, 241, 242),  # #FFF1F2
+    )
+    yellow_cat_style = FontFace(
+        emphasis="BOLD",
+        color=(180, 83, 9),  # #B45309
+        fill_color=(255, 251, 235),  # #FFFBEB
+    )
+
+    col_widths = (43, 76, 33, 121)  # 總寬 273mm
+
+    with pdf.table(
+        col_widths=col_widths,
+        headings_style=heading_style,
+        repeat_headings=1,
+        line_height=4.8,
+        padding=(2.5, 2.8, 2.5, 2.8),
+        text_align="LEFT",
+        v_align=VAlign.T,
+        borders_layout="ALL",
+        cell_fill_mode=TableCellFillMode.NONE,
+        wrapmode=WrapMode.CHAR,
+    ) as table:
+        hdr = table.row()
+        hdr.cell("來源")
+        hdr.cell("原文標題與超連結（點擊開啟官網）")
+        hdr.cell("分類")
+        hdr.cell("中文摘要")
+
+        if not records:
+            empty_row = table.row()
+            empty_row.cell("目前尚無有效法規動態歸檔紀錄。", colspan=4)
+        else:
+            for idx, r in enumerate(records):
+                row = table.row()
+                row_bg = (255, 255, 255) if idx % 2 == 0 else (244, 247, 251)
+                source_style = FontFace(emphasis="BOLD", color=(15, 23, 42), fill_color=row_bg)
+                link_style = FontFace(emphasis="UNDERLINE", color=(2, 132, 199), fill_color=row_bg)
+                summary_style = FontFace(color=(30, 41, 59), fill_color=row_bg)
+
+                src_text = str(r.get("source", "")).strip()
+                p_upd = str(r.get("page_updated", "")).strip()
+                if p_upd and p_upd != "未標註":
+                    src_display = f"{src_text}\n({p_upd})"
+                else:
+                    src_display = src_text
+
+                title_text = str(r.get("title", "")).strip() or "（無標題）"
+                url_text = str(r.get("url", "")).strip()
+                is_red = r.get("color") == "red"
+                cat_label = f"[{'重大' if is_red else '重要'}]\n{r.get('sub_category', '')}"
+                summary_text = str(r.get("summary", "")).strip()
+
+                row.cell(src_display, style=source_style)
+                row.cell(title_text, link=url_text if url_text else None, style=link_style)
+                row.cell(cat_label, style=red_cat_style if is_red else yellow_cat_style)
+                row.cell(summary_text, style=summary_style)
+
+    pdf_bytes = bytes(pdf.output())
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(pdf_bytes)
+    return pdf_bytes
 
 
 def build() -> None:
@@ -311,9 +543,19 @@ def build() -> None:
         shutil.copyfile(ARCHIVE_PATH, CSV_OUT_PATH)
     NOJEKYLL_PATH.write_text("", encoding="utf-8")
 
+    pdf_bytes = generate_pdf_report(
+        records=records,
+        generated_at=payload["generated_at"],
+        last_updated=payload["last_updated"],
+        out_path=PDF_OUT_PATH,
+    )
+
     print(
         f"已建置 GitHub Pages 靜態資料：{DATA_OUT_PATH} "
         f"（來源 {len(sources_out)} 個、有效紀錄 {len(records)} 筆）"
+    )
+    print(
+        f"已產出 PDF 摘要報表：{PDF_OUT_PATH}（大小：{len(pdf_bytes) / 1024:.1f} KB）"
     )
 
 

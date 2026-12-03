@@ -21,9 +21,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 3. 安裝爬蟲與無頭瀏覽器套件
+      - name: 3. 安裝爬蟲、無頭瀏覽器與 PDF 報表套件
         run: |
-          pip install requests beautifulsoup4 python-dotenv google-genai playwright curl-cffi
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk fonts-wqy-zenhei fonts-nanum
+          pip install requests beautifulsoup4 python-dotenv google-genai playwright curl-cffi fpdf2
           playwright install chromium
           playwright install-deps chromium
 
@@ -41,5 +43,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site_state.json archive.csv last_run.log docs/dashboard_data.json docs/archive.csv docs/.nojekyll
+          git add site_state.json archive.csv last_run.log docs/dashboard_data.json docs/archive.csv docs/reg_report.pdf docs/.nojekyll
           git diff --staged --quiet || (git commit -m "chore: 雲端自動巡查更新法規基準與歸檔" && git push)

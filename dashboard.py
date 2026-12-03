@@ -563,13 +563,61 @@ with st.sidebar:
 
     st.divider()
     if not df_all.empty:
+        pdf_bytes: bytes | None = None
+        try:
+            from build_pages import generate_pdf_report
+
+            pdf_records = [
+                {
+                    "page_updated": str(r["頁面更新時間"]),
+                    "source": str(r["來源機構"]),
+                    "title": str(r["頁面標題"]),
+                    "url": str(r["網址"]),
+                    "sub_category": str(r["細分類"]),
+                    "summary": str(r["中文摘要"]),
+                    "color": str(r["_color"]),
+                }
+                for _, r in df_all.iterrows()
+            ]
+            all_times = [
+                str(p.get("last_checked", ""))
+                for plist in state_by_source.values()
+                for p in plist
+                if p.get("last_checked")
+            ]
+            last_upd_str = (
+                max(all_times)[:16].replace("T", " ")
+                if all_times
+                else datetime.now().strftime("%Y-%m-%d %H:%M")
+            )
+            pdf_bytes = generate_pdf_report(
+                records=pdf_records,
+                generated_at=datetime.now().strftime("%Y-%m-%d %H:%M"),
+                last_updated=last_upd_str,
+            )
+        except Exception:
+            fallback_pdf = BASE_DIR / "docs" / "reg_report.pdf"
+            if fallback_pdf.exists():
+                pdf_bytes = fallback_pdf.read_bytes()
+
+        if pdf_bytes:
+            st.download_button(
+                label="📄 下載 PDF 摘要報表",
+                data=pdf_bytes,
+                file_name="國際化學品法規監測摘要報表.pdf",
+                mime="application/pdf",
+                type="primary",
+                use_container_width=True,
+            )
+
         export_cols = [c for c in df_all.columns if not c.startswith("_")]
         csv_bytes = df_all[export_cols].to_csv(index=False, encoding="utf-8-sig").encode("utf-8-sig")
         st.download_button(
-            label="📥 下載完整歸檔報表 (CSV)",
+            label="📥 下載完整歸檔 (CSV)",
             data=csv_bytes,
             file_name="reg_monitor_report.csv",
             mime="text/csv",
+            type="secondary",
             use_container_width=True,
         )
 

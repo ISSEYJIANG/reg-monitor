@@ -34,13 +34,19 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 3. 產生最新靜態儀表板資料檔
+      - name: 3. 安裝 PDF 報表套件與 CJK 思源黑體字型
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk fonts-wqy-zenhei fonts-nanum
+          pip install fpdf2
+
+      - name: 4. 產生最新靜態儀表板資料檔與 PDF 報表
         run: python build_pages.py
 
-      - name: 4. 設定 GitHub Pages
+      - name: 5. 設定 GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: 5. 上傳靜態網頁 Artifact
+      - name: 6. 上傳靜態網頁 Artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
@@ -52,6 +58,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: 6. 部署至 GitHub Pages
+      - name: 7. 部署至 GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
