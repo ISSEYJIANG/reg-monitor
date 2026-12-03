@@ -59,7 +59,6 @@ SOURCE_DEFINITIONS: dict[str, str] = {
 
 st.set_page_config(
     page_title="國際法規與趨勢監測儀表板",
-    page_icon="🛡️",
     layout="wide",
 )
 
@@ -72,12 +71,14 @@ st.markdown(
     font-weight: 700;
     letter-spacing: 0.12em;
     margin-bottom: 0.2rem;
+    text-align: left;
 }
 .hero-title {
     font-size: 2rem;
     font-weight: 800;
     margin-top: 0;
     margin-bottom: 0.3rem;
+    text-align: left;
 }
 .hero-sub {
     color: #94A3B8;

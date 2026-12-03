@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🛡️ 國際法規與趨勢監測儀表板</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <title>國際法規與趨勢監測儀表板</title>
   <style>
     :root {
       --bg-main: #0B1120;
@@ -315,6 +314,7 @@
       margin: 0 0 4px;
       color: #FFFFFF;
       line-height: 1.2;
+      text-align: left;
     }
 
     .hero-sub {
@@ -1232,7 +1232,7 @@
       <div class="header-bar">
         <div>
           <div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>
-          <h1 class="hero-title">🛡️ 國際法規與趨勢監測儀表板</h1>
+          <h1 class="hero-title">國際法規與趨勢監測儀表板</h1>
           <p class="hero-sub">自動巡查公約、歐盟、美國、日本、澳洲、韓國官網變更，由 Gemini AI 判讀化學品管制動態</p>
         </div>
         <div class="header-actions">
@@ -1351,7 +1351,7 @@
       </div>
       <div class="modal-footer">
         <button id="crawl-modal-cancel" class="btn-modal-secondary" type="button">稍後再說</button>
-        <a class="btn-modal-primary" href="https://github.com/ISSEYJIANG/reg-monitor/actions/workflows/reg_monitor.yml" target="_blank" rel="noopener noreferrer">
+        <a id="crawl-modal-go" class="btn-modal-primary" href="https://github.com/ISSEYJIANG/reg-monitor/actions/workflows/reg_monitor.yml" target="_blank" rel="noopener noreferrer">
           🚀 前往 GitHub Actions 巡查頁 ↗
         </a>
       </div>
@@ -1844,6 +1844,9 @@
         setCrawlModalOpen(false);
       });
       document.getElementById("crawl-modal-cancel").addEventListener("click", () => {
+        setCrawlModalOpen(false);
+      });
+      document.getElementById("crawl-modal-go").addEventListener("click", () => {
         setCrawlModalOpen(false);
       });
       document.getElementById("crawl-modal").addEventListener("click", (e) => {
