@@ -325,76 +325,294 @@
     }
 
     /* Filter Bar */
+    .filter-panel {
+      background: linear-gradient(135deg, rgba(16, 44, 74, 0.88) 0%, rgba(22, 34, 58, 0.92) 100%);
+      border: 1px solid rgba(0, 212, 255, 0.35);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(0, 212, 255, 0.14);
+    }
+
     .filter-grid {
       display: grid;
-      grid-template-columns: 1.2fr 2.4fr 1.6fr 1.1fr;
-      gap: 12px;
-      margin-bottom: 14px;
+      grid-template-columns: 1.2fr 2.2fr 1.6fr 1.1fr;
+      gap: 14px;
       align-items: end;
     }
 
-    .filter-group label {
+    .filter-group {
+      min-width: 0;
+    }
+
+    .filter-group > label {
       display: block;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-      font-weight: 600;
+      font-size: 0.85rem;
+      color: #7DD3FC;
+      margin-bottom: 7px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
     }
 
     .filter-control {
       width: 100%;
-      background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      color: var(--text-primary);
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 0.9rem;
+      height: 44px;
+      background: #233B61;
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      color: #F8FAFC;
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 0.92rem;
+      font-family: inherit;
       outline: none;
+      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
-    .filter-control:focus {
+    .filter-control:hover {
+      background: #2A4673;
       border-color: var(--cyan);
     }
 
-    .chip-picker {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
-      padding: 6px 8px;
-      min-height: 40px;
-      align-items: center;
+    .filter-control:focus,
+    .multiselect-wrap.open .multiselect-trigger {
+      background: #2A4673;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.25);
     }
 
-    .chip-btn {
-      background: #1B253B;
-      border: 1px solid #2A3954;
-      color: #CBD5E1;
-      border-radius: 6px;
-      padding: 4px 8px;
+    .filter-control::placeholder {
+      color: #93B4D8;
+    }
+
+    select.filter-control {
+      cursor: pointer;
+    }
+
+    select.filter-control option {
+      background: #16243D;
+      color: #F8FAFC;
+    }
+
+    /* Single-Row Multiselect Dropdown */
+    .multiselect-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .multiselect-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .multiselect-display {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .multiselect-placeholder {
+      color: #E2E8F0;
+      font-weight: 500;
+    }
+
+    .multiselect-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .multiselect-inline-clear {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.22);
+      color: #E2E8F0;
+      font-size: 0.72rem;
+      line-height: 1;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .multiselect-inline-clear:hover {
+      background: rgba(255, 75, 125, 0.35);
+      color: #FFFFFF;
+    }
+
+    .multiselect-chevron {
+      color: #7DD3FC;
+      font-size: 0.9rem;
+      transition: transform 0.18s ease;
+    }
+
+    .multiselect-wrap.open .multiselect-chevron {
+      transform: rotate(180deg);
+    }
+
+    .dd-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 8px;
+      border-radius: 999px;
       font-size: 0.78rem;
+      font-weight: 700;
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dd-pill-red {
+      background: rgba(255, 75, 125, 0.24);
+      border: 1px solid var(--red);
+      color: #FFD0DE;
+    }
+
+    .dd-pill-yellow {
+      background: rgba(245, 158, 11, 0.24);
+      border: 1px solid var(--yellow);
+      color: #FEF08A;
+    }
+
+    .dd-pill-more {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(0, 212, 255, 0.18);
+      border: 1px solid rgba(0, 212, 255, 0.55);
+      color: #BAE6FD;
+      flex-shrink: 0;
+    }
+
+    .multiselect-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 120;
+      background: #16243D;
+      border: 1.5px solid rgba(0, 212, 255, 0.55);
+      border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    .multiselect-wrap.open .multiselect-menu {
+      display: block;
+    }
+
+    .multiselect-menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: #111D33;
+      border-bottom: 1px solid #263A5C;
+      font-size: 0.8rem;
+      color: #94A3B8;
+    }
+
+    .multiselect-clear-btn {
+      background: rgba(255, 75, 125, 0.16);
+      border: 1px solid rgba(255, 75, 125, 0.5);
+      color: #FDA4AF;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.76rem;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.14s ease;
     }
 
-    .chip-btn:hover {
-      border-color: var(--cyan);
+    .multiselect-clear-btn:hover {
+      background: rgba(255, 75, 125, 0.3);
+      color: #FFFFFF;
     }
 
-    .chip-btn.selected-red {
-      background: rgba(255, 75, 125, 0.22);
+    .multiselect-options {
+      max-height: 380px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .multiselect-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #E2E8F0;
+      font-size: 0.86rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.13s ease, border-color 0.13s ease;
+    }
+
+    .multiselect-option:hover {
+      background: #203456;
+    }
+
+    .multiselect-option.checked-red {
+      background: rgba(255, 75, 125, 0.18);
+      border-color: rgba(255, 75, 125, 0.65);
+      color: #FFE4EC;
+      font-weight: 700;
+    }
+
+    .multiselect-option.checked-yellow {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #FEF3C7;
+      font-weight: 700;
+    }
+
+    .opt-box {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid #64748B;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      flex-shrink: 0;
+      background: #0F172A;
+      color: transparent;
+    }
+
+    .multiselect-option.checked-red .opt-box {
+      background: var(--red);
       border-color: var(--red);
-      color: var(--red-badge);
-      font-weight: 700;
+      color: #FFFFFF;
     }
 
-    .chip-btn.selected-yellow {
-      background: rgba(245, 158, 11, 0.22);
+    .multiselect-option.checked-yellow .opt-box {
+      background: var(--yellow);
       border-color: var(--yellow);
-      color: var(--yellow-badge);
-      font-weight: 700;
+      color: #0B1120;
     }
 
     /* Tabs */
@@ -599,30 +817,49 @@
 
     <!-- Records & Filters -->
     <h2 class="section-title" id="records-section-title">📋 法規變更與處置紀錄</h2>
-    <div class="filter-grid">
-      <div class="filter-group">
-        <label for="color-filter">1. 色系快篩</label>
-        <select id="color-filter" class="filter-control">
-          <option value="all">全部（紅＋黃）</option>
-          <option value="red">🔴 僅看紅色（5 項）</option>
-          <option value="yellow">🟡 僅看黃色（3 項）</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label>2. 指定類別標籤（點選多選，未選＝全部）</label>
-        <div id="cat-chip-picker" class="chip-picker"></div>
-      </div>
-      <div class="filter-group">
-        <label for="keyword-input">3. 關鍵字搜尋</label>
-        <input id="keyword-input" class="filter-control" type="text" placeholder="輸入例如：PFAS、REACH、化審法、IChEMS、화평법..." />
-      </div>
-      <div class="filter-group">
-        <label for="recent-days">4. 近期動態範圍</label>
-        <select id="recent-days" class="filter-control">
-          <option value="7">近 7 天</option>
-          <option value="30" selected>近 30 天</option>
-          <option value="90">近 90 天</option>
-        </select>
+    <div class="filter-panel">
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label for="color-filter">1. 色系快篩</label>
+          <select id="color-filter" class="filter-control">
+            <option value="all">全部（紅＋黃）</option>
+            <option value="red">🔴 僅看紅色（5 項）</option>
+            <option value="yellow">🟡 僅看黃色（3 項）</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="cat-dd-trigger">2. 指定類別標籤</label>
+          <div id="cat-multiselect" class="multiselect-wrap">
+            <button id="cat-dd-trigger" type="button" class="filter-control multiselect-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="cat-dd-display" class="multiselect-display">
+                <span class="multiselect-placeholder">全部類別</span>
+              </span>
+              <span class="multiselect-actions">
+                <span id="cat-dd-clear-inline" class="multiselect-inline-clear" title="一鍵清除" style="display:none;">✕</span>
+                <span class="multiselect-chevron">▾</span>
+              </span>
+            </button>
+            <div id="cat-dd-menu" class="multiselect-menu" role="listbox" aria-multiselectable="true">
+              <div class="multiselect-menu-head">
+                <span id="cat-dd-count">未選取（顯示全部類別）</span>
+                <button id="cat-dd-clear-btn" type="button" class="multiselect-clear-btn">一鍵清除</button>
+              </div>
+              <div id="cat-dd-options" class="multiselect-options"></div>
+            </div>
+          </div>
+        </div>
+        <div class="filter-group">
+          <label for="keyword-input">3. 關鍵字搜尋</label>
+          <input id="keyword-input" class="filter-control" type="text" placeholder="輸入例如：PFAS、REACH、化審法、IChEMS、화평법..." />
+        </div>
+        <div class="filter-group">
+          <label for="recent-days">4. 近期動態範圍</label>
+          <select id="recent-days" class="filter-control">
+            <option value="7">近 7 天</option>
+            <option value="30" selected>近 30 天</option>
+            <option value="90">近 90 天</option>
+          </select>
+        </div>
       </div>
     </div>
 
@@ -731,16 +968,44 @@
     }
 
     function renderCatChips() {
-      const picker = document.getElementById("cat-chip-picker");
-      picker.innerHTML = DATA.categories.map((cat) => {
+      const displayEl = document.getElementById("cat-dd-display");
+      const clearInline = document.getElementById("cat-dd-clear-inline");
+      const countEl = document.getElementById("cat-dd-count");
+      const optionsEl = document.getElementById("cat-dd-options");
+
+      const selectedList = DATA.categories.filter((c) => state.selectedCats.has(c.name));
+      if (!selectedList.length) {
+        displayEl.innerHTML = `<span class="multiselect-placeholder">全部類別</span>`;
+        clearInline.style.display = "none";
+        countEl.textContent = "未選取（顯示全部類別）";
+      } else {
+        const maxVisible = selectedList.length <= 2 ? selectedList.length : 1;
+        const pillsHtml = selectedList.slice(0, maxVisible).map((cat) => {
+          const isRed = cat.color === "red";
+          return `<span class="dd-pill ${isRed ? "dd-pill-red" : "dd-pill-yellow"}">${isRed ? "🔴" : "🟡"} ${esc(cat.name)}</span>`;
+        }).join("");
+        const moreCount = selectedList.length - maxVisible;
+        const moreHtml = moreCount > 0 ? `<span class="dd-pill-more">+${moreCount} 項</span>` : "";
+        displayEl.innerHTML = pillsHtml + moreHtml;
+        clearInline.style.display = "inline-flex";
+        countEl.textContent = `已選取 ${selectedList.length} / ${DATA.categories.length} 項`;
+      }
+
+      optionsEl.innerHTML = DATA.categories.map((cat) => {
         const isSel = state.selectedCats.has(cat.name);
-        const cls = isSel ? (cat.color === "red" ? "selected-red" : "selected-yellow") : "";
+        const cls = isSel ? (cat.color === "red" ? "checked-red" : "checked-yellow") : "";
         const dot = cat.color === "red" ? "🔴" : "🟡";
-        return `<button type="button" class="chip-btn ${cls}" data-cat="${esc(cat.name)}">${dot} ${esc(cat.name)}</button>`;
+        return `
+          <button type="button" class="multiselect-option ${cls}" role="option" aria-selected="${isSel}" data-cat="${esc(cat.name)}">
+            <span class="opt-box">${isSel ? "✓" : ""}</span>
+            <span>${dot} ${esc(cat.name)}</span>
+          </button>
+        `;
       }).join("");
 
-      picker.querySelectorAll(".chip-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
+      optionsEl.querySelectorAll(".multiselect-option").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const c = btn.getAttribute("data-cat");
           if (state.selectedCats.has(c)) {
             state.selectedCats.delete(c);
@@ -751,6 +1016,13 @@
           renderRecordsSection();
         });
       });
+    }
+
+    function setCatDropdownOpen(isOpen) {
+      const wrap = document.getElementById("cat-multiselect");
+      const trigger = document.getElementById("cat-dd-trigger");
+      wrap.classList.toggle("open", isOpen);
+      trigger.setAttribute("aria-expanded", String(isOpen));
     }
 
     function getViewRecords() {
@@ -1046,6 +1318,36 @@
         state.colorFilter = e.target.value;
         renderRecordsSection();
       });
+
+      const msWrap = document.getElementById("cat-multiselect");
+      document.getElementById("cat-dd-trigger").addEventListener("click", (e) => {
+        if (e.target.closest("#cat-dd-clear-inline")) {
+          e.stopPropagation();
+          state.selectedCats.clear();
+          renderCatChips();
+          renderRecordsSection();
+          return;
+        }
+        e.stopPropagation();
+        setCatDropdownOpen(!msWrap.classList.contains("open"));
+      });
+      document.getElementById("cat-dd-clear-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.selectedCats.clear();
+        renderCatChips();
+        renderRecordsSection();
+      });
+      document.addEventListener("click", (e) => {
+        if (!msWrap.contains(e.target)) {
+          setCatDropdownOpen(false);
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          setCatDropdownOpen(false);
+        }
+      });
+
       document.getElementById("keyword-input").addEventListener("input", (e) => {
         state.keyword = e.target.value;
         renderRecordsSection();
