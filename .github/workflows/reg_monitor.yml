@@ -33,11 +33,13 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           GMAIL_TO: ${{ secrets.GMAIL_TO }}
-        run: python crawler.py
+        run: |
+          python crawler.py
+          python build_pages.py
 
       - name: 5. 將最新基準線與歸檔紀錄存回倉庫
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site_state.json archive.csv last_run.log
+          git add site_state.json archive.csv last_run.log docs/dashboard_data.json docs/archive.csv docs/.nojekyll
           git diff --staged --quiet || (git commit -m "chore: 雲端自動巡查更新法規基準與歸檔" && git push)

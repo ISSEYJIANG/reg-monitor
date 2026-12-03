@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🛡️ 國際法規與趨勢監測儀表板</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <style>
+    :root {
+      --bg-main: #0B1120;
+      --bg-card: #141B2D;
+      --bg-card-hover: #1A2740;
+      --bg-table-head: #1B253B;
+      --border: #1E293B;
+      --border-soft: #2A3954;
+      --text-primary: #F0F4F8;
+      --text-body: #E2E8F0;
+      --text-muted: #94A3B8;
+      --text-dim: #64748B;
+      --cyan: #00D4FF;
+      --link: #38BDF8;
+      --red: #FF4B7D;
+      --red-light: #FF6B93;
+      --red-badge: #FF85A6;
+      --yellow: #F59E0B;
+      --yellow-light: #FBBF24;
+      --yellow-badge: #FCD34D;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 28px 56px;
+    }
+
+    /* Header */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .hero-tag {
+      color: var(--cyan);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      margin-bottom: 4px;
+    }
+
+    .hero-title {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: #FFFFFF;
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      color: #CBD5E1;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, #0B314E 0%, #172A4A 100%);
+      border: 1px solid var(--cyan);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s ease;
+    }
+
+    .btn-download:hover {
+      box-shadow: 0 0 14px rgba(0, 212, 255, 0.35);
+      transform: translateY(-1px);
+    }
+
+    /* Section */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 26px 0 20px;
+    }
+
+    .section-title {
+      font-size: 1.32rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: #F8FAFC;
+    }
+
+    .caption {
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      margin: 0 0 12px;
+    }
+
+    /* Navigation Grid (5 cols x 2 rows) */
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .nav-btn {
+      min-height: 76px;
+      border-radius: 12px;
+      padding: 12px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: #CBD5E1;
+      font-weight: 700;
+      font-size: 0.96rem;
+      line-height: 1.45;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--cyan);
+      background: var(--bg-card-hover);
+      color: #FFFFFF;
+      transform: translateY(-2px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, #0B314E 0%, #172A4A 100%);
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 212, 255, 0.32);
+      color: #FFFFFF;
+    }
+
+    .nav-btn-sub {
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.95rem;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    /* 8 Category Cards (4 x 2) */
+    .cat-grid-8 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .cat-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 16px 16px 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cat-card-red {
+      border-top: 4px solid var(--red);
+      background: linear-gradient(180deg, rgba(255, 75, 125, 0.08) 0%, #141B2D 45%);
+    }
+
+    .cat-card-yellow {
+      border-top: 4px solid var(--yellow);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, #141B2D 45%);
+    }
+
+    .cat-card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #F8FAFC;
+      margin-bottom: 8px;
+    }
+
+    .cat-card-num-red {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--red-light);
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .cat-card-num-yellow {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--yellow-light);
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .cat-card-unit {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .cat-card-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+      border-top: 1px solid #222F46;
+      padding-top: 8px;
+    }
+
+    /* Alert Cards */
+    .alert-card {
+      background: linear-gradient(135deg, #1E1B2E 0%, #2B1628 100%);
+      border: 1px solid var(--red);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+
+    .alert-title {
+      color: var(--red-light);
+      font-weight: 700;
+      font-size: 1.04rem;
+      margin-bottom: 8px;
+    }
+
+    .alert-line {
+      font-size: 0.94rem;
+      color: var(--text-body);
+      margin-bottom: 6px;
+    }
+
+    .alert-link {
+      color: var(--cyan);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .alert-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Info Box */
+    .info-box {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #BAE6FD;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.94rem;
+    }
+
+    /* Filter Bar */
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 2.4fr 1.6fr 1.1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+      align-items: end;
+    }
+
+    .filter-group label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .filter-control {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .filter-control:focus {
+      border-color: var(--cyan);
+    }
+
+    .chip-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-height: 40px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      background: #1B253B;
+      border: 1px solid #2A3954;
+      color: #CBD5E1;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    .chip-btn.selected-red {
+      background: rgba(255, 75, 125, 0.22);
+      border-color: var(--red);
+      color: var(--red-badge);
+      font-weight: 700;
+    }
+
+    .chip-btn.selected-yellow {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--yellow);
+      color: var(--yellow-badge);
+      font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .reg-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+
+    .reg-table th {
+      background: var(--bg-table-head);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #293548;
+    }
+
+    .reg-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-body);
+      vertical-align: top;
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.55;
+    }
+
+    .reg-table tr:hover td {
+      background: #192236;
+    }
+
+    .reg-link {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .reg-link:hover {
+      text-decoration: underline;
+    }
+
+    .cat-badge-red {
+      display: inline-block;
+      background: rgba(255, 75, 125, 0.18);
+      color: var(--red-badge);
+      border: 1px solid var(--red);
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .cat-badge-yellow {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--yellow-badge);
+      border: 1px solid var(--yellow);
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .muted-time {
+      color: var(--text-dim);
+      font-size: 0.82rem;
+    }
+
+    /* Accordion for Monthly Archive */
+    details.month-folder {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+    }
+
+    details.month-folder summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: #F8FAFC;
+      padding: 4px 0;
+      list-style: none;
+    }
+
+    details.month-folder summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      color: #CBD5E1;
+      cursor: pointer;
+    }
+
+    .footer-note {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 1120px) {
+      .nav-grid { grid-template-columns: repeat(3, 1fr); }
+      .cat-grid-8 { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .filter-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .container { padding: 18px 14px 40px; }
+      .nav-grid { grid-template-columns: repeat(2, 1fr); }
+      .cat-grid-8 { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .filter-grid { grid-template-columns: 1fr; }
+      .reg-table { table-layout: auto; min-width: 820px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <div class="header-bar">
+      <div>
+        <div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>
+        <h1 class="hero-title">🛡️ 國際法規與趨勢監測儀表板</h1>
+        <p class="hero-sub">自動巡查公約、歐盟、美國、日本、澳洲、韓國官網變更，由 Gemini AI 判讀 PFAS / POPs / 內分泌干擾物 / REACH Annex XVII 與各國化學品管制動態</p>
+      </div>
+      <div class="header-actions">
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          <span id="last-updated-label">資料載入中...</span>
+        </div>
+        <a class="btn-download" id="download-csv-btn" href="./archive.csv" download="reg_monitor_report.csv">📥 下載完整歸檔報表 (CSV)</a>
+      </div>
+    </div>
+
+    <!-- Navigation Cards -->
+    <p class="caption">點擊下方卡片切換檢視範圍（目前亮框為作用中視角）：</p>
+    <div id="nav-grid" class="nav-grid"></div>
+
+    <!-- KPI Row -->
+    <div id="kpi-grid" class="kpi-grid"></div>
+
+    <!-- Global Source Overview Table -->
+    <div id="overview-section"></div>
+
+    <hr class="divider" />
+
+    <!-- 8 Category Cards -->
+    <h2 class="section-title" id="cat-section-title">📊 法規動態 8 大類別統計與定義</h2>
+    <p class="caption">視覺圖例：🔴 紅色卡片（5 項）代表強制性管制變動，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤</p>
+    <div id="cat-grid-8" class="cat-grid-8"></div>
+
+    <hr class="divider" />
+
+    <!-- Red Alerts -->
+    <h2 class="section-title" id="alert-section-title">🚨 紅色警示重點追蹤清單</h2>
+    <div id="alert-list"></div>
+
+    <hr class="divider" />
+
+    <!-- Records & Filters -->
+    <h2 class="section-title" id="records-section-title">📋 法規變更與處置紀錄</h2>
+    <div class="filter-grid">
+      <div class="filter-group">
+        <label for="color-filter">1. 色系快篩</label>
+        <select id="color-filter" class="filter-control">
+          <option value="all">全部（紅＋黃）</option>
+          <option value="red">🔴 僅看紅色（5 項）</option>
+          <option value="yellow">🟡 僅看黃色（3 項）</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>2. 指定類別標籤（點選多選，未選＝全部）</label>
+        <div id="cat-chip-picker" class="chip-picker"></div>
+      </div>
+      <div class="filter-group">
+        <label for="keyword-input">3. 關鍵字搜尋</label>
+        <input id="keyword-input" class="filter-control" type="text" placeholder="輸入例如：PFAS、REACH、化審法、IChEMS、화평법..." />
+      </div>
+      <div class="filter-group">
+        <label for="recent-days">4. 近期動態範圍</label>
+        <select id="recent-days" class="filter-control">
+          <option value="7">近 7 天</option>
+          <option value="30" selected>近 30 天</option>
+          <option value="90">近 90 天</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <button id="tab-recent-btn" class="tab-btn active" type="button">📌 近期動態</button>
+      <button id="tab-archive-btn" class="tab-btn" type="button">🗄️ 歷史封存庫</button>
+    </div>
+
+    <div id="tab-recent-panel"></div>
+    <div id="tab-archive-panel" style="display:none;"></div>
+
+    <hr class="divider" />
+
+    <!-- Sources Definition Table -->
+    <h2 class="section-title">🌐 監測資料來源與範圍定義</h2>
+    <p class="caption" id="sources-caption"></p>
+    <div class="table-wrap" id="sources-table-wrap"></div>
+
+    <div class="footer-note">
+      本儀表板由 GitHub Actions 每週定期巡查並自動建置部署至 GitHub Pages（資料來源：./dashboard_data.json）
+    </div>
+  </div>
+
+  <script>
+    const GLOBAL_VIEW = "全球總覽";
+    let DATA = null;
+    const state = {
+      selectedView: GLOBAL_VIEW,
+      colorFilter: "all",
+      selectedCats: new Set(),
+      keyword: "",
+      recentDays: 30,
+      activeTab: "recent",
+      showAllMonths: false,
+    };
+
+    function esc(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString("zh-TW");
+    }
+
+    function getCutoffStr(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function renderCategoryBadge(catName, color) {
+      if (color === "red") {
+        return `<span class="cat-badge-red">🔴 ${esc(catName)}</span>`;
+      }
+      return `<span class="cat-badge-yellow">🟡 ${esc(catName)}</span>`;
+    }
+
+    function buildRecordsTableHtml(rows) {
+      const bodyHtml = rows.map((r) => `
+        <tr>
+          <td><b>${esc(r.page_updated || "未標註")}</b></td>
+          <td>${esc(r.source)}</td>
+          <td><a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} ↗</a></td>
+          <td>${renderCategoryBadge(r.sub_category, r.color)}</td>
+          <td>${esc(r.summary)}</td>
+          <td>${esc(r.action)}</td>
+          <td class="muted-time">${esc(r.crawl_time)}</td>
+        </tr>
+      `).join("");
+
+      return `
+        <div class="table-wrap">
+          <table class="reg-table">
+            <colgroup>
+              <col style="width:9%;">
+              <col style="width:12%;">
+              <col style="width:18%;">
+              <col style="width:13%;">
+              <col style="width:26%;">
+              <col style="width:14%;">
+              <col style="width:8%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>頁面更新時間</th>
+                <th>來源機構</th>
+                <th>頁面標題（點擊開啟）</th>
+                <th>法規動態類別</th>
+                <th>中文摘要</th>
+                <th>建議處置</th>
+                <th>巡查時間</th>
+              </tr>
+            </thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderCatChips() {
+      const picker = document.getElementById("cat-chip-picker");
+      picker.innerHTML = DATA.categories.map((cat) => {
+        const isSel = state.selectedCats.has(cat.name);
+        const cls = isSel ? (cat.color === "red" ? "selected-red" : "selected-yellow") : "";
+        const dot = cat.color === "red" ? "🔴" : "🟡";
+        return `<button type="button" class="chip-btn ${cls}" data-cat="${esc(cat.name)}">${dot} ${esc(cat.name)}</button>`;
+      }).join("");
+
+      picker.querySelectorAll(".chip-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const c = btn.getAttribute("data-cat");
+          if (state.selectedCats.has(c)) {
+            state.selectedCats.delete(c);
+          } else {
+            state.selectedCats.add(c);
+          }
+          renderCatChips();
+          renderRecordsSection();
+        });
+      });
+    }
+
+    function getViewRecords() {
+      if (state.selectedView === GLOBAL_VIEW) {
+        return DATA.records;
+      }
+      return DATA.records.filter((r) => r.source === state.selectedView);
+    }
+
+    function renderNav() {
+      const nav = document.getElementById("nav-grid");
+      const totalPages = DATA.sources.reduce((acc, s) => acc + s.page_count, 0);
+      const cards = [
+        { key: GLOBAL_VIEW, label: GLOBAL_VIEW, count: totalPages },
+        ...DATA.sources.map((s) => ({
+          key: s.name,
+          label: s.short_name,
+          count: s.page_count,
+        })),
+      ];
+
+      nav.innerHTML = cards.map((c) => `
+        <button type="button" class="nav-btn ${state.selectedView === c.key ? "active" : ""}" data-view="${esc(c.key)}">
+          <span>${esc(c.label)}</span>
+          <span class="nav-btn-sub">監測 ${fmtNum(c.count)} 頁</span>
+        </button>
+      `).join("");
+
+      nav.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedView = btn.getAttribute("data-view");
+          renderAll();
+        });
+      });
+    }
+
+    function renderKpisAndOverview() {
+      const viewRecs = getViewRecords();
+      const activeSources = state.selectedView === GLOBAL_VIEW
+        ? DATA.sources
+        : DATA.sources.filter((s) => s.name === state.selectedView);
+
+      const totalPages = activeSources.reduce((acc, s) => acc + s.page_count, 0);
+      const totalAtts = activeSources.reduce((acc, s) => acc + s.attachment_count, 0);
+      const redCount = viewRecs.filter((r) => r.color === "red").length;
+      const yellowCount = viewRecs.filter((r) => r.color === "yellow").length;
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">監測中官方頁面</div>
+          <div class="kpi-value">${fmtNum(totalPages)} 頁</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">追蹤附件總數</div>
+          <div class="kpi-value">${fmtNum(totalAtts)} 份</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🔴 紅色警示（強制變動）</div>
+          <div class="kpi-value" style="color:var(--red-light);">${fmtNum(redCount)} 筆</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🟡 黃色關注（程序動態）</div>
+          <div class="kpi-value" style="color:var(--yellow-light);">${fmtNum(yellowCount)} 筆</div>
+        </div>
+      `;
+
+      const overviewEl = document.getElementById("overview-section");
+      if (state.selectedView !== GLOBAL_VIEW) {
+        overviewEl.innerHTML = "";
+        return;
+      }
+
+      const rowsHtml = DATA.sources.map((s) => {
+        const subRecs = DATA.records.filter((r) => r.source === s.name);
+        const rCnt = subRecs.filter((r) => r.color === "red").length;
+        const yCnt = subRecs.filter((r) => r.color === "yellow").length;
+        return `
+          <tr>
+            <td><b>${esc(s.name)}</b></td>
+            <td>${fmtNum(s.page_count)}</td>
+            <td>${fmtNum(s.attachment_count)}</td>
+            <td style="color:var(--red-light);font-weight:700;">${fmtNum(rCnt)}</td>
+            <td style="color:var(--yellow-light);font-weight:700;">${fmtNum(yCnt)}</td>
+            <td class="muted-time">${esc(s.last_checked)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      overviewEl.innerHTML = `
+        <hr class="divider" />
+        <h2 class="section-title">🌍 各國／機構監測狀態總表</h2>
+        <div class="table-wrap">
+          <table class="reg-table">
+            <colgroup>
+              <col style="width:28%;">
+              <col style="width:12%;">
+              <col style="width:12%;">
+              <col style="width:14%;">
+              <col style="width:14%;">
+              <col style="width:20%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>來源機構</th>
+                <th>監測頁數</th>
+                <th>追蹤附件</th>
+                <th>🔴 紅色警示</th>
+                <th>🟡 黃色關注</th>
+                <th>最後巡查時間</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderCategoryGrid() {
+      const viewRecs = getViewRecords();
+      document.getElementById("cat-section-title").textContent =
+        `📊 法規動態 8 大類別統計與定義（${state.selectedView}）`;
+
+      document.getElementById("cat-grid-8").innerHTML = DATA.categories.map((cat) => {
+        const cnt = viewRecs.filter((r) => r.sub_category === cat.name).length;
+        const isRed = cat.color === "red";
+        return `
+          <div class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"}">
+            <div>
+              <div class="cat-card-title">${isRed ? "🔴" : "🟡"} ${esc(cat.name)}</div>
+              <div class="${isRed ? "cat-card-num-red" : "cat-card-num-yellow"}">${fmtNum(cnt)}<span class="cat-card-unit">筆</span></div>
+            </div>
+            <div class="cat-card-desc">${esc(cat.desc)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAlerts() {
+      const viewRecs = getViewRecords();
+      const redRecs = viewRecs.filter((r) => r.color === "red");
+      document.getElementById("alert-section-title").textContent =
+        `🚨 紅色警示重點追蹤清單（${state.selectedView}）`;
+
+      const listEl = document.getElementById("alert-list");
+      if (!redRecs.length) {
+        listEl.innerHTML = `<div class="info-box">「${esc(state.selectedView)}」目前暫無紅色警示項目，系統持續監測中。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = redRecs.map((r) => `
+        <div class="alert-card">
+          <div class="alert-title">🔴 [${esc(r.source)}] 【${esc(r.sub_category)}】 ${esc(r.title)}（更新：${esc(r.page_updated)}）</div>
+          <div class="alert-line"><b>重點摘要：</b>${esc(r.summary)}</div>
+          <div class="alert-line"><b>建議研析方向：</b>${esc(r.action)}</div>
+          <div><a class="alert-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">🔗 前往官方原文頁面 ↗</a></div>
+        </div>
+      `).join("");
+    }
+
+    function renderRecordsSection() {
+      document.getElementById("records-section-title").textContent =
+        `📋 法規變更與處置紀錄（${state.selectedView}）`;
+
+      let filtered = getViewRecords().slice();
+      if (state.colorFilter === "red") {
+        filtered = filtered.filter((r) => r.color === "red");
+      } else if (state.colorFilter === "yellow") {
+        filtered = filtered.filter((r) => r.color === "yellow");
+      }
+
+      if (state.selectedCats.size > 0) {
+        filtered = filtered.filter((r) => state.selectedCats.has(r.sub_category));
+      }
+
+      const kw = state.keyword.trim().toLowerCase();
+      if (kw) {
+        filtered = filtered.filter((r) =>
+          (r.title || "").toLowerCase().includes(kw) ||
+          (r.sub_category || "").toLowerCase().includes(kw) ||
+          (r.summary || "").toLowerCase().includes(kw) ||
+          (r.action || "").toLowerCase().includes(kw) ||
+          (r.source || "").toLowerCase().includes(kw)
+        );
+      }
+
+      const cutoff = getCutoffStr(state.recentDays);
+      const recentRows = filtered.filter((r) => !r.eff_date || r.eff_date >= cutoff);
+      const historyRows = filtered.filter((r) => r.eff_date && r.eff_date < cutoff);
+
+      const recentLabel = `近 ${state.recentDays} 天`;
+      document.getElementById("tab-recent-btn").textContent =
+        `📌 近期動態（${recentLabel}：${fmtNum(recentRows.length)} 筆）`;
+      document.getElementById("tab-archive-btn").textContent =
+        `🗄️ 歷史封存庫（超過 ${state.recentDays} 天：${fmtNum(historyRows.length)} 筆）`;
+
+      const recentPanel = document.getElementById("tab-recent-panel");
+      if (!recentRows.length) {
+        recentPanel.innerHTML = `<div class="info-box">在「${recentLabel}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。</div>`;
+      } else {
+        recentPanel.innerHTML =
+          `<p class="caption">排序規則：🔴 紅色警示固定置頂，同色系內依更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</p>` +
+          buildRecordsTableHtml(recentRows);
+      }
+
+      const archivePanel = document.getElementById("tab-archive-panel");
+      const targetRows = state.showAllMonths ? filtered : historyRows;
+      let archiveHtml = `
+        <label class="checkbox-row">
+          <input type="checkbox" id="show-all-months-cb" ${state.showAllMonths ? "checked" : ""} />
+          <span>連同${recentLabel}資料一併依月份檢視</span>
+        </label>
+      `;
+
+      if (!targetRows.length) {
+        archiveHtml += `<div class="info-box">目前尚無超過 ${state.recentDays} 天的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。</div>`;
+      } else {
+        const grouped = new Map();
+        for (const r of targetRows) {
+          const mk = r.month_key || "未標註日期";
+          if (!grouped.has(mk)) grouped.set(mk, []);
+          grouped.get(mk).push(r);
+        }
+        const months = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
+        archiveHtml += `<p class="caption">共 ${fmtNum(targetRows.length)} 筆歷史紀錄，已自動歸類為 ${fmtNum(months.length)} 個月份資料夾：</p>`;
+        months.forEach((mk, idx) => {
+          const mRows = grouped.get(mk);
+          const mRed = mRows.filter((r) => r.color === "red").length;
+          const mYel = mRows.filter((r) => r.color === "yellow").length;
+          archiveHtml += `
+            <details class="month-folder" ${idx === 0 ? "open" : ""}>
+              <summary>📁 ${esc(mk)} 歸檔紀錄（共 ${fmtNum(mRows.length)} 筆｜🔴 ${fmtNum(mRed)} · 🟡 ${fmtNum(mYel)}）</summary>
+              ${buildRecordsTableHtml(mRows)}
+            </details>
+          `;
+        });
+      }
+
+      archivePanel.innerHTML = archiveHtml;
+      const cb = document.getElementById("show-all-months-cb");
+      if (cb) {
+        cb.addEventListener("change", (e) => {
+          state.showAllMonths = e.target.checked;
+          renderRecordsSection();
+        });
+      }
+    }
+
+    function renderSourcesTable() {
+      document.getElementById("sources-caption").textContent =
+        `目前共納管 ${fmtNum(DATA.sources.length)} 個國際官方監測來源，以下列出各來源之監測入口網址、技術模式與個別業務定義：`;
+
+      const rowsHtml = DATA.sources.map((s) => `
+        <tr>
+          <td><b>${esc(s.name)}</b></td>
+          <td><a class="reg-link" href="${esc(s.display_url)}" target="_blank" rel="noopener noreferrer">${esc(s.display_url)} ↗</a></td>
+          <td>${esc(s.mode_desc)}</td>
+          <td>${esc(s.definition)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("sources-table-wrap").innerHTML = `
+        <table class="reg-table">
+          <colgroup>
+            <col style="width:17%;">
+            <col style="width:28%;">
+            <col style="width:19%;">
+            <col style="width:36%;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>來源機構</th>
+              <th>監測入口／Sitemap 網址</th>
+              <th>巡查模式與鎖定路徑</th>
+              <th>個別監測定義與範圍說明</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function renderAll() {
+      renderNav();
+      renderKpisAndOverview();
+      renderCategoryGrid();
+      renderAlerts();
+      renderRecordsSection();
+      renderSourcesTable();
+    }
+
+    function bindEvents() {
+      document.getElementById("color-filter").addEventListener("change", (e) => {
+        state.colorFilter = e.target.value;
+        renderRecordsSection();
+      });
+      document.getElementById("keyword-input").addEventListener("input", (e) => {
+        state.keyword = e.target.value;
+        renderRecordsSection();
+      });
+      document.getElementById("recent-days").addEventListener("change", (e) => {
+        state.recentDays = Number(e.target.value);
+        renderRecordsSection();
+      });
+      document.getElementById("tab-recent-btn").addEventListener("click", () => {
+        state.activeTab = "recent";
+        document.getElementById("tab-recent-btn").classList.add("active");
+        document.getElementById("tab-archive-btn").classList.remove("active");
+        document.getElementById("tab-recent-panel").style.display = "";
+        document.getElementById("tab-archive-panel").style.display = "none";
+      });
+      document.getElementById("tab-archive-btn").addEventListener("click", () => {
+        state.activeTab = "archive";
+        document.getElementById("tab-archive-btn").classList.add("active");
+        document.getElementById("tab-recent-btn").classList.remove("active");
+        document.getElementById("tab-archive-panel").style.display = "";
+        document.getElementById("tab-recent-panel").style.display = "none";
+      });
+    }
+
+    async function init() {
+      bindEvents();
+      try {
+        const res = await fetch(`./dashboard_data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        DATA = await res.json();
+        document.getElementById("last-updated-label").textContent =
+          `最後巡查：${DATA.last_updated || DATA.generated_at}`;
+        renderCatChips();
+        renderAll();
+      } catch (err) {
+        document.getElementById("last-updated-label").textContent = "資料載入失敗";
+        document.getElementById("alert-list").innerHTML =
+          `<div class="info-box">無法讀取 ./dashboard_data.json（${esc(err.message)}）。若在本機預覽，請透過 HTTP 伺服器或 GitHub Pages 開啟。</div>`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
