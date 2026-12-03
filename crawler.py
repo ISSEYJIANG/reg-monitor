@@ -39,6 +39,7 @@ SOURCES_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "site_state.json"
 ARCHIVE_PATH = BASE_DIR / "archive.csv"
 LOG_PATH = BASE_DIR / "last_run.log"
+DASHBOARD_URL = "https://ISSEYJIANG.github.io/reg-monitor/"
 REQUEST_TIMEOUT = 20
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -1026,19 +1027,7 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 time.sleep(wait_sec)
             else:
                 raise
-def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
-    if not rows:
-        return
-
-    load_dotenv(BASE_DIR / ".env", override=False)
-    gmail_user = (os.getenv("GMAIL_USER") or "").strip()
-    gmail_pass = (os.getenv("GMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
-    gmail_to = (os.getenv("GMAIL_TO") or gmail_user).strip()
-
-    if not gmail_user or not gmail_pass or "請填" in gmail_pass or "請貼" in gmail_pass:
-        print("\n[寄信提醒] 尚未設定 GMAIL_USER / GMAIL_APP_PASSWORD，本次略過寄信。", flush=True)
-        return
-
+def build_alert_email(rows: list[dict], is_test: bool = False) -> tuple[str, str, str]:
     sorted_rows = sorted(rows, key=lambda r: 0 if r.get("分級") == "重大" else 1)
     red_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重大")
     yel_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重要")
@@ -1054,7 +1043,12 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
     subject = f"{prefix}【國際法規監測快報】🔴 {red_cnt:,} 筆紅色警示、🟡 {yel_cnt:,} 筆黃色關注（{today_label}）"
 
     cards_html = []
-    plain_lines = [subject, f"涵蓋來源：{source_summary}", "=" * 50]
+    plain_lines = [
+        subject,
+        f"開啟線上互動儀表板（檢視完整動態與下載 PDF）：{DASHBOARD_URL}",
+        f"涵蓋來源：{source_summary}",
+        "=" * 50,
+    ]
     for r in sorted_rows:
         is_red = r.get("分級") == "重大"
         border_color = "#FF4B7D" if is_red else "#F59E0B"
@@ -1092,12 +1086,30 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
             f"   網址：{r.get('網址')}\n"
         )
 
+    safe_dashboard_url = html.escape(DASHBOARD_URL, quote=True)
+    cta_html = (
+        '<div style="margin:16px 0 18px 0;padding:14px 16px;background:#F0F9FF;'
+        'border:1px solid #BAE6FD;border-radius:8px;text-align:center;">'
+        f'<a href="{safe_dashboard_url}" target="_blank" rel="noopener noreferrer" '
+        'style="display:inline-block;background-color:#0369A1;color:#FFFFFF;'
+        'font-size:14px;font-weight:bold;text-decoration:none;padding:11px 22px;'
+        'border-radius:8px;letter-spacing:0.3px;">'
+        '開啟線上互動儀表板（檢視完整動態與下載 PDF）</a>'
+        '<div style="margin-top:8px;font-size:12px;color:#475569;word-break:break-all;">'
+        f'線上儀表板網址：<a href="{safe_dashboard_url}" target="_blank" rel="noopener noreferrer" '
+        f'style="color:#0369A1;text-decoration:underline;">{safe_dashboard_url}</a>'
+        '</div>'
+        '</div>'
+    )
+
     html_body = (
-        '<html><body style="font-family:Microsoft JhengHei,Segoe UI,sans-serif;'
+        '<!DOCTYPE html><html><head><meta charset="utf-8"></head>'
+        '<body style="font-family:Microsoft JhengHei,Segoe UI,sans-serif;'
         'max-width:720px;margin:0 auto;padding:16px;color:#1E293B;">'
-        f'<h2 style="color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:8px;">'
-        f'🛡️ 國際化學品法規與趨勢監測快報（{today_label}）</h2>'
-        f'<p style="font-size:14px;color:#475569;">本次巡查共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
+        f'<h2 style="color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:8px;margin-bottom:0;">'
+        f'國際化學品法規與趨勢監測快報（{today_label}）</h2>'
+        f'{cta_html}'
+        f'<p style="font-size:14px;color:#475569;margin-top:0;">本次巡查共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
         f'（🔴 紅色警示 <b>{red_cnt:,}</b> 筆、🟡 黃色關注 <b>{yel_cnt:,}</b> 筆），紅色警示已置頂排列。<br>'
         f'<span style="font-size:13px;color:#334155;"><b>涵蓋來源：</b>{html.escape(source_summary)}</span></p>'
         f'{"".join(cards_html)}'
@@ -1105,12 +1117,30 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
         '</body></html>'
     )
 
+    return subject, "\n".join(plain_lines), html_body
+
+
+def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
+    if not rows:
+        return
+
+    load_dotenv(BASE_DIR / ".env", override=False)
+    gmail_user = (os.getenv("GMAIL_USER") or "").strip()
+    gmail_pass = (os.getenv("GMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
+    gmail_to = (os.getenv("GMAIL_TO") or gmail_user).strip()
+
+    if not gmail_user or not gmail_pass or "請填" in gmail_pass or "請貼" in gmail_pass:
+        print("\n[寄信提醒] 尚未設定 GMAIL_USER / GMAIL_APP_PASSWORD，本次略過寄信。", flush=True)
+        return
+
+    subject, plain_body, html_body = build_alert_email(rows, is_test=is_test)
+
     recipients = [addr.strip() for addr in gmail_to.split(",") if addr.strip()]
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = gmail_user
     msg["To"] = ", ".join(recipients)
-    msg.set_content("\n".join(plain_lines))
+    msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype="html")
 
     try:
