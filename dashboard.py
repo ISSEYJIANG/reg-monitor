@@ -830,6 +830,9 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
             pages_list = state_by_source.get(name, [])
             sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
             last_times = [p.get("last_checked", "") for p in pages_list if p.get("last_checked")]
+            h_rec_raw = health_sources_raw.get(name) if isinstance(health_sources_raw, dict) else None
+            if isinstance(h_rec_raw, dict) and h_rec_raw.get("checked_at"):
+                last_times.append(str(h_rec_raw["checked_at"]))
             last_checked = latest_taipei_str(last_times, default="尚未巡查")
             att_total = sum(len(p.get("attachments") or []) for p in pages_list)
             red_sub = int((sub_df["_color"] == "red").sum()) if not sub_df.empty else 0

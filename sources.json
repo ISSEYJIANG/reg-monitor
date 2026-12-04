@@ -25,11 +25,13 @@
   },
   {
     "name": "日本環境省 MOE",
-    "mode": "crawl",
+    "mode": "board",
+    "board_type": "moe",
     "start_url": "https://www.env.go.jp/press/chemi/index.html",
+    "display_url": "https://www.env.go.jp/press/chemi/index.html",
     "allowed_host": "www.env.go.jp",
-    "allowed_prefixes": ["/press/chemi/"],
-    "max_pages": 0
+    "allowed_prefixes": ["/press/"],
+    "max_pages": 15
   },
   {
     "name": "日本經濟產業省 METI",
@@ -37,7 +39,7 @@
     "start_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
     "allowed_host": "www.meti.go.jp",
     "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
-    "max_pages": 0
+    "max_pages": 15
   },
   {
     "name": "澳洲工業化學品署 AICIS",

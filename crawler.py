@@ -15,6 +15,7 @@ import re
 import smtplib
 import sys
 import time
+import warnings
 import xml.etree.ElementTree as ET
 from collections import deque
 from datetime import datetime, timedelta, timezone
@@ -35,12 +36,13 @@ def now_taipei() -> datetime:
 
 import requests
 import urllib3
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
 try:
     from curl_cffi import requests as cffi_requests
@@ -64,7 +66,7 @@ DEFAULT_HEADERS = {
     "User-Agent": USER_AGENT,
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "Accept-Language": "ja,zh-TW;q=0.9,en;q=0.8",
-    "Accept-Encoding": "gzip, deflate, br",
+    "Accept-Encoding": "gzip, deflate",
     "Connection": "keep-alive",
     "Upgrade-Insecure-Requests": "1",
     "Sec-Fetch-Dest": "document",
@@ -102,6 +104,8 @@ IMAGE_RE = re.compile(
     re.IGNORECASE,
 )
 ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+JP_DATE_RE = re.compile(r"(20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日")
+XML_ILLEGAL_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 JS_BLOCK_RE = re.compile(
     r"(enable javascript|javascript is disabled|javascript must be enabled|"
     r"turn on javascript|requires javascript|browser does not support javascript|"
@@ -132,8 +136,14 @@ def normalize_text(value: str) -> str:
 def extract_iso_date(raw: str) -> str:
     if not raw:
         return ""
-    m = ISO_DATE_RE.search(str(raw))
-    return m.group(1) if m else ""
+    text = str(raw).translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    m = ISO_DATE_RE.search(text)
+    if m:
+        return m.group(1)
+    m_jp = JP_DATE_RE.search(text)
+    if m_jp:
+        return f"{int(m_jp.group(1)):04d}-{int(m_jp.group(2)):02d}-{int(m_jp.group(3)):02d}"
+    return ""
 
 
 def infer_sub_category(level: str, title: str, summary: str) -> str:
@@ -245,7 +255,7 @@ def fetch_with_edge_fallback(url: str) -> str | None:
                     extra_http_headers={"Accept-Language": "ja,zh-TW;q=0.9,en;q=0.8"},
                 )
                 page.goto(url, wait_until="domcontentloaded", timeout=25000)
-                page.wait_for_timeout(2500)
+                page.wait_for_timeout(2000)
                 return page.content()
             finally:
                 browser.close()
@@ -464,6 +474,7 @@ def classify_fetch_error(
 CRITICAL_ERROR_TYPES = {
     "http_403",
     "http_404",
+    "waf_challenge",
     "timeout",
     "dns_error",
     "connection_error",
@@ -475,9 +486,21 @@ CRITICAL_ERROR_TYPES = {
 }
 
 
+def is_waf_challenge_response(resp) -> bool:
+    """偵測官網是否回傳 AWS WAF / 反爬蟲驗證閘門（如 HTTP 202 + x-amzn-waf-action: challenge）。"""
+    waf_hdr = str(resp.headers.get("x-amzn-waf-action") or "").lower()
+    if "challenge" in waf_hdr or "captcha" in waf_hdr:
+        return True
+    if getattr(resp, "status_code", None) == 202 and len(getattr(resp, "content", b"") or b"") < 5000:
+        snippet = (getattr(resp, "text", "") or "")[:1000].lower()
+        if "awswaf" in snippet or "gokuprops" in snippet or "captcha" in snippet:
+            return True
+    return False
+
+
 def _find_critical_error(errors: list[dict]) -> dict | None:
-    """依優先級找出最關鍵的紅燈連線錯誤（HTTP 403 > HTTP 404 > Timeout > 其他連線異常）。"""
-    for target_type in ("http_403", "http_404", "timeout"):
+    """依優先級找出最關鍵的紅燈連線錯誤（HTTP 403 > HTTP 404 > WAF 驗證 > Timeout > 其他連線異常）。"""
+    for target_type in ("http_403", "http_404", "waf_challenge", "timeout"):
         for err in errors:
             if err.get("error_type") == target_type or (
                 target_type == "http_403" and err.get("http_status") == 403
@@ -666,6 +689,9 @@ def http_get_with_retry(
                     else:
                         raise
 
+            if is_waf_challenge_response(resp):
+                return resp
+
             if resp.status_code in (403, 429, 500, 502, 503, 504) and attempt < total_attempts:
                 retry_num = attempt
                 wait_sec = round(3.0 * (2 ** (retry_num - 1)) + random.uniform(0.5, 1.5), 1)
@@ -703,6 +729,65 @@ def http_get_with_retry(
     raise RuntimeError(f"無法連線至 {url}")
 
 
+def _parse_sitemap_tolerant(raw_bytes: bytes) -> tuple[str, list[str], list[tuple[str, str]]]:
+    """高容錯 Sitemap XML 解析器：先濾除非法控制字元與 BOM，若標準 XML 仍報 ParseError 則自動降級 BeautifulSoup 寬鬆解析。"""
+    text = raw_bytes.decode("utf-8", errors="replace").lstrip("\ufeff")
+    cleaned_text = XML_ILLEGAL_CTRL_RE.sub("", text).strip()
+
+    # 1. 優先嘗試標準 ElementTree 解析（效能最佳）
+    try:
+        root = ET.fromstring(cleaned_text.encode("utf-8"))
+        tag_name = root.tag.split("}")[-1].lower()
+        if tag_name == "sitemapindex":
+            sub_locs = [
+                loc.strip()
+                for child in root.findall("{*}sitemap")
+                if (loc := child.findtext("{*}loc")) and loc.strip()
+            ]
+            return "sitemapindex", sub_locs, []
+        if tag_name == "urlset":
+            url_pairs: list[tuple[str, str]] = []
+            for url_el in root.findall("{*}url"):
+                loc = (url_el.findtext("{*}loc") or "").strip()
+                lastmod = (url_el.findtext("{*}lastmod") or "").strip()
+                if loc:
+                    url_pairs.append((loc, lastmod))
+            return "urlset", [], url_pairs
+    except ET.ParseError:
+        pass
+
+    # 2. 容錯降級：改用 BeautifulSoup html.parser 寬鬆解析，避免非法字元／未閉合標籤導致整站失敗
+    soup = BeautifulSoup(cleaned_text, "html.parser")
+    if soup.find("sitemapindex"):
+        sub_locs = []
+        for sm in soup.find_all("sitemap"):
+            loc_el = sm.find("loc")
+            if loc_el and loc_el.get_text(strip=True):
+                sub_locs.append(loc_el.get_text(strip=True))
+        if sub_locs:
+            return "sitemapindex", sub_locs, []
+
+    url_pairs = []
+    for url_el in soup.find_all("url"):
+        loc_el = url_el.find("loc")
+        if not loc_el:
+            continue
+        loc = loc_el.get_text(strip=True)
+        if not loc:
+            continue
+        lastmod_el = url_el.find("lastmod")
+        lastmod = lastmod_el.get_text(strip=True) if lastmod_el else ""
+        url_pairs.append((loc, lastmod))
+    if url_pairs:
+        return "urlset", [], url_pairs
+
+    # 最後備援：直接擷取所有 <loc> 標籤
+    fallback_locs = [el.get_text(strip=True) for el in soup.find_all("loc") if el.get_text(strip=True)]
+    if fallback_locs:
+        return "urlset", [], [(loc, "") for loc in fallback_locs]
+    raise ET.ParseError("Sitemap 內容無法解析為有效的 sitemapindex 或 urlset")
+
+
 def fetch_sitemap_entries(
     session: requests.Session,
     sitemap_url: str,
@@ -720,7 +805,7 @@ def fetch_sitemap_entries(
         if diag is not None and diag.get("entry_http_status") is None:
             diag["entry_http_status"] = int(resp.status_code)
         resp.raise_for_status()
-        root = ET.fromstring(resp.content)
+        kind, sub_locs, url_pairs = _parse_sitemap_tolerant(resp.content)
     except Exception as exc:
         print(f"    [警告] 讀取 Sitemap 失敗 ({sitemap_url})：{exc}", flush=True)
         if diag is not None:
@@ -737,13 +822,7 @@ def fetch_sitemap_entries(
             )
         return results
 
-    tag_name = root.tag.split("}")[-1].lower()
-    if tag_name == "sitemapindex":
-        sub_locs = [
-            child.findtext("{*}loc")
-            for child in root.findall("{*}sitemap")
-            if child.findtext("{*}loc")
-        ]
+    if kind == "sitemapindex":
         print(f"    發現分頁型 Sitemap Index，共 {len(sub_locs)} 個子清單，正在掃描...", flush=True)
         for sub_url in sub_locs:
             results.extend(
@@ -756,12 +835,8 @@ def fetch_sitemap_entries(
                     diag=diag,
                 )
             )
-    elif tag_name == "urlset":
-        for url_el in root.findall("{*}url"):
-            loc = (url_el.findtext("{*}loc") or "").strip()
-            lastmod = (url_el.findtext("{*}lastmod") or "").strip()
-            if not loc:
-                continue
+    elif kind == "urlset":
+        for loc, lastmod in url_pairs:
             canonical = canonicalize(loc)
             if match_prefixes(canonical, allowed_prefixes):
                 results.append((canonical, lastmod))
@@ -948,6 +1023,20 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
             )
             if is_entry:
                 diag["entry_http_status"] = int(response.status_code)
+            if is_waf_challenge_response(response):
+                print("    [WAF 驗證阻擋] 偵測到官網 AWS WAF / 反爬蟲驗證閘門，停止此機構巡查並保留既有基準。", flush=True)
+                err_item = {
+                    "url": url,
+                    "http_status": int(response.status_code),
+                    "error_type": "waf_challenge",
+                    "reason": f"HTTP {int(response.status_code)} 遭官網 AWS WAF 反爬蟲驗證阻擋",
+                }
+                if is_entry:
+                    diag["entry_errors"].append(err_item)
+                else:
+                    diag["page_errors"].append(err_item)
+                failures.append(url)
+                break
             response.raise_for_status()
         except Exception as exc:
             print(f"    [警告] 連線失敗：{exc}", flush=True)
@@ -1068,6 +1157,21 @@ def _extract_board_entries(
             entries.append(
                 {"url": detail_url, "title": title, "date": date_str}
             )
+    elif board_type == "moe":
+        # 日本環境省 MOE「保健・化学物質対策」新聞稿列表（/press/chemi/index.html）
+        container = soup.select_one("main, #main, .p-news-list, .c-news-link") or soup
+        for anchor in container.find_all("a", href=True):
+            href = (anchor.get("href") or "").strip()
+            if not href or href.endswith("index.html"):
+                continue
+            if not re.search(r"/press/(?:press_\d+|\d+_\d+)\.html$", href, re.IGNORECASE):
+                continue
+            detail_url = canonicalize(urljoin(list_url, href))
+            title = normalize_text(anchor.get_text(" ", strip=True))
+            parent_box = anchor.find_parent(["li", "div", "article", "tr"])
+            row_text = parent_box.get_text(" ", strip=True) if parent_box else title
+            date_str = extract_iso_date(row_text)
+            entries.append({"url": detail_url, "title": title, "date": date_str})
     return entries
 
 
@@ -1093,6 +1197,10 @@ def _parse_board_detail(
         title_el = soup.select_one(".detail-title h2.title")
         raw_t = normalize_text(title_el.get_text(" ", strip=True)) if title_el else fallback_title
         title = re.sub(r"^공지\s+", "", raw_t).strip() or fallback_title
+    elif board_type == "moe":
+        container = soup.select_one("main, #main, .p-press-detail, article") or soup
+        title_el = container.select_one("h1") or soup.select_one("h1")
+        title = normalize_text(title_el.get_text(" ", strip=True)) if title_el else fallback_title
     else:
         container = soup
         title = fallback_title

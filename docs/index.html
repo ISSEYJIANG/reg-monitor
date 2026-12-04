@@ -2492,8 +2492,8 @@
         s.health_status === "error" ||
         runCount <= 0 ||
         Number(s.page_count || 0) <= 0 ||
-        [403, 404, 500, 502, 503, 504].includes(httpCode) ||
-        /HTTP\s*(403|404)|Timeout|連線逾時|抓到頁面數為\s*0/i.test(rawNote);
+        [202, 403, 404, 500, 502, 503, 504].includes(httpCode) ||
+        /HTTP\s*(202|403|404)|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0/i.test(rawNote);
 
       if (isCriticalErr) {
         return {

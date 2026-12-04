@@ -209,6 +209,7 @@ def load_crawl_health(path: Path = HEALTH_PATH) -> dict:
 CRITICAL_HEALTH_ERROR_TYPES = {
     "http_403",
     "http_404",
+    "waf_challenge",
     "timeout",
     "dns_error",
     "connection_error",
@@ -223,7 +224,7 @@ CRITICAL_HEALTH_ERROR_TYPES = {
 def _extract_critical_health_error(errors: list) -> dict | None:
     if not isinstance(errors, list):
         return None
-    for target_type in ("http_403", "http_404", "timeout"):
+    for target_type in ("http_403", "http_404", "waf_challenge", "timeout"):
         for err in errors:
             if not isinstance(err, dict):
                 continue
@@ -264,13 +265,13 @@ def resolve_source_health(
         critical_err = _extract_critical_health_error(errors)
         raw_note = str(rec.get("note") or "")
 
-        # 強制執行紅燈最高優先級：HTTP 403 / 404 / Timeout / 抓取 0 頁 一律優先判定為紅燈「連線異常」
+        # 強制執行紅燈最高優先級：HTTP 403 / 404 / WAF 驗證 / Timeout / 抓取 0 頁 一律優先判定為紅燈「連線異常」
         has_red_signal = (
             status == "error"
             or observed_count <= 0
-            or (isinstance(http_status, int) and http_status in (403, 404, 500, 502, 503, 504))
+            or (isinstance(http_status, int) and http_status in (202, 403, 404, 500, 502, 503, 504))
             or critical_err is not None
-            or bool(re.search(r"HTTP\s*(403|404)|Timeout|連線逾時|抓到頁面數為\s*0", raw_note, re.IGNORECASE))
+            or bool(re.search(r"HTTP\s*(202|403|404)|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0", raw_note, re.IGNORECASE))
         )
 
         if has_red_signal:
@@ -729,6 +730,9 @@ def build() -> None:
         cfg = cfg_by_name.get(name, {})
         pages_list = state_by_source.get(name, [])
         last_times = [str(p.get("last_checked", "")) for p in pages_list if p.get("last_checked")]
+        h_rec = health_sources.get(name) if isinstance(health_sources, dict) else None
+        if isinstance(h_rec, dict) and h_rec.get("checked_at"):
+            last_times.append(str(h_rec["checked_at"]))
         all_last_times.extend(last_times)
         last_checked = latest_taipei_str(last_times, default="尚未巡查")
         att_total = sum(len(p.get("attachments") or []) for p in pages_list)
