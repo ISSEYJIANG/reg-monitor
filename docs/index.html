@@ -278,12 +278,6 @@
       color: var(--accent-text);
     }
 
-    .nav-badge.has-red {
-      background: var(--risk-red-bg);
-      color: var(--risk-red-text);
-      border: 1px solid var(--risk-red-border);
-    }
-
     .sidebar-footer {
       padding: 14px 14px 16px;
       border-top: 1px solid var(--border);
@@ -1921,7 +1915,7 @@
       <p class="caption">
         <span>視覺圖例：</span>
         <span class="dot dot-red"></span>
-        <span>紅色警示（5 項）強制性管制變動，需啟動研析</span>
+        <span>紅色警示（5 項）管制動態，需啟動研析</span>
         <span>｜</span>
         <span class="dot dot-yellow"></span>
         <span>黃色關注（3 項）前期程序動態，持續追蹤</span>
@@ -2268,13 +2262,11 @@
       document.getElementById("sidebar-source-count").textContent =
         `已納管 ${fmtNum(DATA.sources.length)} 個國際官方機構`;
 
-      const globalRed = DATA.records.some((r) => r.color === "red");
       const items = [
         {
           key: GLOBAL_VIEW,
           label: "全球總覽",
           count: DATA.records.length,
-          hasRed: globalRed,
         },
         ...DATA.sources.map((s) => {
           const recs = DATA.records.filter((r) => r.source === s.name);
@@ -2282,18 +2274,16 @@
             key: s.name,
             label: s.short_name,
             count: recs.length,
-            hasRed: recs.some((r) => r.color === "red"),
           };
         }),
       ];
 
       nav.innerHTML = items.map((item) => {
         const isActive = state.selectedView === item.key;
-        const badgeCls = item.hasRed ? "nav-badge has-red" : "nav-badge";
         return `
           <button type="button" class="nav-item-btn ${isActive ? "active" : ""}" data-view="${esc(item.key)}" title="${esc(item.key)}">
             <span class="nav-item-name">${esc(item.label)}</span>
-            <span class="${badgeCls}" title="有效動態筆數">${fmtNum(item.count)}</span>
+            <span class="nav-badge" title="有效動態筆數">${fmtNum(item.count)}</span>
           </button>
         `;
       }).join("");
@@ -2404,7 +2394,7 @@
       document.getElementById("kpi-grid").innerHTML = `
         <div class="kpi-focus-card kpi-focus-red">
           <div>
-            <div class="kpi-label"><span class="dot dot-red"></span>紅色警示（強制變動）</div>
+            <div class="kpi-label"><span class="dot dot-red"></span>紅色警示（管制動態）</div>
             <div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>
           </div>
           <div class="kpi-value kpi-value-red">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>

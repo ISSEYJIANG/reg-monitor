@@ -805,7 +805,7 @@ yellow_count = int((df["_color"] == "yellow").sum()) if not df.empty else 0
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
 c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
-c3.metric("🔴 紅色警示（強制變動）", f"{red_count:,} 筆")
+c3.metric("🔴 紅色警示（管制動態）", f"{red_count:,} 筆")
 c4.metric("🟡 黃色關注（程序動態）", f"{yellow_count:,} 筆")
 
 # --- 各國監測狀態總表（僅在「全球總覽」顯示，預設收合） ---
@@ -886,7 +886,7 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
 # --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分） ---
 st.divider()
 st.subheader(f"📊 法規動態 8 大類別統計與定義（{selected_view}）")
-st.caption("視覺圖例：🔴 紅色卡片（5 項）代表強制性管制變動，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤")
+st.caption("視覺圖例：🔴 紅色卡片（5 項）代表管制動態，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤")
 
 cards_html = []
 for cat_name, color_key, desc in CATEGORIES_META:
