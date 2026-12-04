@@ -767,11 +767,21 @@ else:
         f"{'🔴' if color == 'red' else '🟡'} {name}": name for name, color, _ in CATEGORIES_META
     }
 
+    view_total_cnt = len(df)
+    view_red_cnt = int((df["_color"] == "red").sum())
+    view_yellow_cnt = int((df["_color"] == "yellow").sum())
+    color_labels = {
+        "all": f"全部色系（共 {view_total_cnt:,} 筆）",
+        "red": f"🔴 僅看紅色警示（{view_red_cnt:,} 筆）",
+        "yellow": f"🟡 僅看黃色關注（{view_yellow_cnt:,} 筆）",
+    }
+
     f1, f2, f3, f4 = st.columns([1.2, 2.4, 1.6, 1.1])
     with f1:
         color_filter = st.selectbox(
             "1. 色系快篩",
-            options=["全部（紅＋黃）", "🔴 僅看紅色（5 項）", "🟡 僅看黃色（3 項）"],
+            options=["all", "red", "yellow"],
+            format_func=lambda k: color_labels[k],
             index=0,
         )
     with f2:
@@ -795,9 +805,9 @@ else:
     cutoff_str = (now_taipei() - timedelta(days=days_map[recent_days_label])).strftime("%Y-%m-%d")
 
     filtered = df.copy()
-    if color_filter.startswith("🔴"):
+    if color_filter == "red":
         filtered = filtered[filtered["_color"] == "red"]
-    elif color_filter.startswith("🟡"):
+    elif color_filter == "yellow":
         filtered = filtered[filtered["_color"] == "yellow"]
 
     if selected_cat_labels:

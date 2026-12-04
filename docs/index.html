@@ -727,7 +727,7 @@
     }
 
     .toolbar-color {
-      flex: 0 1 168px;
+      flex: 0 1 196px;
     }
 
     .toolbar-cat {
@@ -1768,9 +1768,9 @@
         <div class="filter-toolbar" role="region" aria-label="法規紀錄篩選與搜尋工具列">
           <div class="toolbar-item toolbar-color">
             <select id="color-filter" class="filter-control" aria-label="色系快篩">
-              <option value="all">全部色系（紅＋黃）</option>
-              <option value="red">僅看紅色警示（5 項）</option>
-              <option value="yellow">僅看黃色關注（3 項）</option>
+              <option value="all">全部色系（共 0 筆）</option>
+              <option value="red">僅看紅色警示（0 筆）</option>
+              <option value="yellow">僅看黃色關注（0 筆）</option>
             </select>
           </div>
 
@@ -2122,6 +2122,17 @@
       const totalAtts = activeSources.reduce((acc, s) => acc + s.attachment_count, 0);
       const redCount = viewRecs.filter((r) => r.color === "red").length;
       const yellowCount = viewRecs.filter((r) => r.color === "yellow").length;
+
+      // Sync risk-level dropdown option counts with current view's actual record counts
+      const colorSelect = document.getElementById("color-filter");
+      if (colorSelect) {
+        const optAll = colorSelect.querySelector('option[value="all"]');
+        const optRed = colorSelect.querySelector('option[value="red"]');
+        const optYellow = colorSelect.querySelector('option[value="yellow"]');
+        if (optAll) optAll.textContent = `全部色系（共 ${fmtNum(viewRecs.length)} 筆）`;
+        if (optRed) optRed.textContent = `僅看紅色警示（${fmtNum(redCount)} 筆）`;
+        if (optYellow) optYellow.textContent = `僅看黃色關注（${fmtNum(yellowCount)} 筆）`;
+      }
 
       // Mini Badges in top header bar
       document.getElementById("mini-badge-pages").innerHTML =
