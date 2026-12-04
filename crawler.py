@@ -48,6 +48,7 @@ except ImportError:
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "site_state.json"
+HEALTH_PATH = BASE_DIR / "crawl_health.json"
 ARCHIVE_PATH = BASE_DIR / "archive.csv"
 LOG_PATH = BASE_DIR / "last_run.log"
 DASHBOARD_URL = "https://ISSEYJIANG.github.io/reg-monitor/"
@@ -370,6 +371,141 @@ def save_state(path: Path, state: dict) -> None:
     )
 
 
+def load_health(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_health(path: Path, health: dict) -> None:
+    path.write_text(
+        json.dumps(health, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def classify_fetch_error(
+    exc: Exception | None = None,
+    status_code: int | None = None,
+) -> tuple[int | None, str, str]:
+    """將 HTTP 狀態碼或連線例外轉換為 (status_code, error_type, 白話中文原因)。"""
+    code = status_code
+    if code is None and exc is not None:
+        resp = getattr(exc, "response", None)
+        if resp is not None and getattr(resp, "status_code", None) is not None:
+            try:
+                code = int(resp.status_code)
+            except (TypeError, ValueError):
+                code = None
+        if code is None:
+            m = re.search(r"\b(400|401|403|404|407|408|429|500|502|503|504)\b", str(exc))
+            if m:
+                code = int(m.group(1))
+
+    if code is not None:
+        if code == 403:
+            return code, "http_403", "HTTP 403 遭官網防火牆阻擋"
+        if code == 404:
+            return code, "http_404", "HTTP 404 網址已失效"
+        if code == 429:
+            return code, "http_429", "HTTP 429 請求過於頻繁遭限流"
+        if code in (401, 407):
+            return code, f"http_{code}", f"HTTP {code} 存取權限受限"
+        if code in (500, 502, 503, 504):
+            return code, f"http_{code}", f"HTTP {code} 官網伺服器異常"
+        if code >= 400:
+            return code, f"http_{code}", f"HTTP {code} 請求異常"
+
+    if exc is not None:
+        exc_name = type(exc).__name__.lower()
+        msg = str(exc).lower()
+        if "timeout" in exc_name or "timed out" in msg or "timeout" in msg:
+            return None, "timeout", "連線逾時 Timeout"
+        if "ssl" in exc_name or "certificate" in msg or "ssl" in msg:
+            return None, "ssl_error", "SSL 憑證驗證異常"
+        if any(k in msg for k in ("name or service", "getaddrinfo", "nodename", "dns", "resolve")):
+            return None, "dns_error", "DNS 解析失敗或網域無法連線"
+        if any(k in exc_name for k in ("connection", "connect")) or any(
+            k in msg for k in ("connection", "refused", "reset", "unreachable")
+        ):
+            return None, "connection_error", "連線中斷或遭官網拒絕"
+        return None, "unknown_error", f"抓取異常（{type(exc).__name__}）"
+
+    return None, "unknown_error", "未知連線異常"
+
+
+def evaluate_source_health(
+    *,
+    source_name: str,
+    mode: str,
+    observed_count: int,
+    prev_success_count: int,
+    entry_http_status: int | None,
+    entry_errors: list[dict],
+    page_errors: list[dict],
+    checked_at: str,
+) -> dict:
+    """綜合連線狀態、空內容、HTTP 錯誤碼與 50% 數量暴跌規則，產出單一機構健康度稽核紀錄。"""
+    all_errors = entry_errors + page_errors
+    primary_err = entry_errors[0] if entry_errors else (page_errors[0] if page_errors else None)
+
+    http_status = entry_http_status
+    if http_status is None and primary_err is not None:
+        http_status = primary_err.get("http_status")
+
+    if observed_count == 0:
+        status = "error"
+        label = "連線異常"
+        if primary_err:
+            note = primary_err["reason"]
+        elif http_status and http_status >= 400:
+            _, _, note = classify_fetch_error(status_code=http_status)
+        else:
+            note = "抓到頁面數為 0（疑似被阻擋或網址失效）"
+    elif entry_errors and (http_status is None or http_status >= 400):
+        status = "error"
+        label = "連線異常"
+        note = primary_err["reason"]
+    elif prev_success_count > 0 and observed_count < prev_success_count * 0.5:
+        status = "warning"
+        label = "數量驟減"
+        drop_pct = round((1 - observed_count / prev_success_count) * 100)
+        note = (
+            f"抓取數量驟減 {drop_pct}%（本次 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，疑似網站改版）"
+        )
+        if primary_err:
+            note += f"；另偵測到 {primary_err['reason']}"
+    else:
+        status = "ok"
+        label = "正常"
+        code_display = http_status if http_status else 200
+        if page_errors:
+            note = f"正常（HTTP {code_display}，另有 {len(page_errors):,} 筆子頁連線略過）"
+        else:
+            note = f"正常（HTTP {code_display}）"
+
+    next_baseline = observed_count if (status == "ok" and observed_count > 0) else prev_success_count
+
+    return {
+        "source": source_name,
+        "mode": mode,
+        "status": status,
+        "label": label,
+        "note": note,
+        "http_status": http_status if http_status is not None else (200 if status == "ok" else None),
+        "observed_count": observed_count,
+        "prev_success_count": prev_success_count,
+        "last_success_count": next_baseline,
+        "failure_count": len(all_errors),
+        "errors": all_errors[:10],
+        "checked_at": checked_at,
+    }
+
+
 def make_session() -> requests.Session:
     session = requests.Session()
     session.headers.update(DEFAULT_HEADERS)
@@ -469,16 +605,31 @@ def fetch_sitemap_entries(
     *,
     use_cffi: bool = False,
     verify_ssl: bool = True,
+    diag: dict | None = None,
 ) -> list[tuple[str, str]]:
     results: list[tuple[str, str]] = []
     try:
         resp = http_get_with_retry(
             session, sitemap_url, use_cffi=use_cffi, verify_ssl=verify_ssl
         )
+        if diag is not None and diag.get("entry_http_status") is None:
+            diag["entry_http_status"] = int(resp.status_code)
         resp.raise_for_status()
         root = ET.fromstring(resp.content)
     except Exception as exc:
         print(f"    [警告] 讀取 Sitemap 失敗 ({sitemap_url})：{exc}", flush=True)
+        if diag is not None:
+            code, err_type, reason = classify_fetch_error(exc)
+            if diag.get("entry_http_status") is None and code is not None:
+                diag["entry_http_status"] = code
+            diag.setdefault("entry_errors", []).append(
+                {
+                    "url": sitemap_url,
+                    "http_status": code,
+                    "error_type": err_type,
+                    "reason": reason,
+                }
+            )
         return results
 
     tag_name = root.tag.split("}")[-1].lower()
@@ -497,6 +648,7 @@ def fetch_sitemap_entries(
                     allowed_prefixes,
                     use_cffi=use_cffi,
                     verify_ssl=verify_ssl,
+                    diag=diag,
                 )
             )
     elif tag_name == "urlset":
@@ -513,7 +665,7 @@ def fetch_sitemap_entries(
 
 def crawl_via_sitemap(
     source: dict, old_state: dict
-) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     sitemap_url = source["sitemap_url"]
     allowed_host = source["allowed_host"]
@@ -523,6 +675,7 @@ def crawl_via_sitemap(
     verify_ssl = bool(source.get("verify_ssl", True))
 
     session = make_session()
+    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
     print(f"\n>>> [Sitemap 模式] 開始掃描【{name}】({sitemap_url})", flush=True)
     entries = fetch_sitemap_entries(
         session,
@@ -530,6 +683,7 @@ def crawl_via_sitemap(
         allowed_prefixes,
         use_cffi=use_cffi,
         verify_ssl=verify_ssl,
+        diag=diag,
     )
     print(f"    符合專區路徑之網址共 {len(entries)} 筆", flush=True)
 
@@ -583,6 +737,11 @@ def crawl_via_sitemap(
             )
             if resp.status_code == 429:
                 consecutive_429 += 1
+                code, err_type, reason = classify_fetch_error(status_code=429)
+                diag["page_errors"].append(
+                    {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+                )
+                failures.append(url)
                 print("    [限流保護] 收到 429，暫停 5 秒...", flush=True)
                 time.sleep(5)
                 if consecutive_429 >= 3:
@@ -593,6 +752,10 @@ def crawl_via_sitemap(
             consecutive_429 = 0
         except Exception as exc:
             print(f"    [警告] 連線失敗：{exc}", flush=True)
+            code, err_type, reason = classify_fetch_error(exc)
+            diag["page_errors"].append(
+                {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+            )
             failures.append(url)
             continue
 
@@ -613,6 +776,14 @@ def crawl_via_sitemap(
                 )
             if is_unreadable_page(text):
                 print("    [跳過] 無法取得有效頁面內容，不列入基準線與 AI 判讀。", flush=True)
+                diag["page_errors"].append(
+                    {
+                        "url": url,
+                        "http_status": int(resp.status_code),
+                        "error_type": "unreadable_content",
+                        "reason": "頁面內容過短或遭防爬蟲驗證阻擋",
+                    }
+                )
                 failures.append(url)
                 continue
 
@@ -629,10 +800,11 @@ def crawl_via_sitemap(
         }
         page_texts[url] = text[:3000]
 
-    return pages, page_texts, failures
+    diag["observed_count"] = len(entries)
+    return pages, page_texts, failures, diag
 
 
-def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     start_url = canonicalize(source["start_url"])
     allowed_host = source["allowed_host"]
@@ -647,6 +819,7 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
     pages: dict[str, dict] = {}
     page_texts: dict[str, str] = {}
     failures: list[str] = []
+    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
     attempted = 0
     limit_label = "無上限" if max_pages <= 0 else f"{max_pages} 頁"
 
@@ -654,6 +827,7 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
 
     while queue and (max_pages <= 0 or attempted < max_pages):
         url = queue.popleft()
+        is_entry = attempted == 0
         if attempted:
             time.sleep(REQUEST_DELAY)
         attempted += 1
@@ -663,9 +837,19 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
             response = http_get_with_retry(
                 session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
             )
+            if is_entry:
+                diag["entry_http_status"] = int(response.status_code)
             response.raise_for_status()
         except Exception as exc:
             print(f"    [警告] 連線失敗：{exc}", flush=True)
+            code, err_type, reason = classify_fetch_error(exc)
+            err_item = {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+            if is_entry:
+                if diag["entry_http_status"] is None and code is not None:
+                    diag["entry_http_status"] = code
+                diag["entry_errors"].append(err_item)
+            else:
+                diag["page_errors"].append(err_item)
             failures.append(url)
             continue
 
@@ -692,6 +876,16 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
                 )
             if is_unreadable_page(text):
                 print("    [跳過] 無法取得有效頁面內容，不列入基準線與 AI 判讀。", flush=True)
+                err_item = {
+                    "url": final_url,
+                    "http_status": int(response.status_code),
+                    "error_type": "unreadable_content",
+                    "reason": "頁面內容過短或遭防爬蟲驗證阻擋",
+                }
+                if is_entry:
+                    diag["entry_errors"].append(err_item)
+                else:
+                    diag["page_errors"].append(err_item)
                 failures.append(final_url)
                 continue
 
@@ -711,7 +905,8 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
                 seen.add(link)
                 queue.append(link)
 
-    return pages, page_texts, failures
+    diag["observed_count"] = len(pages)
+    return pages, page_texts, failures, diag
 
 
 def _extract_board_entries(
@@ -808,7 +1003,7 @@ def _parse_board_detail(
     return title or fallback_title, text, attachments, html_date
 
 
-def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str]]:
+def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     board_type = str(source.get("board_type", "")).lower()
     list_urls = [source["start_url"]] + list(source.get("extra_list_urls") or [])
@@ -823,6 +1018,7 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
 
     raw_entries: list[dict] = []
     failures: list[str] = []
+    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
     for l_idx, list_url in enumerate(list_urls, start=1):
         if l_idx > 1:
             time.sleep(REQUEST_DELAY)
@@ -830,6 +1026,8 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
             resp = http_get_with_retry(
                 session, list_url, use_cffi=use_cffi, verify_ssl=verify_ssl
             )
+            if diag["entry_http_status"] is None:
+                diag["entry_http_status"] = int(resp.status_code)
             resp.raise_for_status()
             html_text = decode_response_text(resp)
             found = _extract_board_entries(board_type, resp.url, html_text)
@@ -837,6 +1035,12 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
             raw_entries.extend(found)
         except Exception as exc:
             print(f"    [警告] 公告列表讀取失敗 ({list_url})：{exc}", flush=True)
+            code, err_type, reason = classify_fetch_error(exc)
+            if diag["entry_http_status"] is None and code is not None:
+                diag["entry_http_status"] = code
+            diag["entry_errors"].append(
+                {"url": list_url, "http_status": code, "error_type": err_type, "reason": reason}
+            )
             failures.append(list_url)
 
     # 依網址與標準化標題雙重去重，避免跨分類（如 NICS 法令情報與行政預告）重複收錄
@@ -871,6 +1075,10 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
             html_text = decode_response_text(resp)
         except Exception as exc:
             print(f"    [警告] 公告內頁連線失敗：{exc}", flush=True)
+            code, err_type, reason = classify_fetch_error(exc)
+            diag["page_errors"].append(
+                {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+            )
             failures.append(url)
             continue
 
@@ -897,7 +1105,8 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
         }
         page_texts[url] = text[:3000]
 
-    return pages, page_texts, failures
+    diag["observed_count"] = len(pages)
+    return pages, page_texts, failures, diag
 
 
 def detect_changes(
@@ -1256,16 +1465,38 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
     return unique_rows
 
 
-def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
+def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]:
+    ai_stats: dict = {
+        "changed_pages_detected": len(changes),
+        "ai_attempted": len(changes),
+        "ai_succeeded": 0,
+        "ai_irrelevant_filtered": 0,
+        "ai_relevant_matched": 0,
+        "ai_archived": 0,
+        "ai_failed": 0,
+        "completion_rate": 100.0,
+        "failures": [],
+    }
     if not changes:
         print("\n本次無任何新變更需要 AI 分析。", flush=True)
-        return []
+        return [], ai_stats
 
     load_dotenv(BASE_DIR / ".env", override=False)
     api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
     if not api_key or "請貼上" in api_key or "貼這裡" in api_key:
         print("\n[提醒] 尚未填入有效的 GEMINI_API_KEY，本次略過 AI 判讀。", flush=True)
-        return []
+        ai_stats["ai_failed"] = len(changes)
+        ai_stats["completion_rate"] = 0.0
+        ai_stats["failures"] = [
+            {
+                "source": item.get("source", ""),
+                "title": item.get("title", ""),
+                "url": item.get("url", ""),
+                "reason": "未設定有效的 GEMINI_API_KEY",
+            }
+            for item in changes[:10]
+        ]
+        return [], ai_stats
 
     client = genai.Client(api_key=api_key, http_options=dict(api_version="v1beta"))
     crawl_time_str = now_taipei().strftime("%Y-%m-%d %H:%M")
@@ -1278,10 +1509,13 @@ def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
         print(f"[AI {idx}/{len(changes)}] ({item['source']}) {item['title']}", flush=True)
         try:
             ai_res = analyze_with_gemini(client, item)
+            ai_stats["ai_succeeded"] += 1
             if ai_res["level"] not in ("重大", "重要"):
+                ai_stats["ai_irrelevant_filtered"] += 1
                 print("    ▶ [過濾] 與四大核心主題無關或屬一般例行資訊，已略過歸檔。", flush=True)
                 continue
 
+            ai_stats["ai_relevant_matched"] += 1
             page_updated = ai_res["page_date"] or item.get("known_date") or "未標註"
             print(
                 f"    ▶ 頁面更新：{page_updated}｜分級：【{ai_res['level']} > {ai_res['sub_category']}】\n"
@@ -1304,17 +1538,31 @@ def run_ai_analysis(changes: list[dict], state: dict) -> list[dict]:
                 }
             )
         except Exception as exc:
+            ai_stats["ai_failed"] += 1
+            ai_stats["failures"].append(
+                {
+                    "source": item.get("source", ""),
+                    "title": item.get("title", ""),
+                    "url": item.get("url", ""),
+                    "reason": f"{type(exc).__name__}: {str(exc)[:180]}",
+                }
+            )
             print(f"    [警告] AI 分析失敗：{exc}", flush=True)
+
+    ai_stats["completion_rate"] = round(
+        (ai_stats["ai_succeeded"] / len(changes)) * 100.0, 1
+    )
 
     if csv_rows:
         saved_rows = append_to_csv(ARCHIVE_PATH, csv_rows, state)
+        ai_stats["ai_archived"] = len(saved_rows)
         skipped_dup = len(csv_rows) - len(saved_rows)
         if skipped_dup:
             print(f"    [重複過濾] 已略過 {skipped_dup} 筆既有重複紀錄。", flush=True)
         if saved_rows:
             print(f"\n已將 {len(saved_rows)} 筆有效法規動態歸檔至 {ARCHIVE_PATH}", flush=True)
-        return saved_rows
-    return []
+        return saved_rows, ai_stats
+    return [], ai_stats
 
 
 def main() -> None:
@@ -1355,21 +1603,69 @@ def main() -> None:
 
     sources = load_sources()
     old_state = load_state(STATE_PATH)
+    prev_health = load_health(HEALTH_PATH)
+    prev_health_sources: dict = (
+        prev_health.get("sources") if isinstance(prev_health.get("sources"), dict) else {}
+    )
+
+    # 計算各來源於既有 site_state.json 的歷史基準頁數（供首次健康度比對備援）
+    old_state_counts: dict[str, int] = {}
+    for info in old_state.values():
+        if isinstance(info, dict) and info.get("source"):
+            s_key = str(info["source"])
+            old_state_counts[s_key] = old_state_counts.get(s_key, 0) + 1
 
     all_pages: dict[str, dict] = {}
     all_texts: dict[str, str] = {}
     total_failures = 0
     changes_for_ai: list[dict] = []
-    source_stats: list[tuple[str, int, int, int]] = []
+    source_stats: list[tuple[str, int, int, int, str, str]] = []
+    source_health_map: dict[str, dict] = {}
+    run_checked_at = now_taipei().strftime("%Y-%m-%d %H:%M")
 
     for src in sources:
+        src_name = src["name"]
         mode = src.get("mode", "crawl")
-        if mode == "sitemap":
-            pages, texts, failures = crawl_via_sitemap(src, old_state)
-        elif mode == "board":
-            pages, texts, failures = crawl_via_board(src)
-        else:
-            pages, texts, failures = crawl_via_bfs(src)
+        prev_rec = prev_health_sources.get(src_name) if isinstance(prev_health_sources.get(src_name), dict) else {}
+        prev_success_cnt = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
+
+        try:
+            if mode == "sitemap":
+                pages, texts, failures, diag = crawl_via_sitemap(src, old_state)
+            elif mode == "board":
+                pages, texts, failures, diag = crawl_via_board(src)
+            else:
+                pages, texts, failures, diag = crawl_via_bfs(src)
+        except Exception as exc:
+            # 單一機構發生未預期錯誤時絕不中斷其他機構巡查，完整寫入異常紀錄
+            print(f"  [嚴重異常] 【{src_name}】巡查過程中斷（已隔離不影響其他機構）：{exc}", flush=True)
+            code, err_type, reason = classify_fetch_error(exc)
+            pages, texts, failures = {}, {}, [src.get("sitemap_url") or src.get("start_url") or src_name]
+            diag = {
+                "entry_http_status": code,
+                "entry_errors": [
+                    {
+                        "url": src.get("sitemap_url") or src.get("start_url") or "",
+                        "http_status": code,
+                        "error_type": err_type,
+                        "reason": reason,
+                    }
+                ],
+                "page_errors": [],
+                "observed_count": 0,
+            }
+
+        health_entry = evaluate_source_health(
+            source_name=src_name,
+            mode=mode,
+            observed_count=int(diag.get("observed_count", len(pages))),
+            prev_success_count=prev_success_cnt,
+            entry_http_status=diag.get("entry_http_status"),
+            entry_errors=diag.get("entry_errors") or [],
+            page_errors=diag.get("page_errors") or [],
+            checked_at=run_checked_at,
+        )
+        source_health_map[src_name] = health_entry
 
         all_pages.update(pages)
         all_texts.update(texts)
@@ -1378,11 +1674,13 @@ def main() -> None:
         fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
         src_changes = detect_changes(old_state, pages, texts)
         src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
-        source_stats.append((src["name"], fetched_cnt, len(pages), len(failures)))
+        source_stats.append(
+            (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
+        )
 
         if len(src_changes) > 10:
             print(
-                f"  [基準保護] 【{src['name']}】本次偵測到 {len(src_changes)} 頁新基準，"
+                f"  [基準保護] 【{src_name}】本次偵測到 {len(src_changes)} 頁新基準，"
                 "先抽樣最新前 3 頁送 AI 判讀，其餘直接寫入基準線。",
                 flush=True,
             )
@@ -1390,23 +1688,31 @@ def main() -> None:
         else:
             changes_for_ai.extend(src_changes)
 
-    print("\n========== 多國巡查總結 ==========", flush=True)
-    for s_name, fetched_cnt, total_cnt, fail_cnt in source_stats:
+    print("\n========== 多國巡查健康度總結 ==========", flush=True)
+    for s_name, fetched_cnt, total_cnt, fail_cnt, h_label, h_note in source_stats:
         print(
-            f"  - {s_name}：實抓 {fetched_cnt:,} 頁（基準總計寫入 {total_cnt:,} 頁｜失敗 {fail_cnt:,}）",
+            f"  - [{h_label}] {s_name}：實抓 {fetched_cnt:,} 頁（寫入基準 {total_cnt:,}｜失敗 {fail_cnt:,}）｜{h_note}",
             flush=True,
         )
     print(
         f"本次寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜送交 AI 判讀：{len(changes_for_ai):,}",
         flush=True,
     )
-    print("==================================", flush=True)
+    print("========================================", flush=True)
 
     merged = dict(old_state)
     merged.update(all_pages)
 
     ensure_csv_schema(ARCHIVE_PATH, merged)
-    new_valid_rows = run_ai_analysis(changes_for_ai, merged)
+    new_valid_rows, ai_audit = run_ai_analysis(changes_for_ai, merged)
+
+    health_payload = {
+        "checked_at": run_checked_at,
+        "sources": source_health_map,
+        "ai_audit": ai_audit,
+    }
+    save_health(HEALTH_PATH, health_payload)
+    print(f"已更新健康度稽核紀錄：{HEALTH_PATH}", flush=True)
 
     save_state(STATE_PATH, merged)
     print(f"已更新 {STATE_PATH}", flush=True)
@@ -1419,9 +1725,12 @@ def main() -> None:
             flush=True,
         )
 
+    err_cnt = sum(1 for h in source_health_map.values() if h["status"] == "error")
+    warn_cnt = sum(1 for h in source_health_map.values() if h["status"] == "warning")
     LOG_PATH.write_text(
         f"最後排程/執行完成時間：{now_taipei().strftime('%Y-%m-%d %H:%M:%S')}\n"
-        f"寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜新增有效動態：{len(new_valid_rows):,}\n",
+        f"寫入基準頁面：{len(all_pages):,}｜失敗：{total_failures:,}｜新增有效動態：{len(new_valid_rows):,}｜"
+        f"健康度異常：{err_cnt:,}｜數量驟減警告：{warn_cnt:,}｜AI 完整率：{ai_audit['completion_rate']}%\n",
         encoding="utf-8",
     )
 

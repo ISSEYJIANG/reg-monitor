@@ -48,7 +48,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site_state.json archive.csv last_run.log docs/dashboard_data.json docs/archive.csv docs/reg_report.pdf docs/.nojekyll
+          git add site_state.json crawl_health.json archive.csv last_run.log docs/dashboard_data.json docs/archive.csv docs/reg_report.pdf docs/.nojekyll
           if ! git diff --staged --quiet; then
             git commit -m "chore: 雲端自動巡查更新法規基準與歸檔"
             git pull --rebase origin main

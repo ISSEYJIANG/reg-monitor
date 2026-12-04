@@ -10,7 +10,14 @@ from urllib.parse import urlparse
 import pandas as pd
 import streamlit as st
 
-from build_pages import latest_taipei_str, now_taipei, parse_to_taipei
+from build_pages import (
+    build_health_summary,
+    latest_taipei_str,
+    load_crawl_health,
+    now_taipei,
+    parse_to_taipei,
+    resolve_source_health,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
@@ -294,6 +301,49 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     background: #1A2740;
     border-radius: 11px;
 }
+/* 爬蟲健康度警示橫幅與純 CSS 狀態圓點 */
+.health-banner {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.48);
+    border-left: 4px solid #F59E0B;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+}
+.health-banner-title {
+    color: #FCD34D;
+    font-weight: 800;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+}
+.health-banner-detail {
+    color: #FEF3C7;
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+.health-status-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.health-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.health-dot-ok { background: #22C55E; }
+.health-dot-warn { background: #F59E0B; }
+.health-dot-err { background: #EF4444; }
+.health-status-ok { color: #4ADE80; }
+.health-status-warn { color: #FBBF24; }
+.health-status-err { color: #FCA5A5; }
+.health-note-ok { color: #94A3B8; font-size: 0.84rem; }
+.health-note-warn { color: #FBBF24; font-size: 0.84rem; font-weight: 600; }
+.health-note-err { color: #FCA5A5; font-size: 0.84rem; font-weight: 600; }
 </style>
 """,
     unsafe_allow_html=True,
@@ -577,6 +627,19 @@ for url, info in state.items():
     sname = resolve_page_source(url, info, host_to_name)
     state_by_source.setdefault(sname, []).append(info)
 
+raw_health = load_crawl_health()
+health_sources_raw = raw_health.get("sources") if isinstance(raw_health.get("sources"), dict) else {}
+source_health_map: dict[str, dict] = {
+    name: resolve_source_health(name, len(state_by_source.get(name, [])), health_sources_raw)
+    for name in source_names
+}
+health_sources_list = [{"name": name, **source_health_map[name]} for name in source_names]
+health_summary = build_health_summary(
+    health_sources_list,
+    raw_health,
+    now_taipei().strftime("%Y-%m-%d %H:%M"),
+)
+
 # --- 左側控制面板 ---
 with st.sidebar:
     st.markdown("### 🛰️ 監測控制中心")
@@ -671,6 +734,27 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# --- 頂部巡查健康度異常警示橫幅（全數正常時隱藏） ---
+health_alerts = health_summary.get("alerts") or []
+ai_audit = health_summary.get("ai_audit") or {}
+ai_failed_cnt = int(ai_audit.get("ai_failed", 0))
+if health_alerts or ai_failed_cnt > 0:
+    alert_parts = [
+        f"{html.escape(str(a['source']))}（{html.escape(str(a['note']))}）"
+        for a in health_alerts
+    ]
+    if ai_failed_cnt > 0:
+        alert_parts.append(f"AI 判讀未完成 {ai_failed_cnt:,} 筆")
+    st.markdown(
+        f"""
+<div class="health-banner">
+  <div class="health-banner-title">巡查健康度警示（連線異常 {health_summary['error_count']:,} 機構｜數量驟減 {health_summary['warning_count']:,} 機構）</div>
+  <div class="health-banner-detail">最近一次巡查偵測到潛在漏抓風險：{'；'.join(alert_parts)}。請展開下方「各國／機構監測狀態總表」檢視詳細狀態與錯誤碼。</div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+
 # --- 頂部純文字按鈕式國家／視角切換卡片 ---
 GLOBAL_VIEW_KEY = "全球總覽"
 view_options = [GLOBAL_VIEW_KEY] + source_names
@@ -728,7 +812,20 @@ c4.metric("🟡 黃色關注（程序動態）", f"{yellow_count:,} 筆")
 if selected_view == GLOBAL_VIEW_KEY and source_names:
     st.divider()
     with st.expander("各國／機構監測狀態總表", expanded=False):
-        overview_rows = []
+        if health_summary.get("has_audit_log"):
+            st.caption(
+                f"健康度統計：正常 {health_summary['ok_count']:,} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
+                f"連線異常 {health_summary['error_count']:,} ｜ "
+                f"AI 判讀完整率：{ai_audit.get('completion_rate', 100.0)}%（偵測變更 {ai_audit.get('changed_pages_detected', 0):,} 頁、"
+                f"完成判讀 {ai_audit.get('ai_succeeded', 0):,} 頁、入庫 {ai_audit.get('ai_archived', 0):,} 筆）"
+            )
+        else:
+            st.caption(
+                f"健康度統計：正常 {health_summary['ok_count']:,} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
+                f"連線異常 {health_summary['error_count']:,} ｜ AI 判讀稽核將於下次巡查後自動寫入"
+            )
+
+        overview_rows_html = []
         for name in source_names:
             pages_list = state_by_source.get(name, [])
             sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
@@ -737,18 +834,54 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
             att_total = sum(len(p.get("attachments") or []) for p in pages_list)
             red_sub = int((sub_df["_color"] == "red").sum()) if not sub_df.empty else 0
             yel_sub = int((sub_df["_color"] == "yellow").sum()) if not sub_df.empty else 0
-            overview_rows.append(
-                {
-                    "來源機構": name,
-                    "監測頁數": f"{len(pages_list):,}",
-                    "追蹤附件": f"{att_total:,}",
-                    "🔴 紅色警示": f"{red_sub:,}",
-                    "🟡 黃色關注": f"{yel_sub:,}",
-                    "最後巡查時間": last_checked,
-                }
+
+            h_info = source_health_map.get(name, {})
+            h_status = h_info.get("health_status", "ok")
+            h_label = h_info.get("health_label", "正常")
+            h_note = h_info.get("health_note", "正常（HTTP 200）")
+            dot_cls = "health-dot-err" if h_status == "error" else ("health-dot-warn" if h_status == "warning" else "health-dot-ok")
+            st_cls = "health-status-err" if h_status == "error" else ("health-status-warn" if h_status == "warning" else "health-status-ok")
+            note_cls = "health-note-err" if h_status == "error" else ("health-note-warn" if h_status == "warning" else "health-note-ok")
+
+            overview_rows_html.append(
+                f"<tr>"
+                f"<td><b>{html.escape(name)}</b></td>"
+                f"<td><span class='health-status-cell {st_cls}'><span class='health-dot {dot_cls}'></span>{html.escape(h_label)}</span></td>"
+                f"<td>{len(pages_list):,}</td>"
+                f"<td>{att_total:,}</td>"
+                f"<td style='color:#FCA5A5;font-weight:700;'>{red_sub:,}</td>"
+                f"<td style='color:#FDE68A;font-weight:700;'>{yel_sub:,}</td>"
+                f"<td class='muted-time'>{html.escape(last_checked)}</td>"
+                f"<td class='{note_cls}'>{html.escape(h_note)}</td>"
+                f"</tr>"
             )
-        overview_df = pd.DataFrame(overview_rows)
-        st.dataframe(overview_df, use_container_width=True, hide_index=True)
+
+        overview_table_html = (
+            "<table class='reg-table'>"
+            "<colgroup>"
+            "<col style='width:20%;'>"
+            "<col style='width:11%;'>"
+            "<col style='width:8%;'>"
+            "<col style='width:8%;'>"
+            "<col style='width:8%;'>"
+            "<col style='width:8%;'>"
+            "<col style='width:13%;'>"
+            "<col style='width:24%;'>"
+            "</colgroup>"
+            "<thead><tr>"
+            "<th>來源機構</th>"
+            "<th>巡查狀態</th>"
+            "<th>監測頁數</th>"
+            "<th>追蹤附件</th>"
+            "<th>紅色警示</th>"
+            "<th>黃色關注</th>"
+            "<th>最後巡查時間</th>"
+            "<th>異常原因／狀態備註</th>"
+            "</tr></thead>"
+            f"<tbody>{''.join(overview_rows_html)}</tbody>"
+            "</table>"
+        )
+        st.markdown(overview_table_html, unsafe_allow_html=True)
 
 # --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分） ---
 st.divider()

@@ -54,6 +54,7 @@ logging.getLogger("fontTools.subset").setLevel(logging.ERROR)
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "site_state.json"
+HEALTH_PATH = BASE_DIR / "crawl_health.json"
 ARCHIVE_PATH = BASE_DIR / "archive.csv"
 LOG_PATH = BASE_DIR / "last_run.log"
 DOCS_DIR = BASE_DIR / "docs"
@@ -193,6 +194,127 @@ def resolve_page_source(url: str, info: dict, host_to_name: dict[str, str]) -> s
         if host == allowed_host or host.endswith("." + allowed_host):
             return name
     return "其他來源"
+
+
+def load_crawl_health(path: Path = HEALTH_PATH) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def resolve_source_health(
+    name: str,
+    page_count: int,
+    health_sources: dict,
+) -> dict:
+    """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。"""
+    rec = health_sources.get(name) if isinstance(health_sources, dict) else None
+    if isinstance(rec, dict) and rec.get("status") in ("ok", "warning", "error"):
+        status = str(rec["status"])
+        default_label = {"ok": "正常", "warning": "數量驟減", "error": "連線異常"}[status]
+        label = str(rec.get("label") or default_label)
+        note = str(rec.get("note") or ("正常（HTTP 200）" if status == "ok" else "偵測到巡查異常"))
+        return {
+            "health_status": status,
+            "health_label": label,
+            "health_note": note,
+            "http_status": rec.get("http_status"),
+            "last_run_count": int(rec.get("observed_count", page_count)),
+            "prev_success_count": int(rec.get("prev_success_count", 0)),
+            "failure_count": int(rec.get("failure_count", 0)),
+        }
+
+    # 尚未產生 crawl_health.json 時，依現有基準線頁數自動備援判定
+    if page_count <= 0:
+        return {
+            "health_status": "error",
+            "health_label": "連線異常",
+            "health_note": "抓到頁面數為 0（疑似被阻擋或網址失效）",
+            "http_status": None,
+            "last_run_count": 0,
+            "prev_success_count": 0,
+            "failure_count": 0,
+        }
+    return {
+        "health_status": "ok",
+        "health_label": "正常",
+        "health_note": "正常（HTTP 200）",
+        "http_status": 200,
+        "last_run_count": page_count,
+        "prev_success_count": page_count,
+        "failure_count": 0,
+    }
+
+
+def build_health_summary(
+    sources_out: list[dict],
+    raw_health: dict,
+    fallback_checked_at: str,
+) -> dict:
+    alerts: list[dict] = []
+    err_cnt = 0
+    warn_cnt = 0
+    ok_cnt = 0
+
+    for s in sources_out:
+        st_code = s.get("health_status", "ok")
+        if st_code == "error":
+            err_cnt += 1
+            alerts.append(
+                {
+                    "source": s["name"],
+                    "status": "error",
+                    "label": s.get("health_label", "連線異常"),
+                    "note": s.get("health_note", "連線異常"),
+                }
+            )
+        elif st_code == "warning":
+            warn_cnt += 1
+            alerts.append(
+                {
+                    "source": s["name"],
+                    "status": "warning",
+                    "label": s.get("health_label", "數量驟減"),
+                    "note": s.get("health_note", "抓取數量驟減，疑似網站改版"),
+                }
+            )
+        else:
+            ok_cnt += 1
+
+    raw_ai = raw_health.get("ai_audit") if isinstance(raw_health.get("ai_audit"), dict) else {}
+    ai_audit = {
+        "changed_pages_detected": int(raw_ai.get("changed_pages_detected", 0)),
+        "ai_attempted": int(raw_ai.get("ai_attempted", 0)),
+        "ai_succeeded": int(raw_ai.get("ai_succeeded", 0)),
+        "ai_irrelevant_filtered": int(raw_ai.get("ai_irrelevant_filtered", 0)),
+        "ai_relevant_matched": int(raw_ai.get("ai_relevant_matched", 0)),
+        "ai_archived": int(raw_ai.get("ai_archived", 0)),
+        "ai_failed": int(raw_ai.get("ai_failed", 0)),
+        "completion_rate": float(raw_ai.get("completion_rate", 100.0)),
+        "failures": list(raw_ai.get("failures") or []),
+    }
+
+    if err_cnt > 0:
+        overall = "error"
+    elif warn_cnt > 0 or ai_audit["ai_failed"] > 0:
+        overall = "warning"
+    else:
+        overall = "ok"
+
+    return {
+        "checked_at": str(raw_health.get("checked_at") or fallback_checked_at),
+        "has_audit_log": bool(raw_health.get("sources")),
+        "overall_status": overall,
+        "error_count": err_cnt,
+        "warning_count": warn_cnt,
+        "ok_count": ok_cnt,
+        "alerts": alerts,
+        "ai_audit": ai_audit,
+    }
 
 
 def _register_cjk_fonts(pdf) -> str:
@@ -521,6 +643,8 @@ def build() -> None:
         state_by_source.setdefault(sname, []).append(info)
 
     cfg_by_name = {s["name"]: s for s in sources_cfg if "name" in s}
+    raw_health = load_crawl_health(HEALTH_PATH)
+    health_sources = raw_health.get("sources") if isinstance(raw_health.get("sources"), dict) else {}
     sources_out: list[dict] = []
     all_last_times: list[str] = []
 
@@ -531,6 +655,7 @@ def build() -> None:
         all_last_times.extend(last_times)
         last_checked = latest_taipei_str(last_times, default="尚未巡查")
         att_total = sum(len(p.get("attachments") or []) for p in pages_list)
+        health_info = resolve_source_health(name, len(pages_list), health_sources)
 
         mode = str(cfg.get("mode", "crawl"))
         target_url = str(
@@ -560,17 +685,20 @@ def build() -> None:
                 "page_count": len(pages_list),
                 "attachment_count": att_total,
                 "last_checked": last_checked,
+                **health_info,
             }
         )
 
     generated_at = now_taipei().strftime("%Y-%m-%d %H:%M")
     last_updated = latest_taipei_str(all_last_times, default=generated_at)
     last_run_log = LOG_PATH.read_text(encoding="utf-8").strip() if LOG_PATH.exists() else ""
+    health_summary = build_health_summary(sources_out, raw_health, last_updated)
 
     payload = {
         "generated_at": generated_at,
         "last_updated": last_updated,
         "last_run_log": last_run_log,
+        "health_summary": health_summary,
         "categories": [
             {"name": n, "color": c, "desc": d} for n, c, d in CATEGORIES_META
         ],

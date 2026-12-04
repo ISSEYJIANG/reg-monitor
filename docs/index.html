@@ -47,6 +47,13 @@
       --pill-seq-bg: rgba(148, 163, 184, 0.14);
       --pill-seq-border: #475569;
       --pill-seq-text: #F8FAFC;
+      --banner-warn-bg: rgba(245, 158, 11, 0.12);
+      --banner-warn-border: rgba(245, 158, 11, 0.45);
+      --banner-warn-title: #FCD34D;
+      --banner-warn-text: #FEF3C7;
+      --health-ok-text: #4ADE80;
+      --health-warn-text: #FBBF24;
+      --health-err-text: #FCA5A5;
       --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
       --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.5);
       --sidebar-w: 264px;
@@ -94,6 +101,13 @@
       --pill-seq-bg: #E2E8F0;
       --pill-seq-border: #94A3B8;
       --pill-seq-text: #0F172A;
+      --banner-warn-bg: #FFFBEB;
+      --banner-warn-border: #FCD34D;
+      --banner-warn-title: #B45309;
+      --banner-warn-text: #78350F;
+      --health-ok-text: #15803D;
+      --health-warn-text: #B45309;
+      --health-err-text: #B91C1C;
       --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-elevated: 0 14px 32px rgba(15, 23, 42, 0.14);
     }
@@ -566,6 +580,139 @@
     }
 
     /* Focused 2-Card KPI Row */
+    .health-banner {
+      background: var(--banner-warn-bg);
+      border: 1px solid var(--banner-warn-border);
+      border-left: 4px solid #F59E0B;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .health-banner-body {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .health-banner-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--banner-warn-title);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .health-banner-detail {
+      font-size: 0.84rem;
+      color: var(--banner-warn-text);
+      line-height: 1.5;
+    }
+
+    .health-banner-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--banner-warn-border);
+      color: var(--banner-warn-title);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .health-banner-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: #F59E0B;
+    }
+
+    .health-audit-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+      color: var(--text-muted);
+    }
+
+    .health-audit-bar b {
+      color: var(--text-primary);
+    }
+
+    .health-status-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .health-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .health-dot-ok { background: #22C55E; }
+    .health-dot-warn { background: #F59E0B; }
+    .health-dot-err { background: #EF4444; }
+
+    .health-status-ok { color: var(--health-ok-text); }
+    .health-status-warn { color: var(--health-warn-text); }
+    .health-status-err { color: var(--health-err-text); }
+
+    .health-note-ok { color: var(--text-muted); font-size: 0.82rem; }
+    .health-note-warn { color: var(--health-warn-text); font-size: 0.82rem; font-weight: 600; }
+    .health-note-err { color: var(--health-err-text); font-size: 0.82rem; font-weight: 600; }
+
+    .accordion-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .accordion-health-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 21px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .accordion-health-chip.chip-err {
+      background: var(--risk-red-bg);
+      border-color: var(--risk-red-border);
+      color: var(--health-err-text);
+    }
+
+    .accordion-health-chip.chip-warn {
+      background: var(--risk-yellow-bg);
+      border-color: var(--risk-yellow-border);
+      color: var(--health-warn-text);
+    }
+
     .kpi-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -1763,6 +1910,9 @@
         </div>
       </div>
 
+      <!-- Health Audit Alert Banner (Visible only when silent failure / drop / AI error detected) -->
+      <div id="health-alert-banner" class="health-banner" style="display:none;" role="alert"></div>
+
       <!-- Focused 2 KPI Cards (Red & Yellow only) -->
       <div id="kpi-grid" class="kpi-grid-2"></div>
 
@@ -2161,7 +2311,68 @@
       });
     }
 
+    function renderHealthBanner() {
+      const bannerEl = document.getElementById("health-alert-banner");
+      if (!bannerEl) return;
+
+      const summary = DATA.health_summary || {};
+      const alerts = Array.isArray(summary.alerts) ? summary.alerts : [];
+      const aiAudit = summary.ai_audit || {};
+      const aiFailed = Number(aiAudit.ai_failed || 0);
+
+      if (!alerts.length && aiFailed <= 0) {
+        bannerEl.style.display = "none";
+        bannerEl.innerHTML = "";
+        return;
+      }
+
+      const parts = alerts.map((a) => `${esc(a.source)}（${esc(a.note)}）`);
+      if (aiFailed > 0) {
+        const firstAiReason = (aiAudit.failures && aiAudit.failures[0] && aiAudit.failures[0].reason)
+          ? `：${esc(aiAudit.failures[0].reason)}`
+          : "";
+        parts.push(`AI 判讀未完成 ${fmtNum(aiFailed)} 筆${firstAiReason}`);
+      }
+
+      const errCount = Number(summary.error_count || 0);
+      const warnCount = Number(summary.warning_count || 0);
+      const countBadges = [];
+      if (errCount > 0) countBadges.push(`連線異常 ${fmtNum(errCount)} 機構`);
+      if (warnCount > 0) countBadges.push(`數量驟減 ${fmtNum(warnCount)} 機構`);
+      if (aiFailed > 0) countBadges.push(`AI 失敗 ${fmtNum(aiFailed)} 筆`);
+
+      bannerEl.style.display = "flex";
+      bannerEl.innerHTML = `
+        <div class="health-banner-body">
+          <div class="health-banner-title">
+            <span class="health-dot ${errCount > 0 ? "health-dot-err" : "health-dot-warn"}"></span>
+            <span>巡查健康度警示（${countBadges.join("｜")}）</span>
+          </div>
+          <div class="health-banner-detail">
+            最近一次巡查偵測到潛在漏抓風險：${parts.join("；")}。請展開下方「各國／機構監測狀態總表」檢視詳細狀態與錯誤碼。
+          </div>
+        </div>
+        <button id="health-banner-jump-btn" class="health-banner-btn" type="button">展開監測狀態總表</button>
+      `;
+
+      const jumpBtn = document.getElementById("health-banner-jump-btn");
+      if (jumpBtn) {
+        jumpBtn.addEventListener("click", () => {
+          if (state.selectedView !== GLOBAL_VIEW) {
+            state.selectedView = GLOBAL_VIEW;
+            renderAll();
+          }
+          const acc = document.getElementById("overview-accordion");
+          if (acc) {
+            acc.open = true;
+            acc.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      }
+    }
+
     function renderKpisAndOverview() {
+      renderHealthBanner();
       const viewRecs = getViewRecords();
       const activeSources = state.selectedView === GLOBAL_VIEW
         ? DATA.sources
@@ -2213,18 +2424,49 @@
         return;
       }
 
+      const summary = DATA.health_summary || {};
+      const aiAudit = summary.ai_audit || {};
+      const errTotal = Number(summary.error_count || 0);
+      const warnTotal = Number(summary.warning_count || 0);
+      const okTotal = Number(summary.ok_count || DATA.sources.length);
+
+      const headerChips = [];
+      if (errTotal > 0) {
+        headerChips.push(`<span class="accordion-health-chip chip-err"><span class="health-dot health-dot-err"></span>異常 ${fmtNum(errTotal)}</span>`);
+      }
+      if (warnTotal > 0) {
+        headerChips.push(`<span class="accordion-health-chip chip-warn"><span class="health-dot health-dot-warn"></span>警告 ${fmtNum(warnTotal)}</span>`);
+      }
+
+      const aiDetected = Number(aiAudit.changed_pages_detected || 0);
+      const aiSucceeded = Number(aiAudit.ai_succeeded || 0);
+      const aiArchived = Number(aiAudit.ai_archived || 0);
+      const aiFailed = Number(aiAudit.ai_failed || 0);
+      const aiRate = aiAudit.completion_rate != null ? `${aiAudit.completion_rate}%` : "100%";
+      const aiSummaryText = summary.has_audit_log
+        ? `AI 判讀完整率：<b>${esc(aiRate)}</b>（偵測變更 ${fmtNum(aiDetected)} 頁、完成判讀 ${fmtNum(aiSucceeded)} 頁、入庫 ${fmtNum(aiArchived)} 筆${aiFailed > 0 ? `、失敗 ${fmtNum(aiFailed)} 筆` : ""}）`
+        : `AI 判讀稽核：將於下次巡查執行後自動寫入完整率統計`;
+
       const rowsHtml = DATA.sources.map((s) => {
         const subRecs = DATA.records.filter((r) => r.source === s.name);
         const rCnt = subRecs.filter((r) => r.color === "red").length;
         const yCnt = subRecs.filter((r) => r.color === "yellow").length;
+        const hStatus = s.health_status || (s.page_count > 0 ? "ok" : "error");
+        const hLabel = s.health_label || (hStatus === "ok" ? "正常" : (hStatus === "warning" ? "數量驟減" : "連線異常"));
+        const hNote = s.health_note || (hStatus === "ok" ? "正常（HTTP 200）" : "抓到頁面數為 0");
+        const dotCls = hStatus === "error" ? "health-dot-err" : (hStatus === "warning" ? "health-dot-warn" : "health-dot-ok");
+        const statusCls = hStatus === "error" ? "health-status-err" : (hStatus === "warning" ? "health-status-warn" : "health-status-ok");
+        const noteCls = hStatus === "error" ? "health-note-err" : (hStatus === "warning" ? "health-note-warn" : "health-note-ok");
         return `
           <tr>
             <td><b>${esc(s.name)}</b></td>
+            <td><span class="health-status-cell ${statusCls}"><span class="health-dot ${dotCls}"></span>${esc(hLabel)}</span></td>
             <td>${fmtNum(s.page_count)}</td>
             <td>${fmtNum(s.attachment_count)}</td>
             <td style="color:var(--risk-red-text);font-weight:700;">${fmtNum(rCnt)}</td>
             <td style="color:var(--risk-yellow-text);font-weight:700;">${fmtNum(yCnt)}</td>
             <td class="muted-time">${esc(s.last_checked)}</td>
+            <td class="${noteCls}">${esc(hNote)}</td>
           </tr>
         `;
       }).join("");
@@ -2232,7 +2474,10 @@
       overviewEl.innerHTML = `
         <details class="ref-accordion" id="overview-accordion">
           <summary class="ref-accordion-summary">
-            <span class="ref-accordion-title">各國／機構監測狀態總表</span>
+            <span class="accordion-title-wrap">
+              <span class="ref-accordion-title">各國／機構監測狀態總表</span>
+              ${headerChips.join("")}
+            </span>
             <span class="ref-accordion-toggle" aria-hidden="true">
               <span class="toggle-hint toggle-hint-closed">點擊展開</span>
               <span class="toggle-hint toggle-hint-open">點擊收合</span>
@@ -2241,24 +2486,32 @@
             </span>
           </summary>
           <div class="ref-accordion-body">
+            <div class="health-audit-bar">
+              <span>健康度統計：正常 <b>${fmtNum(okTotal)}</b> ／ 數量驟減 <b>${fmtNum(warnTotal)}</b> ／ 連線異常 <b>${fmtNum(errTotal)}</b></span>
+              <span>${aiSummaryText}</span>
+            </div>
             <div class="table-wrap">
               <table class="reg-table">
                 <colgroup>
-                  <col style="width:28%;">
-                  <col style="width:12%;">
-                  <col style="width:12%;">
-                  <col style="width:14%;">
-                  <col style="width:14%;">
                   <col style="width:20%;">
+                  <col style="width:11%;">
+                  <col style="width:8%;">
+                  <col style="width:8%;">
+                  <col style="width:8%;">
+                  <col style="width:8%;">
+                  <col style="width:13%;">
+                  <col style="width:24%;">
                 </colgroup>
                 <thead>
                   <tr>
                     <th>來源機構</th>
+                    <th>巡查狀態</th>
                     <th>監測頁數</th>
                     <th>追蹤附件</th>
                     <th>紅色警示</th>
                     <th>黃色關注</th>
                     <th>最後巡查時間</th>
+                    <th>異常原因／狀態備註</th>
                   </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
