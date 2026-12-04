@@ -78,8 +78,8 @@
       --border-soft: #CBD5E1;
       --border-strong: #94A3B8;
       --text-primary: #0F172A;
-      --text-body: #334155;
-      --text-muted: #475569;
+      --text-body: #1E293B;
+      --text-muted: #334155;
       --text-dim: #475569;
       --accent: #0284C7;
       --accent-strong: #0369A1;
@@ -89,85 +89,27 @@
       --link: #0284C7;
       --risk-red: #DC2626;
       --risk-red-text: #DC2626;
-      --risk-red-bg: #FEF2F2;
+      --risk-red-bg: #FEE2E2;
       --risk-red-border: #FCA5A5;
       --risk-yellow: #EAB308;
-      --risk-yellow-text: #CA8A04;
-      --risk-yellow-bg: #FEFCE8;
-      --risk-yellow-border: #FACC15;
+      --risk-yellow-text: #854D0E;
+      --risk-yellow-bg: #FEF08A;
+      --risk-yellow-border: #EAB308;
       --pill-neutral-bg: #F1F5F9;
       --pill-neutral-border: #CBD5E1;
-      --pill-neutral-text: #334155;
+      --pill-neutral-text: #1E293B;
       --pill-seq-bg: #E2E8F0;
       --pill-seq-border: #94A3B8;
       --pill-seq-text: #0F172A;
       --banner-warn-bg: #FEFCE8;
-      --banner-warn-border: #FACC15;
-      --banner-warn-title: #CA8A04;
-      --banner-warn-text: #334155;
+      --banner-warn-border: #EAB308;
+      --banner-warn-title: #854D0E;
+      --banner-warn-text: #1E293B;
       --health-ok-text: #15803D;
-      --health-warn-text: #CA8A04;
+      --health-warn-text: #854D0E;
       --health-err-text: #DC2626;
       --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-elevated: 0 14px 32px rgba(15, 23, 42, 0.14);
-    }
-
-    /* Light Presentation Mode: Enhanced Typography & Red/Gold Distinction */
-    html[data-theme="light"] .hero-sub,
-    html[data-theme="light"] .caption {
-      color: #334155;
-      font-weight: 500;
-    }
-
-    html[data-theme="light"] .kpi-sub {
-      color: #334155;
-      font-size: 0.83rem;
-      font-weight: 500;
-      line-height: 1.5;
-    }
-
-    html[data-theme="light"] .kpi-focus-yellow {
-      background: linear-gradient(90deg, #FEFCE8 0%, #FFFFFF 45%);
-    }
-
-    html[data-theme="light"] .cat-card-yellow {
-      background: linear-gradient(180deg, #FEFCE8 0%, #FFFFFF 50%);
-    }
-
-    html[data-theme="light"] .cat-card-desc {
-      color: #334155;
-      font-size: 0.83rem;
-      font-weight: 500;
-      line-height: 1.55;
-    }
-
-    html[data-theme="light"] .cat-card-unit,
-    html[data-theme="light"] .kpi-unit {
-      color: #475569;
-    }
-
-    html[data-theme="light"] .record-summary {
-      color: #334155;
-      font-weight: 500;
-      line-height: 1.6;
-    }
-
-    html[data-theme="light"] .record-action {
-      color: #334155;
-      font-weight: 500;
-      line-height: 1.55;
-    }
-
-    html[data-theme="light"] .record-action-label {
-      color: #475569;
-    }
-
-    html[data-theme="light"] .record-crawl-time,
-    html[data-theme="light"] .muted-time,
-    html[data-theme="light"] .sidebar-brand-sub,
-    html[data-theme="light"] .sidebar-section-label,
-    html[data-theme="light"] .section-scope-tag {
-      color: #475569;
     }
 
     * {
@@ -1890,6 +1832,119 @@
         flex-direction: column;
         gap: 3px;
       }
+    }
+
+    /* =================================================================
+       Light Presentation Mode: Highest-Priority Overrides (!important)
+       Placed at end of stylesheet so cascade always wins (Dark untouched)
+       ================================================================= */
+
+    /* 1. Red vs Gold Number Badges & Accent Bars */
+    html[data-theme="light"] .kpi-focus-red,
+    html[data-theme="light"] .record-card-red {
+      border-left-color: #DC2626 !important;
+    }
+
+    html[data-theme="light"] .cat-card-red {
+      border-top-color: #DC2626 !important;
+    }
+
+    html[data-theme="light"] .kpi-focus-yellow,
+    html[data-theme="light"] .record-card-yellow {
+      border-left-color: #EAB308 !important;
+    }
+
+    html[data-theme="light"] .kpi-focus-yellow {
+      background: linear-gradient(90deg, #FEFCE8 0%, #FFFFFF 42%) !important;
+    }
+
+    html[data-theme="light"] .cat-card-yellow {
+      border-top-color: #EAB308 !important;
+      background: linear-gradient(180deg, #FEFCE8 0%, #FFFFFF 48%) !important;
+    }
+
+    html[data-theme="light"] .kpi-value-red,
+    html[data-theme="light"] .cat-card-num-red {
+      color: #DC2626 !important;
+      background: #FEE2E2 !important;
+      padding: 2px 10px !important;
+      border-radius: 8px !important;
+      display: inline-flex !important;
+      align-items: baseline !important;
+    }
+
+    html[data-theme="light"] .kpi-value-red .kpi-unit,
+    html[data-theme="light"] .cat-card-num-red .cat-card-unit {
+      color: #B91C1C !important;
+    }
+
+    html[data-theme="light"] .kpi-value-yellow,
+    html[data-theme="light"] .cat-card-num-yellow {
+      background: #FEF08A !important;
+      color: #854D0E !important;
+      padding: 2px 10px !important;
+      border-radius: 8px !important;
+      display: inline-flex !important;
+      align-items: baseline !important;
+    }
+
+    html[data-theme="light"] .kpi-value-yellow .kpi-unit,
+    html[data-theme="light"] .cat-card-num-yellow .cat-card-unit {
+      color: #854D0E !important;
+    }
+
+    html[data-theme="light"] .pill-cat-red,
+    html[data-theme="light"] .dd-pill-red {
+      background: #FEE2E2 !important;
+      color: #DC2626 !important;
+      border-color: #FCA5A5 !important;
+    }
+
+    html[data-theme="light"] .pill-cat-yellow,
+    html[data-theme="light"] .dd-pill-yellow {
+      background: #FEF08A !important;
+      color: #854D0E !important;
+      border-color: #EAB308 !important;
+    }
+
+    html[data-theme="light"] .dot-red,
+    html[data-theme="light"] .pill-cat-red .pill-dot {
+      background: #DC2626 !important;
+    }
+
+    html[data-theme="light"] .dot-yellow,
+    html[data-theme="light"] .pill-cat-yellow .pill-dot {
+      background: #EAB308 !important;
+    }
+
+    /* 2. Crisp, Darker, Thicker Chinese Copy (13.5px / #1E293B / weight 500) */
+    html[data-theme="light"] .cat-card-desc,
+    html[data-theme="light"] .kpi-sub,
+    html[data-theme="light"] .hero-sub,
+    html[data-theme="light"] .caption,
+    html[data-theme="light"] .record-summary,
+    html[data-theme="light"] .record-action,
+    html[data-theme="light"] .record-action-text {
+      color: #1E293B !important;
+      font-size: 13.5px !important;
+      font-weight: 500 !important;
+      line-height: 1.58 !important;
+    }
+
+    html[data-theme="light"] .reg-table td {
+      font-size: 13.5px !important;
+      font-weight: 500;
+    }
+
+    html[data-theme="light"] .record-action-label,
+    html[data-theme="light"] .record-crawl-time,
+    html[data-theme="light"] .muted-time,
+    html[data-theme="light"] .sidebar-brand-sub,
+    html[data-theme="light"] .sidebar-section-label,
+    html[data-theme="light"] .section-scope-tag,
+    html[data-theme="light"] .health-note-ok {
+      color: #334155 !important;
+      font-weight: 600 !important;
     }
   </style>
 </head>

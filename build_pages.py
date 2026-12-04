@@ -481,12 +481,12 @@ def generate_pdf_report(
     red_cat_style = FontFace(
         emphasis="BOLD",
         color=(220, 38, 38),  # #DC2626
-        fill_color=(254, 242, 242),  # #FEF2F2
+        fill_color=(254, 226, 226),  # #FEE2E2
     )
     yellow_cat_style = FontFace(
         emphasis="BOLD",
-        color=(202, 138, 4),  # #CA8A04
-        fill_color=(254, 252, 232),  # #FEFCE8
+        color=(133, 77, 14),  # #854D0E
+        fill_color=(254, 240, 138),  # #FEF08A
     )
 
     col_widths = (43, 76, 33, 121)  # 總寬 273mm
