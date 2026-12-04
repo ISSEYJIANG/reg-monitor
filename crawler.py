@@ -984,6 +984,218 @@ def crawl_via_sitemap(
     return pages, page_texts, failures, diag
 
 
+def polite_single_get(
+    session: requests.Session,
+    url: str,
+    *,
+    verify_ssl: bool = True,
+    timeout: int = REQUEST_TIMEOUT,
+    extra_headers: dict | None = None,
+):
+    """嚴格僅發送單次標準 HTTP GET 請求，不進行任何重試、指紋切換或額外請求。"""
+    return session.get(
+        url,
+        headers=extra_headers or None,
+        timeout=timeout,
+        allow_redirects=True,
+        verify=verify_ssl,
+    )
+
+
+def crawl_via_polite_probe(
+    source: dict,
+    prev_success_cnt: int,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """單次禮貌探測自動恢復模式（嚴格不重試）：
+    - 情境 A（仍設驗證機制）：對目標網址發送單次標準 HTTP GET，若回傳 HTTP 202 / 403、偵測到 WAF 驗證、
+      連線失敗或抓取頁數低於既有基準 50%，立即停止後續動作，保留既有基準頁數與附件數，標記為 manual_review。
+    - 情境 B（官網已放寬）：若單次回傳 HTTP 200 且成功抓到既有基準 50% 以上頁數，
+      自動恢復正常更新流程並將狀態切回綠燈正常（HTTP 200）。
+    """
+    name = source["name"]
+    start_url = canonicalize(source["start_url"])
+    allowed_host = source["allowed_host"]
+    allowed_prefixes = source.get("allowed_prefixes") or []
+    max_pages = int(source.get("max_pages", 0))
+    verify_ssl = bool(source.get("verify_ssl", True))
+
+    session = make_session()
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "observed_count": 0,
+        "probe_manual_review": False,
+        "probe_reason": "",
+    }
+
+    print(
+        f"\n>>> [單次禮貌探測模式] 開始探測【{name}】({start_url})｜嚴格單次標準 HTTP GET（不重試）",
+        flush=True,
+    )
+
+    try:
+        entry_resp = polite_single_get(session, start_url, verify_ssl=verify_ssl)
+        entry_status = int(entry_resp.status_code)
+        diag["entry_http_status"] = entry_status
+    except Exception as exc:
+        code, _, reason = classify_fetch_error(exc)
+        diag["entry_http_status"] = code
+        diag["probe_manual_review"] = True
+        diag["probe_reason"] = reason
+        print(
+            f"  [情境 A｜維持手動檢視] 【{name}】單次探測連線受阻（{reason}），"
+            f"立即停止後續請求並保留既有 {prev_success_cnt:,} 頁基準（manual_review）。",
+            flush=True,
+        )
+        return {}, {}, [], diag
+
+    if entry_status in (202, 403) or is_waf_challenge_response(entry_resp) or entry_status != 200:
+        diag["probe_manual_review"] = True
+        diag["probe_reason"] = f"HTTP {entry_status}"
+        print(
+            f"  [情境 A｜維持手動檢視] 【{name}】單次探測回傳 HTTP {entry_status}（仍設有驗證機制），"
+            f"立即停止後續請求並保留既有 {prev_success_cnt:,} 頁基準（manual_review）。",
+            flush=True,
+        )
+        return {}, {}, [], diag
+
+    if "html" not in entry_resp.headers.get("Content-Type", "").lower():
+        diag["probe_manual_review"] = True
+        diag["probe_reason"] = "非 HTML 回應"
+        print(
+            f"  [情境 A｜維持手動檢視] 【{name}】單次探測回應非 HTML，立即停止並保留既有 {prev_success_cnt:,} 頁基準。",
+            flush=True,
+        )
+        return {}, {}, [], diag
+
+    entry_html = decode_response_text(entry_resp)
+    final_url = canonicalize(entry_resp.url)
+    title, text, attachments, page_links, html_date = parse_document(
+        entry_html, entry_resp.url, allowed_host, allowed_prefixes
+    )
+    if is_unreadable_page(text):
+        diag["probe_manual_review"] = True
+        diag["probe_reason"] = "頁面內容需瀏覽器驗證或過短"
+        print(
+            f"  [情境 A｜維持手動檢視] 【{name}】HTTP 200 但內容受瀏覽器驗證限制，"
+            f"立即停止後續請求並保留既有 {prev_success_cnt:,} 頁基準（manual_review）。",
+            flush=True,
+        )
+        return {}, {}, [], diag
+
+    pages[final_url] = {
+        "source": name,
+        "url": final_url,
+        "title": title,
+        "content_hash": make_content_hash(text, attachments),
+        "attachments": attachments,
+        "page_updated": html_date,
+        "last_checked": now_taipei().isoformat(timespec="seconds"),
+    }
+    page_texts[final_url] = text[:3000]
+
+    seen: set[str] = {start_url, final_url}
+    queue: deque[str] = deque()
+    for link in page_links:
+        if link not in seen:
+            seen.add(link)
+            queue.append(link)
+
+    print(
+        f"  [單次探測 HTTP 200] 【{name}】入口頁正常可讀（發現 {len(queue)} 個子頁連結），"
+        "嘗試自動恢復巡查（全程不重試，遇 202/403 立即停止）...",
+        flush=True,
+    )
+
+    attempted = 1
+    blocked_midway = False
+    while queue and (max_pages <= 0 or attempted < max_pages):
+        url = queue.popleft()
+        polite_sleep()
+        attempted += 1
+        print(f"  [{attempted}] {url}", flush=True)
+        try:
+            resp = polite_single_get(
+                session,
+                url,
+                verify_ssl=verify_ssl,
+                extra_headers={"Referer": start_url, "Sec-Fetch-Site": "same-origin"},
+            )
+            st_code = int(resp.status_code)
+            if st_code in (202, 403) or is_waf_challenge_response(resp):
+                diag["entry_http_status"] = st_code
+                diag["probe_manual_review"] = True
+                diag["probe_reason"] = f"子頁回傳 HTTP {st_code}"
+                blocked_midway = True
+                print(
+                    f"    [單次探測停止] 子頁回傳 HTTP {st_code}（仍設有驗證機制），立即停止後續請求。",
+                    flush=True,
+                )
+                break
+            resp.raise_for_status()
+        except Exception as exc:
+            print(f"    [略過] 子頁連線失敗（不重試）：{exc}", flush=True)
+            failures.append(url)
+            continue
+
+        if "html" not in resp.headers.get("Content-Type", "").lower():
+            continue
+        html_text = decode_response_text(resp)
+        final_parsed = urlparse(resp.url)
+        if not same_host(final_parsed.hostname, allowed_host):
+            continue
+
+        sub_final_url = canonicalize(resp.url)
+        seen.add(sub_final_url)
+        sub_title, sub_text, sub_atts, sub_links, sub_date = parse_document(
+            html_text, resp.url, allowed_host, allowed_prefixes
+        )
+        if is_unreadable_page(sub_text):
+            continue
+
+        pages[sub_final_url] = {
+            "source": name,
+            "url": sub_final_url,
+            "title": sub_title,
+            "content_hash": make_content_hash(sub_text, sub_atts),
+            "attachments": sub_atts,
+            "page_updated": sub_date,
+            "last_checked": now_taipei().isoformat(timespec="seconds"),
+        }
+        page_texts[sub_final_url] = sub_text[:3000]
+
+        for link in sub_links:
+            if link not in seen:
+                seen.add(link)
+                queue.append(link)
+
+    observed = len(pages)
+    diag["observed_count"] = observed
+    below_half = prev_success_cnt > 0 and observed < prev_success_cnt * 0.5
+
+    if blocked_midway or observed == 0 or below_half:
+        diag["probe_manual_review"] = True
+        if not diag["probe_reason"]:
+            diag["probe_reason"] = f"抓取頁數 {observed:,} 頁低於既有基準 50%（基準 {prev_success_cnt:,} 頁）"
+        print(
+            f"  [情境 A｜維持手動檢視] 【{name}】{diag['probe_reason']}（本次 {observed:,} 頁／基準 {prev_success_cnt:,} 頁），"
+            f"保留既有 {prev_success_cnt:,} 頁基準與附件數，標記為 manual_review 且不計入異常警報。",
+            flush=True,
+        )
+        return {}, {}, [], diag
+
+    print(
+        f"  [情境 B｜自動恢復正常] 【{name}】單次探測 HTTP 200 且成功抓取 {observed:,} 頁"
+        f"（達既有基準 {prev_success_cnt:,} 頁之 50% 以上），自動恢復正常更新流程並切回綠燈（HTTP 200）。",
+        flush=True,
+    )
+    return pages, page_texts, failures, diag
+
+
 def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     start_url = canonicalize(source["start_url"])
@@ -1846,7 +2058,84 @@ def main() -> None:
         prev_rec = prev_health_sources.get(src_name) if isinstance(prev_health_sources.get(src_name), dict) else {}
         prev_success_cnt = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
 
-        # 手動檢視模式：停止發送自動化 HTTP 請求，完整保留既有歷史基準與已收錄卡片，改記錄需人工檢視官方公告頁
+        # 單次禮貌探測自動恢復模式（不重試）：若仍設驗證或頁數不足 50% 則保留基準並標記 manual_review；若恢復 HTTP 200 且達基準 50% 以上則自動恢復綠燈正常
+        if mode == "probe_crawl":
+            manual_note = str(
+                src.get("manual_note") or "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）"
+            )
+            try:
+                pages, texts, failures, diag = crawl_via_polite_probe(src, prev_success_cnt)
+            except Exception as exc:
+                code, _, reason = classify_fetch_error(exc)
+                print(
+                    f"  [情境 A｜維持手動檢視] 【{src_name}】單次探測過程異常（{reason}），保留既有 {prev_success_cnt:,} 頁基準。",
+                    flush=True,
+                )
+                pages, texts, failures = {}, {}, []
+                diag = {
+                    "entry_http_status": code,
+                    "observed_count": 0,
+                    "probe_manual_review": True,
+                    "probe_reason": reason,
+                }
+
+            if diag.get("probe_manual_review"):
+                health_entry = {
+                    "source": src_name,
+                    "mode": "probe_crawl",
+                    "status": "manual_review",
+                    "label": "手動檢視",
+                    "note": manual_note,
+                    "http_status": diag.get("entry_http_status"),
+                    "observed_count": int(diag.get("observed_count", 0)),
+                    "prev_success_count": prev_success_cnt,
+                    "last_success_count": prev_success_cnt,
+                    "failure_count": 0,
+                    "errors": [],
+                    "checked_at": run_checked_at,
+                }
+                source_health_map[src_name] = health_entry
+                source_stats.append((src_name, 0, 0, 0, "手動檢視", manual_note))
+                continue
+
+            # 情境 B：自動恢復正常更新流程並切回綠燈正常（HTTP 200）
+            health_entry = {
+                "source": src_name,
+                "mode": "probe_crawl",
+                "status": "ok",
+                "label": "正常",
+                "note": "正常（HTTP 200）",
+                "http_status": 200,
+                "observed_count": len(pages),
+                "prev_success_count": prev_success_cnt,
+                "last_success_count": len(pages),
+                "failure_count": len(failures),
+                "errors": [],
+                "checked_at": run_checked_at,
+            }
+            source_health_map[src_name] = health_entry
+            total_failures += len(failures)
+            fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
+            source_stats.append(
+                (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
+            )
+            all_pages.update(pages)
+            all_texts.update(texts)
+
+            src_changes = detect_changes(old_state, pages, texts)
+            src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
+            if len(src_changes) > 10:
+                print(
+                    f"  [基準保護] 【{src_name}】本次偵測到 {len(src_changes)} 頁新基準，"
+                    "先抽樣最新前 3 頁送 AI 判讀，其餘直接寫入基準線。",
+                    flush=True,
+                )
+                changes_for_ai.extend(src_changes[:3])
+            else:
+                changes_for_ai.extend(src_changes)
+            continue
+
+        # 純手動檢視模式：停止發送自動化 HTTP 請求，完整保留既有歷史基準與已收錄卡片，改記錄需人工檢視官方公告頁
         if mode == "manual":
             manual_note = str(
                 src.get("manual_note") or "需人工檢視官方公告頁"
@@ -1858,7 +2147,7 @@ def main() -> None:
             health_entry = {
                 "source": src_name,
                 "mode": "manual",
-                "status": "manual",
+                "status": "manual_review",
                 "label": "手動檢視",
                 "note": manual_note,
                 "http_status": None,

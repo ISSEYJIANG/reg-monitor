@@ -253,29 +253,54 @@ def resolve_source_health(
 ) -> dict:
     """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。
 
-    燈號判定優先級：手動檢視（藍燈）依設定直接標記；自動巡查來源則為 紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
+    燈號判定優先級：
+    - manual / manual_review（藍燈「手動檢視」）：不計入異常警報；probe_crawl 來源在恢復 HTTP 200 且達基準 50% 以上時自動切回綠燈。
+    - 自動巡查來源：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
     """
     cfg_dict = cfg if isinstance(cfg, dict) else {}
+    cfg_mode = str(cfg_dict.get("mode", "")).lower()
     rec = health_sources.get(name) if isinstance(health_sources, dict) else None
+    rec_status = str(rec.get("status", "")).lower() if isinstance(rec, dict) else ""
 
-    if str(cfg_dict.get("mode", "")).lower() == "manual" or (
-        isinstance(rec, dict) and rec.get("status") == "manual"
-    ):
+    def _make_manual_review(raw_rec: dict | None = None) -> dict:
         manual_note = str(
             cfg_dict.get("manual_note")
-            or (rec.get("note") if isinstance(rec, dict) else "")
-            or "官網設有瀏覽器驗證機制，請點擊右側連結直接開啟官方專區檢視"
+            or (raw_rec.get("note") if isinstance(raw_rec, dict) else "")
+            or "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）"
+        )
+        prev_cnt = (
+            int(raw_rec.get("last_success_count") or raw_rec.get("prev_success_count") or page_count)
+            if isinstance(raw_rec, dict)
+            else page_count
         )
         return {
-            "health_status": "manual",
+            "health_status": "manual_review",
             "health_label": "手動檢視",
             "health_note": manual_note,
-            "manual_link_label": str(cfg_dict.get("manual_link_label") or "前往官方專區 ↗"),
-            "http_status": None,
-            "last_run_count": page_count,
-            "prev_success_count": page_count,
+            "manual_link_label": str(cfg_dict.get("manual_link_label") or "請點擊開啟官網 ↗"),
+            "http_status": raw_rec.get("http_status") if isinstance(raw_rec, dict) else None,
+            "last_run_count": int(raw_rec.get("observed_count", page_count)) if isinstance(raw_rec, dict) else page_count,
+            "prev_success_count": prev_cnt,
             "failure_count": 0,
         }
+
+    if cfg_mode == "manual" or rec_status in ("manual_review", "manual"):
+        return _make_manual_review(rec)
+
+    if cfg_mode == "probe_crawl":
+        if not isinstance(rec, dict):
+            return _make_manual_review(None)
+        p_obs = int(rec.get("observed_count", page_count))
+        p_prev = int(rec.get("prev_success_count", 0))
+        p_http = rec.get("http_status")
+        p_below_half = p_prev > 0 and p_obs < p_prev * 0.5
+        if (
+            rec_status != "ok"
+            or p_obs <= 0
+            or p_below_half
+            or (isinstance(p_http, int) and p_http in (202, 403))
+        ):
+            return _make_manual_review(rec)
 
     if isinstance(rec, dict) and rec.get("status") in ("ok", "warning", "error"):
         status = str(rec["status"])
@@ -360,7 +385,7 @@ def build_health_summary(
 
     for s in sources_out:
         st_code = s.get("health_status", "ok")
-        if st_code == "manual":
+        if st_code in ("manual_review", "manual"):
             manual_cnt += 1
         elif st_code == "error":
             err_cnt += 1
@@ -770,7 +795,9 @@ def build() -> None:
         )
         prefixes = cfg.get("allowed_prefixes") or []
         prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-        if mode == "manual":
+        if mode == "probe_crawl":
+            mode_desc = f"單次禮貌探測／自動恢復（路徑：{prefix_str}）"
+        elif mode == "manual":
             mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
         elif mode == "sitemap":
             mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"

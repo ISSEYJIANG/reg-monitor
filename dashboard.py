@@ -848,31 +848,33 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
             h_status = h_info.get("health_status", "ok")
             h_label = h_info.get("health_label", "正常")
             h_note = h_info.get("health_note", "正常（HTTP 200）")
+            is_manual = h_status in ("manual_review", "manual")
             dot_cls = (
                 "health-dot-err"
                 if h_status == "error"
-                else ("health-dot-warn" if h_status == "warning" else ("health-dot-manual" if h_status == "manual" else "health-dot-ok"))
+                else ("health-dot-warn" if h_status == "warning" else ("health-dot-manual" if is_manual else "health-dot-ok"))
             )
             st_cls = (
                 "health-status-err"
                 if h_status == "error"
-                else ("health-status-warn" if h_status == "warning" else ("health-status-manual" if h_status == "manual" else "health-status-ok"))
+                else ("health-status-warn" if h_status == "warning" else ("health-status-manual" if is_manual else "health-status-ok"))
             )
             note_cls = (
                 "health-note-err"
                 if h_status == "error"
-                else ("health-note-warn" if h_status == "warning" else ("health-note-manual" if h_status == "manual" else "health-note-ok"))
+                else ("health-note-warn" if h_status == "warning" else ("health-note-manual" if is_manual else "health-note-ok"))
             )
 
             direct_link_html = ""
-            if h_status == "manual":
+            if is_manual:
                 src_cfg_item = cfg_by_name.get(name, {})
                 m_url = str(src_cfg_item.get("display_url") or src_cfg_item.get("start_url") or "")
-                m_link_lbl = str(h_info.get("manual_link_label") or "前往官方專區 ↗")
+                m_link_lbl = str(h_info.get("manual_link_label") or "請點擊開啟官網 ↗")
                 if m_url:
+                    sep = "" if h_note.endswith(("，", ",")) else "，"
                     direct_link_html = (
-                        f" <a class='reg-link' href='{html.escape(m_url)}' target='_blank' "
-                        f"style='white-space:nowrap;margin-left:4px;'>{html.escape(m_link_lbl)}</a>"
+                        f"{sep}<a class='reg-link' href='{html.escape(m_url)}' target='_blank' "
+                        f"rel='noopener noreferrer' style='white-space:nowrap;'>{html.escape(m_link_lbl)}</a>"
                     )
 
             overview_rows_html.append(
@@ -1098,7 +1100,9 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             safe_url = html.escape(target_url)
             prefixes = s.get("allowed_prefixes") or []
             prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-            if mode == "manual":
+            if mode == "probe_crawl":
+                mode_desc = f"單次禮貌探測／自動恢復（路徑：{prefix_str}）"
+            elif mode == "manual":
                 mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
             elif mode == "sitemap":
                 mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"

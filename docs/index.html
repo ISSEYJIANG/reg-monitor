@@ -683,7 +683,7 @@
 
     .manual-direct-link {
       display: inline-block;
-      margin-left: 6px;
+      margin-left: 0;
       color: var(--link);
       font-weight: 700;
       text-decoration: none;
@@ -2503,12 +2503,12 @@
     }
 
     function resolveDisplayHealth(s) {
-      if (s.mode === "manual" || s.health_status === "manual") {
+      if (s.mode === "manual" || s.health_status === "manual" || s.health_status === "manual_review") {
         return {
-          status: "manual",
+          status: "manual_review",
           label: s.health_label || "手動檢視",
-          note: s.health_note || "官網設有瀏覽器驗證機制，請點擊右側連結直接開啟官方專區檢視",
-          linkLabel: s.manual_link_label || "前往官方專區 ↗",
+          note: s.health_note || "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
+          linkLabel: s.manual_link_label || "請點擊開啟官網 ↗",
         };
       }
 
@@ -2666,7 +2666,7 @@
       const evaluatedSources = DATA.sources.map((s) => ({ sourceObj: s, health: resolveDisplayHealth(s) }));
       const errTotal = evaluatedSources.filter((x) => x.health.status === "error").length;
       const warnTotal = evaluatedSources.filter((x) => x.health.status === "warning").length;
-      const manualTotal = evaluatedSources.filter((x) => x.health.status === "manual").length;
+      const manualTotal = evaluatedSources.filter((x) => x.health.status === "manual_review" || x.health.status === "manual").length;
       const okTotal = evaluatedSources.filter((x) => x.health.status === "ok").length;
 
       const headerChips = [];
@@ -2693,17 +2693,19 @@
         const hStatus = health.status;
         const hLabel = health.label;
         const hNote = health.note;
+        const isManual = hStatus === "manual_review" || hStatus === "manual";
         const dotCls = hStatus === "error"
           ? "health-dot-err"
-          : (hStatus === "warning" ? "health-dot-warn" : (hStatus === "manual" ? "health-dot-manual" : "health-dot-ok"));
+          : (hStatus === "warning" ? "health-dot-warn" : (isManual ? "health-dot-manual" : "health-dot-ok"));
         const statusCls = hStatus === "error"
           ? "health-status-err"
-          : (hStatus === "warning" ? "health-status-warn" : (hStatus === "manual" ? "health-status-manual" : "health-status-ok"));
+          : (hStatus === "warning" ? "health-status-warn" : (isManual ? "health-status-manual" : "health-status-ok"));
         const noteCls = hStatus === "error"
           ? "health-note-err"
-          : (hStatus === "warning" ? "health-note-warn" : (hStatus === "manual" ? "health-note-manual" : "health-note-ok"));
-        const directLinkHtml = (hStatus === "manual" && s.display_url)
-          ? `<a class="manual-direct-link" href="${esc(s.display_url)}" target="_blank" rel="noopener noreferrer">${esc(health.linkLabel || "前往官方專區 ↗")}</a>`
+          : (hStatus === "warning" ? "health-note-warn" : (isManual ? "health-note-manual" : "health-note-ok"));
+        const linkSep = /[，,]\s*$/.test(hNote) ? "" : "，";
+        const directLinkHtml = (isManual && s.display_url)
+          ? `${linkSep}<a class="manual-direct-link" href="${esc(s.display_url)}" target="_blank" rel="noopener noreferrer">${esc(health.linkLabel || "請點擊開啟官網 ↗")}</a>`
           : "";
         return `
           <tr>
