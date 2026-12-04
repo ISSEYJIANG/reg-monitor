@@ -88,8 +88,8 @@
       --accent-text: #0369A1;
       --link: #0284C7;
       --risk-red: #DC2626;
-      --risk-red-text: #DC2626;
-      --risk-red-bg: #FEE2E2;
+      --risk-red-text: #B91C1C;
+      --risk-red-bg: #FECACA;
       --risk-red-border: #FCA5A5;
       --risk-yellow: #EAB308;
       --risk-yellow-text: #854D0E;
@@ -1865,8 +1865,9 @@
 
     html[data-theme="light"] .kpi-value-red,
     html[data-theme="light"] .cat-card-num-red {
-      color: #DC2626 !important;
-      background: #FEE2E2 !important;
+      color: #B91C1C !important;
+      background: #FECACA !important;
+      border: 1px solid #FCA5A5 !important;
       padding: 2px 10px !important;
       border-radius: 8px !important;
       display: inline-flex !important;
@@ -1895,8 +1896,8 @@
 
     html[data-theme="light"] .pill-cat-red,
     html[data-theme="light"] .dd-pill-red {
-      background: #FEE2E2 !important;
-      color: #DC2626 !important;
+      background: #FECACA !important;
+      color: #B91C1C !important;
       border-color: #FCA5A5 !important;
     }
 
@@ -1995,7 +1996,7 @@
         <div class="header-actions">
           <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
           <span id="mini-badge-atts" class="mini-badge">附件 <b>-</b> 份</span>
-          <button id="theme-toggle-btn" class="btn-theme-toggle" type="button" aria-label="切換淺色／深色模式" title="切換淺色簡報模式／深色模式">
+          <button id="theme-toggle-btn" class="btn-theme-toggle" type="button" aria-label="切換淺色／深色模式" title="切換淺色模式／深色模式">
             <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
@@ -2003,7 +2004,7 @@
             <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <span id="theme-toggle-label">淺色簡報模式</span>
+            <span id="theme-toggle-label">淺色模式</span>
           </button>
           <a class="btn-download-pdf" id="download-pdf-btn" href="./reg_report.pdf" download="國際化學品法規監測摘要報表.pdf">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2217,7 +2218,7 @@
       } else {
         if (sunIcon) sunIcon.style.display = "inline";
         if (moonIcon) moonIcon.style.display = "none";
-        if (labelEl) labelEl.textContent = "淺色簡報模式";
+        if (labelEl) labelEl.textContent = "淺色模式";
         if (btnEl) btnEl.setAttribute("aria-pressed", "false");
       }
     }

@@ -480,8 +480,8 @@ def generate_pdf_report(
     )
     red_cat_style = FontFace(
         emphasis="BOLD",
-        color=(220, 38, 38),  # #DC2626
-        fill_color=(254, 226, 226),  # #FEE2E2
+        color=(185, 28, 28),  # #B91C1C
+        fill_color=(254, 202, 202),  # #FECACA
     )
     yellow_cat_style = FontFace(
         emphasis="BOLD",
