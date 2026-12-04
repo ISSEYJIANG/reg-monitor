@@ -206,25 +206,100 @@ def load_crawl_health(path: Path = HEALTH_PATH) -> dict:
         return {}
 
 
+CRITICAL_HEALTH_ERROR_TYPES = {
+    "http_403",
+    "http_404",
+    "timeout",
+    "dns_error",
+    "connection_error",
+    "ssl_error",
+    "http_500",
+    "http_502",
+    "http_503",
+    "http_504",
+}
+
+
+def _extract_critical_health_error(errors: list) -> dict | None:
+    if not isinstance(errors, list):
+        return None
+    for target_type in ("http_403", "http_404", "timeout"):
+        for err in errors:
+            if not isinstance(err, dict):
+                continue
+            if err.get("error_type") == target_type or (
+                target_type == "http_403" and err.get("http_status") == 403
+            ) or (
+                target_type == "http_404" and err.get("http_status") == 404
+            ):
+                return err
+    for err in errors:
+        if not isinstance(err, dict):
+            continue
+        if err.get("error_type") in CRITICAL_HEALTH_ERROR_TYPES or (
+            isinstance(err.get("http_status"), int)
+            and err["http_status"] in (403, 404, 500, 502, 503, 504)
+        ):
+            return err
+    return None
+
+
 def resolve_source_health(
     name: str,
     page_count: int,
     health_sources: dict,
 ) -> dict:
-    """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。"""
+    """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。
+
+    燈號判定優先級：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
+    只要偵測到 HTTP 403、HTTP 404、連線逾時或抓取頁數為 0，一律優先顯示紅燈「連線異常」。
+    """
     rec = health_sources.get(name) if isinstance(health_sources, dict) else None
     if isinstance(rec, dict) and rec.get("status") in ("ok", "warning", "error"):
         status = str(rec["status"])
-        default_label = {"ok": "正常", "warning": "數量驟減", "error": "連線異常"}[status]
-        label = str(rec.get("label") or default_label)
-        note = str(rec.get("note") or ("正常（HTTP 200）" if status == "ok" else "偵測到巡查異常"))
+        observed_count = int(rec.get("observed_count", page_count))
+        prev_success_count = int(rec.get("prev_success_count", 0))
+        http_status = rec.get("http_status")
+        errors = rec.get("errors") or []
+        critical_err = _extract_critical_health_error(errors)
+        raw_note = str(rec.get("note") or "")
+
+        # 強制執行紅燈最高優先級：HTTP 403 / 404 / Timeout / 抓取 0 頁 一律優先判定為紅燈「連線異常」
+        has_red_signal = (
+            status == "error"
+            or observed_count <= 0
+            or (isinstance(http_status, int) and http_status in (403, 404, 500, 502, 503, 504))
+            or critical_err is not None
+            or bool(re.search(r"HTTP\s*(403|404)|Timeout|連線逾時|抓到頁面數為\s*0", raw_note, re.IGNORECASE))
+        )
+
+        if has_red_signal:
+            status = "error"
+            label = "連線異常"
+            if critical_err is not None:
+                if critical_err.get("http_status") is not None:
+                    http_status = critical_err.get("http_status")
+                base_reason = str(critical_err.get("reason") or raw_note or "連線異常")
+                if prev_success_count > 0 and observed_count < prev_success_count * 0.5 and "本次" not in base_reason:
+                    note = f"{base_reason}（本次僅抓到 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，已保留既有基準）"
+                else:
+                    note = base_reason
+            elif observed_count <= 0 and not raw_note:
+                note = "抓到頁面數為 0（疑似被阻擋或網址失效）"
+            else:
+                note = raw_note or "連線異常"
+        else:
+            default_label = {"ok": "正常", "warning": "數量驟減", "error": "連線異常"}[status]
+            label = str(rec.get("label") or default_label)
+            note = raw_note or ("正常（HTTP 200）" if status == "ok" else "偵測到巡查異常")
+
         return {
             "health_status": status,
             "health_label": label,
             "health_note": note,
-            "http_status": rec.get("http_status"),
-            "last_run_count": int(rec.get("observed_count", page_count)),
-            "prev_success_count": int(rec.get("prev_success_count", 0)),
+            "http_status": http_status,
+            "last_run_count": observed_count,
+            "prev_success_count": prev_success_count,
             "failure_count": int(rec.get("failure_count", 0)),
         }
 
@@ -297,6 +372,8 @@ def build_health_summary(
         "completion_rate": float(raw_ai.get("completion_rate", 100.0)),
         "failures": list(raw_ai.get("failures") or []),
     }
+
+    alerts.sort(key=lambda a: 0 if a.get("status") == "error" else 1)
 
     if err_cnt > 0:
         overall = "error"

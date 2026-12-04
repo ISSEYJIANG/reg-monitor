@@ -1,5 +1,6 @@
 # 多國國際法規監測引擎：雙主級×八細分類判讀、Windows/Linux 無頭瀏覽器自動補抓、Sitemap 智慧基準、Gmail 自動通知
-REQUEST_DELAY = 1.0
+REQUEST_DELAY_MIN = 1.5
+REQUEST_DELAY_MAX = 3.0
 AI_DELAY = 2.0
 GEMINI_MODEL = "gemini-2.5-flash"
 SITEMAP_INITIAL_FETCH_LIMIT = 15
@@ -9,6 +10,7 @@ import hashlib
 import html
 import json
 import os
+import random
 import re
 import smtplib
 import sys
@@ -56,13 +58,28 @@ REQUEST_TIMEOUT = 20
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
+    "Chrome/134.0.0.0 Safari/537.36"
 )
 DEFAULT_HEADERS = {
     "User-Agent": USER_AGENT,
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7,ko-KR;q=0.6,ko;q=0.5,ja;q=0.5,de;q=0.4",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+    "Accept-Language": "ja,zh-TW;q=0.9,en;q=0.8",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Connection": "keep-alive",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "sec-ch-ua": '"Chromium";v="134", "Not:A-Brand";v="24", "Google Chrome";v="134"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
 }
+
+
+def polite_sleep() -> None:
+    """同一機構連續請求間加入 1.5 至 3.0 秒隨機禮貌延遲，降低觸發官網防火牆風險。"""
+    time.sleep(random.uniform(REQUEST_DELAY_MIN, REQUEST_DELAY_MAX))
 
 MAJOR_SUBS = [
     "管制加嚴",
@@ -223,9 +240,12 @@ def fetch_with_edge_fallback(url: str) -> str | None:
             except Exception:
                 browser = p.chromium.launch(headless=True)
             try:
-                page = browser.new_page(user_agent=USER_AGENT)
+                page = browser.new_page(
+                    user_agent=USER_AGENT,
+                    extra_http_headers={"Accept-Language": "ja,zh-TW;q=0.9,en;q=0.8"},
+                )
                 page.goto(url, wait_until="domcontentloaded", timeout=25000)
-                page.wait_for_timeout(2000)
+                page.wait_for_timeout(2500)
                 return page.content()
             finally:
                 browser.close()
@@ -264,6 +284,9 @@ def classify_link(
         return "skip", None
     lowered = raw.lower()
     if lowered.startswith(("mailto:", "javascript:", "tel:", "data:")) or raw.startswith("#"):
+        return "skip", None
+    # 略過誤寫為 CSS 類別選擇器的無效連結（如 .first-tab），避免無意義 403 觸發 WAF
+    if raw.startswith(".") and not raw.startswith(("./", "../")):
         return "skip", None
 
     absolute = urljoin(base_url, raw)
@@ -438,6 +461,38 @@ def classify_fetch_error(
     return None, "unknown_error", "未知連線異常"
 
 
+CRITICAL_ERROR_TYPES = {
+    "http_403",
+    "http_404",
+    "timeout",
+    "dns_error",
+    "connection_error",
+    "ssl_error",
+    "http_500",
+    "http_502",
+    "http_503",
+    "http_504",
+}
+
+
+def _find_critical_error(errors: list[dict]) -> dict | None:
+    """依優先級找出最關鍵的紅燈連線錯誤（HTTP 403 > HTTP 404 > Timeout > 其他連線異常）。"""
+    for target_type in ("http_403", "http_404", "timeout"):
+        for err in errors:
+            if err.get("error_type") == target_type or (
+                target_type == "http_403" and err.get("http_status") == 403
+            ) or (
+                target_type == "http_404" and err.get("http_status") == 404
+            ):
+                return err
+    for err in errors:
+        if err.get("error_type") in CRITICAL_ERROR_TYPES or (
+            isinstance(err.get("http_status"), int) and err["http_status"] in (403, 404, 500, 502, 503, 504)
+        ):
+            return err
+    return None
+
+
 def evaluate_source_health(
     *,
     source_name: str,
@@ -449,15 +504,29 @@ def evaluate_source_health(
     page_errors: list[dict],
     checked_at: str,
 ) -> dict:
-    """綜合連線狀態、空內容、HTTP 錯誤碼與 50% 數量暴跌規則，產出單一機構健康度稽核紀錄。"""
+    """綜合連線狀態、空內容、HTTP 錯誤碼與 50% 數量暴跌規則，產出單一機構健康度稽核紀錄。
+
+    狀態燈號優先級：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
+    只要偵測到 HTTP 403、HTTP 404、連線逾時或抓取頁數為 0，一律優先判定為紅燈「連線異常」。
+    """
     all_errors = entry_errors + page_errors
-    primary_err = entry_errors[0] if entry_errors else (page_errors[0] if page_errors else None)
+    critical_err = _find_critical_error(all_errors)
+    primary_err = critical_err or (entry_errors[0] if entry_errors else (page_errors[0] if page_errors else None))
 
     http_status = entry_http_status
-    if http_status is None and primary_err is not None:
+    if critical_err is not None and critical_err.get("http_status") is not None:
+        http_status = critical_err.get("http_status")
+    elif http_status is None and primary_err is not None:
         http_status = primary_err.get("http_status")
 
-    if observed_count == 0:
+    is_drop = prev_success_count > 0 and observed_count < prev_success_count * 0.5
+
+    # 1. 最高優先級：紅燈（連線異常）— 抓到 0 頁、偵測到 403/404/Timeout 等重大連線錯誤、或入口失敗
+    if (
+        observed_count == 0
+        or critical_err is not None
+        or (entry_errors and (http_status is None or http_status >= 400))
+    ):
         status = "error"
         label = "連線異常"
         if primary_err:
@@ -466,25 +535,25 @@ def evaluate_source_health(
             _, _, note = classify_fetch_error(status_code=http_status)
         else:
             note = "抓到頁面數為 0（疑似被阻擋或網址失效）"
-    elif entry_errors and (http_status is None or http_status >= 400):
-        status = "error"
-        label = "連線異常"
-        note = primary_err["reason"]
-    elif prev_success_count > 0 and observed_count < prev_success_count * 0.5:
+        if is_drop:
+            note += f"（本次僅抓到 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，已保留既有基準）"
+    # 2. 次高優先級：橘燈（數量驟減）— 無重大連線錯誤，但本次數量低於上次 50%
+    elif is_drop:
         status = "warning"
         label = "數量驟減"
         drop_pct = round((1 - observed_count / prev_success_count) * 100)
         note = (
-            f"抓取數量驟減 {drop_pct}%（本次 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，疑似網站改版）"
+            f"抓取數量驟減 {drop_pct}%（本次 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，疑似網站改版，已保留既有基準）"
         )
         if primary_err:
             note += f"；另偵測到 {primary_err['reason']}"
+    # 3. 綠燈（正常）
     else:
         status = "ok"
         label = "正常"
         code_display = http_status if http_status else 200
         if page_errors:
-            note = f"正常（HTTP {code_display}，另有 {len(page_errors):,} 筆子頁連線略過）"
+            note = f"正常（HTTP {code_display}，另有 {len(page_errors):,} 筆子頁內容略過）"
         else:
             note = f"正常（HTTP {code_display}）"
 
@@ -523,14 +592,17 @@ def decode_response_text(resp) -> str:
     return resp.text
 
 
-def _cffi_get(url: str, timeout: int, verify_ssl: bool):
+def _cffi_get(url: str, timeout: int, verify_ssl: bool, extra_headers: dict | None = None):
     if cffi_requests is None:
         raise RuntimeError("未安裝 curl_cffi 套件，無法模擬瀏覽器指紋抓取。")
+    req_headers = dict(DEFAULT_HEADERS)
+    if extra_headers:
+        req_headers.update(extra_headers)
     try:
         return cffi_requests.get(
             url,
             impersonate="chrome",
-            headers=DEFAULT_HEADERS,
+            headers=req_headers,
             timeout=timeout,
             allow_redirects=True,
             verify=verify_ssl,
@@ -542,7 +614,7 @@ def _cffi_get(url: str, timeout: int, verify_ssl: bool):
             return cffi_requests.get(
                 url,
                 impersonate="chrome",
-                headers=DEFAULT_HEADERS,
+                headers=req_headers,
                 timeout=timeout,
                 allow_redirects=True,
                 verify=False,
@@ -557,17 +629,30 @@ def http_get_with_retry(
     use_cffi: bool = False,
     verify_ssl: bool = True,
     timeout: int = REQUEST_TIMEOUT,
-    max_retries: int = 3,
+    max_retries: int = 2,
+    referer: str | None = None,
 ):
+    """使用 Session 保持 Cookie 並模擬桌面 Chrome 標頭，針對 HTTP 403/429/503 與連線異常執行自動退避重試（最多重試 2 次）。"""
+    extra_headers: dict[str, str] = {}
+    if referer:
+        extra_headers["Referer"] = referer
+        extra_headers["Sec-Fetch-Site"] = "same-origin"
+
     last_exc: Exception | None = None
-    for attempt in range(1, max_retries + 1):
+    total_attempts = max_retries + 1
+    force_cffi = use_cffi
+
+    for attempt in range(1, total_attempts + 1):
         try:
-            if use_cffi and cffi_requests is not None:
-                resp = _cffi_get(url, timeout=timeout, verify_ssl=verify_ssl)
+            if force_cffi and cffi_requests is not None:
+                resp = _cffi_get(
+                    url, timeout=timeout, verify_ssl=verify_ssl, extra_headers=extra_headers
+                )
             else:
                 try:
                     resp = session.get(
                         url,
+                        headers=extra_headers or None,
                         timeout=timeout,
                         allow_redirects=True,
                         verify=verify_ssl,
@@ -575,21 +660,41 @@ def http_get_with_retry(
                 except (requests.exceptions.SSLError, requests.exceptions.Timeout) as std_exc:
                     if cffi_requests is not None:
                         print(f"    [連線切換] 標準請求異常（{type(std_exc).__name__}），改用 curl_cffi 重試...", flush=True)
-                        resp = _cffi_get(url, timeout=timeout, verify_ssl=False)
+                        resp = _cffi_get(
+                            url, timeout=timeout, verify_ssl=False, extra_headers=extra_headers
+                        )
                     else:
                         raise
 
-            if resp.status_code in (500, 502, 503, 504) and attempt < max_retries:
-                wait_sec = 2 * attempt
-                print(f"    [重試 {attempt}/{max_retries}] HTTP {resp.status_code}，{wait_sec} 秒後重試...", flush=True)
+            if resp.status_code in (403, 429, 500, 502, 503, 504) and attempt < total_attempts:
+                retry_num = attempt
+                wait_sec = round(3.0 * (2 ** (retry_num - 1)) + random.uniform(0.5, 1.5), 1)
+                if resp.status_code in (403, 429) and cffi_requests is not None and not force_cffi:
+                    force_cffi = True
+                    print(
+                        f"    [退避重試 {retry_num}/{max_retries}] HTTP {resp.status_code}，"
+                        f"等待 {wait_sec} 秒後切換 Chrome TLS 指紋重試...",
+                        flush=True,
+                    )
+                else:
+                    print(
+                        f"    [退避重試 {retry_num}/{max_retries}] HTTP {resp.status_code}，"
+                        f"等待 {wait_sec} 秒後重試...",
+                        flush=True,
+                    )
                 time.sleep(wait_sec)
                 continue
             return resp
         except Exception as exc:
             last_exc = exc
-            if attempt < max_retries:
-                wait_sec = 2 * attempt
-                print(f"    [重試 {attempt}/{max_retries}] 連線異常（{type(exc).__name__}），{wait_sec} 秒後重試...", flush=True)
+            if attempt < total_attempts:
+                retry_num = attempt
+                wait_sec = round(2.5 * (2 ** (retry_num - 1)) + random.uniform(0.5, 1.5), 1)
+                print(
+                    f"    [退避重試 {retry_num}/{max_retries}] 連線異常（{type(exc).__name__}），"
+                    f"等待 {wait_sec} 秒後重試...",
+                    flush=True,
+                )
                 time.sleep(wait_sec)
             else:
                 raise
@@ -729,11 +834,11 @@ def crawl_via_sitemap(
     consecutive_429 = 0
     for idx, (url, lastmod) in enumerate(to_fetch, start=1):
         if idx > 1:
-            time.sleep(REQUEST_DELAY)
+            polite_sleep()
         print(f"  [{idx}/{len(to_fetch)}] {url}", flush=True)
         try:
             resp = http_get_with_retry(
-                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
+                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl, referer=sitemap_url
             )
             if resp.status_code == 429:
                 consecutive_429 += 1
@@ -829,13 +934,17 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
         url = queue.popleft()
         is_entry = attempted == 0
         if attempted:
-            time.sleep(REQUEST_DELAY)
+            polite_sleep()
         attempted += 1
         print(f"  [{attempted}/{limit_label}] {url}", flush=True)
 
         try:
             response = http_get_with_retry(
-                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
+                session,
+                url,
+                use_cffi=use_cffi,
+                verify_ssl=verify_ssl,
+                referer=None if is_entry else start_url,
             )
             if is_entry:
                 diag["entry_http_status"] = int(response.status_code)
@@ -1021,7 +1130,7 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
     diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
     for l_idx, list_url in enumerate(list_urls, start=1):
         if l_idx > 1:
-            time.sleep(REQUEST_DELAY)
+            polite_sleep()
         try:
             resp = http_get_with_retry(
                 session, list_url, use_cffi=use_cffi, verify_ssl=verify_ssl
@@ -1064,12 +1173,12 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
     page_texts: dict[str, str] = {}
     for idx, ent in enumerate(deduped, start=1):
         if idx > 1:
-            time.sleep(REQUEST_DELAY)
+            polite_sleep()
         url = ent["url"]
         print(f"  [{idx}/{len(deduped)}] ({ent['date'] or '未標註'}) {ent['title'][:70]}", flush=True)
         try:
             resp = http_get_with_retry(
-                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl
+                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl, referer=list_urls[0]
             )
             resp.raise_for_status()
             html_text = decode_response_text(resp)
@@ -1666,17 +1775,27 @@ def main() -> None:
             checked_at=run_checked_at,
         )
         source_health_map[src_name] = health_entry
-
-        all_pages.update(pages)
-        all_texts.update(texts)
         total_failures += len(failures)
 
         fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
-        src_changes = detect_changes(old_state, pages, texts)
-        src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
         source_stats.append(
             (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
         )
+
+        # 異常保護：若本次發生連線異常（如 HTTP 403）或抓取數量驟減超過 50%，保留上一次正常巡查基準不被殘缺資料覆蓋
+        if health_entry["status"] in ("error", "warning") and prev_success_cnt > 0:
+            print(
+                f"  [異常保護] 【{src_name}】本次巡查判定為「{health_entry['label']}」，"
+                f"保留上一次正常巡查之 {prev_success_cnt:,} 頁基準紀錄，不覆蓋既有資料。",
+                flush=True,
+            )
+            continue
+
+        all_pages.update(pages)
+        all_texts.update(texts)
+
+        src_changes = detect_changes(old_state, pages, texts)
+        src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
 
         if len(src_changes) > 10:
             print(

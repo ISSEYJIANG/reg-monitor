@@ -2484,14 +2484,51 @@
       });
     }
 
+    function resolveDisplayHealth(s) {
+      const rawNote = String(s.health_note || "");
+      const httpCode = Number(s.http_status || 0);
+      const runCount = s.last_run_count != null ? Number(s.last_run_count) : Number(s.page_count || 0);
+      const isCriticalErr =
+        s.health_status === "error" ||
+        runCount <= 0 ||
+        Number(s.page_count || 0) <= 0 ||
+        [403, 404, 500, 502, 503, 504].includes(httpCode) ||
+        /HTTP\s*(403|404)|Timeout|連線逾時|抓到頁面數為\s*0/i.test(rawNote);
+
+      if (isCriticalErr) {
+        return {
+          status: "error",
+          label: "連線異常",
+          note: rawNote || (httpCode === 403 ? "HTTP 403 遭官網防火牆阻擋" : (httpCode === 404 ? "HTTP 404 網址已失效" : "抓到頁面數為 0")),
+        };
+      }
+      if (s.health_status === "warning") {
+        return {
+          status: "warning",
+          label: s.health_label || "數量驟減",
+          note: rawNote || "抓取數量驟減，疑似網站改版",
+        };
+      }
+      return {
+        status: "ok",
+        label: s.health_label || "正常",
+        note: rawNote || "正常（HTTP 200）",
+      };
+    }
+
     function renderHealthBanner() {
       const bannerEl = document.getElementById("health-alert-banner");
       if (!bannerEl) return;
 
       const summary = DATA.health_summary || {};
-      const alerts = Array.isArray(summary.alerts) ? summary.alerts : [];
       const aiAudit = summary.ai_audit || {};
       const aiFailed = Number(aiAudit.ai_failed || 0);
+
+      // 依紅燈優先級重新計算警示清單（紅燈連線異常優先於橘燈數量驟減）
+      const evaluated = DATA.sources.map((s) => ({ source: s.name, ...resolveDisplayHealth(s) }));
+      const alerts = evaluated
+        .filter((item) => item.status === "error" || item.status === "warning")
+        .sort((a, b) => (a.status === "error" ? 0 : 1) - (b.status === "error" ? 0 : 1));
 
       if (!alerts.length && aiFailed <= 0) {
         bannerEl.style.display = "none";
@@ -2507,8 +2544,8 @@
         parts.push(`AI 判讀未完成 ${fmtNum(aiFailed)} 筆${firstAiReason}`);
       }
 
-      const errCount = Number(summary.error_count || 0);
-      const warnCount = Number(summary.warning_count || 0);
+      const errCount = alerts.filter((a) => a.status === "error").length;
+      const warnCount = alerts.filter((a) => a.status === "warning").length;
       const countBadges = [];
       if (errCount > 0) countBadges.push(`連線異常 ${fmtNum(errCount)} 機構`);
       if (warnCount > 0) countBadges.push(`數量驟減 ${fmtNum(warnCount)} 機構`);
@@ -2599,9 +2636,10 @@
 
       const summary = DATA.health_summary || {};
       const aiAudit = summary.ai_audit || {};
-      const errTotal = Number(summary.error_count || 0);
-      const warnTotal = Number(summary.warning_count || 0);
-      const okTotal = Number(summary.ok_count || DATA.sources.length);
+      const evaluatedSources = DATA.sources.map((s) => ({ sourceObj: s, health: resolveDisplayHealth(s) }));
+      const errTotal = evaluatedSources.filter((x) => x.health.status === "error").length;
+      const warnTotal = evaluatedSources.filter((x) => x.health.status === "warning").length;
+      const okTotal = evaluatedSources.filter((x) => x.health.status === "ok").length;
 
       const headerChips = [];
       if (errTotal > 0) {
@@ -2620,13 +2658,13 @@
         ? `AI 判讀完整率：<b>${esc(aiRate)}</b>（偵測變更 ${fmtNum(aiDetected)} 頁、完成判讀 ${fmtNum(aiSucceeded)} 頁、入庫 ${fmtNum(aiArchived)} 筆${aiFailed > 0 ? `、失敗 ${fmtNum(aiFailed)} 筆` : ""}）`
         : `AI 判讀稽核：將於下次巡查執行後自動寫入完整率統計`;
 
-      const rowsHtml = DATA.sources.map((s) => {
+      const rowsHtml = evaluatedSources.map(({ sourceObj: s, health }) => {
         const subRecs = DATA.records.filter((r) => r.source === s.name);
         const rCnt = subRecs.filter((r) => r.color === "red").length;
         const yCnt = subRecs.filter((r) => r.color === "yellow").length;
-        const hStatus = s.health_status || (s.page_count > 0 ? "ok" : "error");
-        const hLabel = s.health_label || (hStatus === "ok" ? "正常" : (hStatus === "warning" ? "數量驟減" : "連線異常"));
-        const hNote = s.health_note || (hStatus === "ok" ? "正常（HTTP 200）" : "抓到頁面數為 0");
+        const hStatus = health.status;
+        const hLabel = health.label;
+        const hNote = health.note;
         const dotCls = hStatus === "error" ? "health-dot-err" : (hStatus === "warning" ? "health-dot-warn" : "health-dot-ok");
         const statusCls = hStatus === "error" ? "health-status-err" : (hStatus === "warning" ? "health-status-warn" : "health-status-ok");
         const noteCls = hStatus === "error" ? "health-note-err" : (hStatus === "warning" ? "health-note-warn" : "health-note-ok");
