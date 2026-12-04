@@ -76,6 +76,7 @@ CATEGORIES_META: list[tuple[str, str, str]] = [
 ]
 
 CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_META}
+CAT_ORDER_MAP: dict[str, int] = {name: idx for idx, (name, _, _) in enumerate(CATEGORIES_META)}
 ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
 
 SOURCE_SHORT_NAMES: dict[str, str] = {
@@ -339,7 +340,7 @@ def generate_pdf_report(
     pdf.cell(
         usable_w,
         5,
-        "說明：依「重大警示置頂 → 更新日期由新到舊」排序；點擊藍色底線標題即可直接開啟官方原文網頁。",
+        "說明：依「紅色警示置頂 → 同分類集中 → 更新時間由新到舊」排序；點擊藍色底線標題即可直接開啟官方原文網頁。",
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -489,11 +490,18 @@ def build() -> None:
                 }
             )
 
-    # 與 dashboard.py 完全一致的排序邏輯：紅色置頂 -> 日期由新到舊 -> 最新巡查在前
+    # 三層級排序邏輯（與 docs/index.html、dashboard.py 一致）：
+    # 1. 風險色系（紅色警示置頂） 2. 8 大法規分類固定順序集中 3. 同分類內依更新／巡查時間由新到舊
+    def _crawl_ts(raw_time: str) -> float:
+        dt = parse_to_taipei(raw_time)
+        return dt.timestamp() if dt is not None else 0.0
+
     records.sort(
         key=lambda x: (
             0 if x["color"] == "red" else 1,
+            CAT_ORDER_MAP.get(x["sub_category"], len(CATEGORIES_META)),
             -(int(x["eff_date"].replace("-", "")) if len(x["eff_date"]) == 10 else -1),
+            -_crawl_ts(x["crawl_time"]),
             x["_orig"],
         )
     )

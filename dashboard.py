@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import pandas as pd
 import streamlit as st
 
-from build_pages import latest_taipei_str, now_taipei
+from build_pages import latest_taipei_str, now_taipei, parse_to_taipei
 
 BASE_DIR = Path(__file__).resolve().parent
 SOURCES_PATH = BASE_DIR / "sources.json"
@@ -32,6 +32,7 @@ CATEGORIES_META: list[tuple[str, str, str]] = [
 ]
 
 CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_META}
+CAT_ORDER_MAP: dict[str, int] = {name: idx for idx, (name, _, _) in enumerate(CATEGORIES_META)}
 ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
 
 # 各來源機構簡稱與個別監測定義說明
@@ -260,6 +261,21 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     color: #64748B;
     font-size: 0.82rem;
 }
+.seq-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    padding: 2px 8px;
+    margin-right: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid #475569;
+    color: #F8FAFC;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
 /* 可折疊商務卡片橫條樣式 */
 [data-testid="stExpander"] details {
     background: #141B2D;
@@ -455,16 +471,21 @@ def load_archive(state: dict) -> pd.DataFrame:
     df["_month_key"] = [d[:7] if len(d) >= 7 else "未標註日期" for d in eff_dates]
     df["_color"] = [CAT_COLOR_MAP.get(str(c), "yellow") for c in df["細分類"]]
 
-    # 排序邏輯：1. 紅色警示固定排最前面 2. 同色系內依更新日期由新到舊 3. 同日期保留最新巡查在前
+    # 三層級排序邏輯：1. 紅色警示置頂 2. 同色系內依 8 大分類固定順序集中 3. 同分類內依更新／巡查時間由新到舊
     df["_priority"] = df["_color"].map({"red": 0, "yellow": 1}).fillna(2)
+    df["_cat_order"] = [CAT_ORDER_MAP.get(str(c), len(CATEGORIES_META)) for c in df["細分類"]]
+    df["_crawl_ts"] = [
+        dt.timestamp() if (dt := parse_to_taipei(str(t))) is not None else 0.0
+        for t in df["巡查時間"]
+    ]
     df["_orig_order"] = range(len(df))
     df = (
         df.sort_values(
-            by=["_priority", "_eff_date", "_orig_order"],
-            ascending=[True, False, True],
+            by=["_priority", "_cat_order", "_eff_date", "_crawl_ts", "_orig_order"],
+            ascending=[True, True, False, False, True],
             kind="mergesort",
         )
-        .drop(columns=["_priority", "_orig_order"])
+        .drop(columns=["_priority", "_cat_order", "_crawl_ts", "_orig_order"])
         .reset_index(drop=True)
     )
     return df
@@ -489,7 +510,7 @@ def render_category_badge(cat_name: str) -> str:
 
 def render_records_table(target_df: pd.DataFrame) -> None:
     rows_html = []
-    for _, r in target_df.iterrows():
+    for seq_idx, (_, r) in enumerate(target_df.iterrows(), start=1):
         p_upd = html.escape(str(r["頁面更新時間"] or "未標註"))
         src = html.escape(str(r["來源機構"]))
         title = html.escape(str(r["頁面標題"]))
@@ -500,6 +521,7 @@ def render_records_table(target_df: pd.DataFrame) -> None:
         c_time = html.escape(str(r["巡查時間"]))
         rows_html.append(
             f"<tr>"
+            f"<td><span class='seq-badge'>#{seq_idx}</span></td>"
             f"<td><b>{p_upd}</b></td>"
             f"<td>{src}</td>"
             f"<td><a class='reg-link' href='{url}' target='_blank'>{title} ↗</a></td>"
@@ -513,15 +535,17 @@ def render_records_table(target_df: pd.DataFrame) -> None:
     table_html = (
         "<table class='reg-table'>"
         "<colgroup>"
+        "<col style='width:5%;'>"
         "<col style='width:9%;'>"
         "<col style='width:11%;'>"
-        "<col style='width:18%;'>"
+        "<col style='width:17%;'>"
+        "<col style='width:12%;'>"
+        "<col style='width:25%;'>"
         "<col style='width:13%;'>"
-        "<col style='width:27%;'>"
-        "<col style='width:14%;'>"
         "<col style='width:8%;'>"
         "</colgroup>"
         "<thead><tr>"
+        "<th>序號</th>"
         "<th>頁面更新時間</th>"
         "<th>來源機構</th>"
         "<th>頁面標題（點擊開啟）</th>"
@@ -842,7 +866,7 @@ else:
             st.info(f"在「{recent_days_label}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。")
         else:
             st.caption(
-                f"排序規則：🔴 紅色警示固定置頂，同色系內依更新時間由新到舊（共 {len(recent_df):,} 筆）"
+                f"排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 {len(recent_df):,} 筆）"
             )
             render_records_table(recent_df)
 
@@ -856,7 +880,9 @@ else:
             )
         else:
             months = sorted(archive_target["_month_key"].unique().tolist(), reverse=True)
-            st.caption(f"共 {len(archive_target):,} 筆歷史紀錄，已自動歸類為 {len(months):,} 個月份資料夾：")
+            st.caption(
+                f"排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 {len(archive_target):,} 筆，分屬 {len(months):,} 個月份資料夾）"
+            )
             for idx_m, m_key in enumerate(months):
                 m_df = archive_target[archive_target["_month_key"] == m_key]
                 m_red = int((m_df["_color"] == "red").sum())
@@ -877,14 +903,14 @@ st.caption(f"連動篩選範圍：{selected_view}｜{active_range_label}")
 if red_alert_df.empty:
     st.info("目前篩選條件下無符合的紅色警示項目。")
 else:
-    for _, row in red_alert_df.iterrows():
+    for seq_idx, (_, row) in enumerate(red_alert_df.iterrows(), start=1):
         st.markdown(
             f"""
 <div class="alert-card">
-<div class="alert-title">🔴 [{html.escape(str(row['來源機構']))}] 【{html.escape(str(row['細分類']))}】 {html.escape(str(row['頁面標題']))}（更新：{html.escape(str(row['頁面更新時間']))}）</div>
+<div class="alert-title"><span class="seq-badge">#{seq_idx}</span>[{html.escape(str(row['來源機構']))}] 【{html.escape(str(row['細分類']))}】 {html.escape(str(row['頁面標題']))}（更新：{html.escape(str(row['頁面更新時間']))}）</div>
 <div><b>重點摘要：</b>{html.escape(str(row['中文摘要']))}</div>
 <div style="margin-top:0.35rem;"><b>建議研析方向：</b>{html.escape(str(row['建議處置']))}</div>
-<div style="margin-top:0.4rem;"><a href="{html.escape(str(row['網址']))}" target="_blank" style="color:#00D4FF;">🔗 前往官方原文頁面</a></div>
+<div style="margin-top:0.4rem;"><a href="{html.escape(str(row['網址']))}" target="_blank" style="color:#00D4FF;">前往官方原文頁面 ↗</a></div>
 </div>
 """,
             unsafe_allow_html=True,

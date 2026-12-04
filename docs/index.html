@@ -44,6 +44,9 @@
       --pill-neutral-bg: #263449;
       --pill-neutral-border: #3B4C66;
       --pill-neutral-text: #CBD5E1;
+      --pill-seq-bg: rgba(148, 163, 184, 0.14);
+      --pill-seq-border: #475569;
+      --pill-seq-text: #F8FAFC;
       --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
       --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.5);
       --sidebar-w: 264px;
@@ -88,6 +91,9 @@
       --pill-neutral-bg: #F1F5F9;
       --pill-neutral-border: #CBD5E1;
       --pill-neutral-text: #334155;
+      --pill-seq-bg: #E2E8F0;
+      --pill-seq-border: #94A3B8;
+      --pill-seq-text: #0F172A;
       --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-elevated: 0 14px 32px rgba(15, 23, 42, 0.14);
     }
@@ -1155,6 +1161,18 @@
       border: 1px solid transparent;
     }
 
+    .pill-seq {
+      background: var(--pill-seq-bg);
+      border-color: var(--pill-seq-border);
+      color: var(--pill-seq-text);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      min-width: 34px;
+      justify-content: center;
+      padding: 0 8px;
+    }
+
     .pill-date {
       background: var(--pill-neutral-bg);
       border-color: var(--pill-neutral-border);
@@ -1947,10 +1965,39 @@
       }
     }
 
+    function sortRecordsThreeTier(rows) {
+      const catOrder = new Map((DATA?.categories || []).map((c, idx) => [c.name, idx]));
+      const fallbackIdx = (DATA?.categories || []).length;
+      return rows.slice().sort((a, b) => {
+        // 1. 風險色系：紅色警示置頂，黃色關注在後
+        const colorDiff = (a.color === "red" ? 0 : 1) - (b.color === "red" ? 0 : 1);
+        if (colorDiff !== 0) return colorDiff;
+
+        // 2. 同色系內依 8 大法規分類固定順序集中排列
+        const catA = catOrder.has(a.sub_category) ? catOrder.get(a.sub_category) : fallbackIdx;
+        const catB = catOrder.has(b.sub_category) ? catOrder.get(b.sub_category) : fallbackIdx;
+        if (catA !== catB) return catA - catB;
+
+        // 3. 同分類內依更新／巡查時間由新到舊
+        const dateA = a.eff_date && a.eff_date.length === 10 ? Number(a.eff_date.replace(/-/g, "")) : -1;
+        const dateB = b.eff_date && b.eff_date.length === 10 ? Number(b.eff_date.replace(/-/g, "")) : -1;
+        if (dateA !== dateB) return dateB - dateA;
+
+        const crawlA = String(a.crawl_time || "");
+        const crawlB = String(b.crawl_time || "");
+        if (crawlA !== crawlB) return crawlB.localeCompare(crawlA);
+
+        return 0;
+      });
+    }
+
     function buildRecordCardHtml(r, opts = {}) {
       const isRed = r.color === "red";
       const showFooterLink = Boolean(opts.showFooterLink);
       const actionLabel = opts.actionLabel || "建議處置";
+      const seqBadge = opts.seq != null
+        ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
+        : "";
       const cardCls = isRed ? "record-card record-card-red" : "record-card record-card-yellow";
       const catCls = isRed ? "meta-pill pill-cat-red" : "meta-pill pill-cat-yellow";
       const pubDate = esc(r.page_updated || "未標註");
@@ -1960,6 +2007,7 @@
         <article class="${cardCls}">
           <div class="record-meta-row">
             <div class="record-badges">
+              ${seqBadge}
               <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
               <span class="meta-pill pill-source" title="來源機構">${esc(r.source)}</span>
               <span class="${catCls}" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
@@ -1986,7 +2034,8 @@
     }
 
     function buildRecordsListHtml(rows) {
-      return `<div class="record-list">${rows.map((r) => buildRecordCardHtml(r)).join("")}</div>`;
+      const sortedRows = sortRecordsThreeTier(rows);
+      return `<div class="record-list">${sortedRows.map((r, idx) => buildRecordCardHtml(r, { seq: idx + 1 })).join("")}</div>`;
     }
 
     function renderCatChips() {
@@ -2263,13 +2312,15 @@
         );
       }
 
+      filtered = sortRecordsThreeTier(filtered);
+
       const cutoff = getCutoffStr(state.recentDays);
-      const recentRows = filtered.filter((r) => !r.eff_date || r.eff_date >= cutoff);
-      const historyRows = filtered.filter((r) => r.eff_date && r.eff_date < cutoff);
+      const recentRows = sortRecordsThreeTier(filtered.filter((r) => !r.eff_date || r.eff_date >= cutoff));
+      const historyRows = sortRecordsThreeTier(filtered.filter((r) => r.eff_date && r.eff_date < cutoff));
       const activeRows = state.activeTab === "archive"
         ? (state.showAllMonths ? filtered : historyRows)
         : recentRows;
-      const activeRedRows = activeRows.filter((r) => r.color === "red");
+      const activeRedRows = sortRecordsThreeTier(activeRows.filter((r) => r.color === "red"));
 
       return { filtered, recentRows, historyRows, activeRows, activeRedRows };
     }
@@ -2293,8 +2344,8 @@
         return;
       }
 
-      listEl.innerHTML = `<div class="record-list">${activeRedRows.map((r) =>
-        buildRecordCardHtml(r, { actionLabel: "建議研析方向", showFooterLink: true })
+      listEl.innerHTML = `<div class="record-list">${activeRedRows.map((r, idx) =>
+        buildRecordCardHtml(r, { seq: idx + 1, actionLabel: "建議研析方向", showFooterLink: true })
       ).join("")}</div>`;
     }
 
@@ -2315,7 +2366,7 @@
         recentPanel.innerHTML = `<div class="info-box">在「${recentLabel}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「歷史封存庫」。</div>`;
       } else {
         recentPanel.innerHTML =
-          `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示固定置頂，同色系內依更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</span></p>` +
+          `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</span></p>` +
           buildRecordsListHtml(recentRows);
       }
 
@@ -2338,7 +2389,7 @@
           grouped.get(mk).push(r);
         }
         const months = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
-        archiveHtml += `<p class="caption">共 ${fmtNum(targetRows.length)} 筆歷史紀錄，已自動歸類為 ${fmtNum(months.length)} 個月份資料夾：</p>`;
+        archiveHtml += `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 ${fmtNum(targetRows.length)} 筆，分屬 ${fmtNum(months.length)} 個月份資料夾）</span></p>`;
         months.forEach((mk, idx) => {
           const mRows = grouped.get(mk);
           const mRed = mRows.filter((r) => r.color === "red").length;
