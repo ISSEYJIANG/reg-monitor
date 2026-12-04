@@ -52,6 +52,7 @@
       --banner-warn-title: #FCD34D;
       --banner-warn-text: #FEF3C7;
       --health-ok-text: #4ADE80;
+      --health-manual-text: #60A5FA;
       --health-warn-text: #FBBF24;
       --health-err-text: #FCA5A5;
       --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
@@ -106,6 +107,7 @@
       --banner-warn-title: #854D0E;
       --banner-warn-text: #1E293B;
       --health-ok-text: #15803D;
+      --health-manual-text: #2563EB;
       --health-warn-text: #854D0E;
       --health-err-text: #DC2626;
       --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -665,16 +667,32 @@
     }
 
     .health-dot-ok { background: #22C55E; }
+    .health-dot-manual { background: #3B82F6; }
     .health-dot-warn { background: #F59E0B; }
     .health-dot-err { background: #EF4444; }
 
     .health-status-ok { color: var(--health-ok-text); }
+    .health-status-manual { color: var(--health-manual-text); }
     .health-status-warn { color: var(--health-warn-text); }
     .health-status-err { color: var(--health-err-text); }
 
     .health-note-ok { color: var(--text-muted); font-size: 0.82rem; }
+    .health-note-manual { color: var(--text-body); font-size: 0.82rem; }
     .health-note-warn { color: var(--health-warn-text); font-size: 0.82rem; font-weight: 600; }
     .health-note-err { color: var(--health-err-text); font-size: 0.82rem; font-weight: 600; }
+
+    .manual-direct-link {
+      display: inline-block;
+      margin-left: 6px;
+      color: var(--link);
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .manual-direct-link:hover {
+      text-decoration: underline;
+    }
 
     .accordion-title-wrap {
       display: inline-flex;
@@ -2485,6 +2503,15 @@
     }
 
     function resolveDisplayHealth(s) {
+      if (s.mode === "manual" || s.health_status === "manual") {
+        return {
+          status: "manual",
+          label: s.health_label || "手動檢視",
+          note: s.health_note || "官網設有瀏覽器驗證機制，請點擊右側連結直接開啟官方專區檢視",
+          linkLabel: s.manual_link_label || "前往官方專區 ↗",
+        };
+      }
+
       const rawNote = String(s.health_note || "");
       const httpCode = Number(s.http_status || 0);
       const runCount = s.last_run_count != null ? Number(s.last_run_count) : Number(s.page_count || 0);
@@ -2639,6 +2666,7 @@
       const evaluatedSources = DATA.sources.map((s) => ({ sourceObj: s, health: resolveDisplayHealth(s) }));
       const errTotal = evaluatedSources.filter((x) => x.health.status === "error").length;
       const warnTotal = evaluatedSources.filter((x) => x.health.status === "warning").length;
+      const manualTotal = evaluatedSources.filter((x) => x.health.status === "manual").length;
       const okTotal = evaluatedSources.filter((x) => x.health.status === "ok").length;
 
       const headerChips = [];
@@ -2665,9 +2693,18 @@
         const hStatus = health.status;
         const hLabel = health.label;
         const hNote = health.note;
-        const dotCls = hStatus === "error" ? "health-dot-err" : (hStatus === "warning" ? "health-dot-warn" : "health-dot-ok");
-        const statusCls = hStatus === "error" ? "health-status-err" : (hStatus === "warning" ? "health-status-warn" : "health-status-ok");
-        const noteCls = hStatus === "error" ? "health-note-err" : (hStatus === "warning" ? "health-note-warn" : "health-note-ok");
+        const dotCls = hStatus === "error"
+          ? "health-dot-err"
+          : (hStatus === "warning" ? "health-dot-warn" : (hStatus === "manual" ? "health-dot-manual" : "health-dot-ok"));
+        const statusCls = hStatus === "error"
+          ? "health-status-err"
+          : (hStatus === "warning" ? "health-status-warn" : (hStatus === "manual" ? "health-status-manual" : "health-status-ok"));
+        const noteCls = hStatus === "error"
+          ? "health-note-err"
+          : (hStatus === "warning" ? "health-note-warn" : (hStatus === "manual" ? "health-note-manual" : "health-note-ok"));
+        const directLinkHtml = (hStatus === "manual" && s.display_url)
+          ? `<a class="manual-direct-link" href="${esc(s.display_url)}" target="_blank" rel="noopener noreferrer">${esc(health.linkLabel || "前往官方專區 ↗")}</a>`
+          : "";
         return `
           <tr>
             <td><b>${esc(s.name)}</b></td>
@@ -2677,10 +2714,12 @@
             <td style="color:var(--risk-red-text);font-weight:700;">${fmtNum(rCnt)}</td>
             <td style="color:var(--risk-yellow-text);font-weight:700;">${fmtNum(yCnt)}</td>
             <td class="muted-time">${esc(s.last_checked)}</td>
-            <td class="${noteCls}">${esc(hNote)}</td>
+            <td class="${noteCls}">${esc(hNote)}${directLinkHtml}</td>
           </tr>
         `;
       }).join("");
+
+      const manualStatText = manualTotal > 0 ? ` ／ 手動檢視 <b>${fmtNum(manualTotal)}</b>` : "";
 
       overviewEl.innerHTML = `
         <details class="ref-accordion" id="overview-accordion">
@@ -2698,7 +2737,7 @@
           </summary>
           <div class="ref-accordion-body">
             <div class="health-audit-bar">
-              <span>健康度統計：正常 <b>${fmtNum(okTotal)}</b> ／ 數量驟減 <b>${fmtNum(warnTotal)}</b> ／ 連線異常 <b>${fmtNum(errTotal)}</b></span>
+              <span>健康度統計：正常 <b>${fmtNum(okTotal)}</b>${manualStatText} ／ 數量驟減 <b>${fmtNum(warnTotal)}</b> ／ 連線異常 <b>${fmtNum(errTotal)}</b></span>
               <span>${aiSummaryText}</span>
             </div>
             <div class="table-wrap">

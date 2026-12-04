@@ -1846,6 +1846,33 @@ def main() -> None:
         prev_rec = prev_health_sources.get(src_name) if isinstance(prev_health_sources.get(src_name), dict) else {}
         prev_success_cnt = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
 
+        # 手動檢視模式：停止發送自動化 HTTP 請求，完整保留既有歷史基準與已收錄卡片，改記錄需人工檢視官方公告頁
+        if mode == "manual":
+            manual_note = str(
+                src.get("manual_note") or "需人工檢視官方公告頁"
+            )
+            print(
+                f"\n>>> [手動檢視模式] 【{src_name}】已停止自動請求（保留既有 {prev_success_cnt:,} 頁基準；需人工檢視官方公告頁）",
+                flush=True,
+            )
+            health_entry = {
+                "source": src_name,
+                "mode": "manual",
+                "status": "manual",
+                "label": "手動檢視",
+                "note": manual_note,
+                "http_status": None,
+                "observed_count": prev_success_cnt,
+                "prev_success_count": prev_success_cnt,
+                "last_success_count": prev_success_cnt,
+                "failure_count": 0,
+                "errors": [],
+                "checked_at": run_checked_at,
+            }
+            source_health_map[src_name] = health_entry
+            source_stats.append((src_name, 0, 0, 0, "手動檢視", manual_note))
+            continue
+
         try:
             if mode == "sitemap":
                 pages, texts, failures, diag = crawl_via_sitemap(src, old_state)

@@ -336,12 +336,15 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     flex-shrink: 0;
 }
 .health-dot-ok { background: #22C55E; }
+.health-dot-manual { background: #3B82F6; }
 .health-dot-warn { background: #F59E0B; }
 .health-dot-err { background: #EF4444; }
 .health-status-ok { color: #4ADE80; }
+.health-status-manual { color: #60A5FA; }
 .health-status-warn { color: #FBBF24; }
 .health-status-err { color: #FCA5A5; }
 .health-note-ok { color: #94A3B8; font-size: 0.84rem; }
+.health-note-manual { color: #E2E8F0; font-size: 0.84rem; }
 .health-note-warn { color: #FBBF24; font-size: 0.84rem; font-weight: 600; }
 .health-note-err { color: #FCA5A5; font-size: 0.84rem; font-weight: 600; }
 </style>
@@ -627,10 +630,11 @@ for url, info in state.items():
     sname = resolve_page_source(url, info, host_to_name)
     state_by_source.setdefault(sname, []).append(info)
 
+cfg_by_name = {s["name"]: s for s in sources_cfg if "name" in s}
 raw_health = load_crawl_health()
 health_sources_raw = raw_health.get("sources") if isinstance(raw_health.get("sources"), dict) else {}
 source_health_map: dict[str, dict] = {
-    name: resolve_source_health(name, len(state_by_source.get(name, [])), health_sources_raw)
+    name: resolve_source_health(name, len(state_by_source.get(name, [])), health_sources_raw, cfg_by_name.get(name))
     for name in source_names
 }
 health_sources_list = [{"name": name, **source_health_map[name]} for name in source_names]
@@ -812,16 +816,18 @@ c4.metric("🟡 黃色關注（程序動態）", f"{yellow_count:,} 筆")
 if selected_view == GLOBAL_VIEW_KEY and source_names:
     st.divider()
     with st.expander("各國／機構監測狀態總表", expanded=False):
+        manual_cnt = int(health_summary.get("manual_count", 0))
+        manual_part = f" ／ 手動檢視 {manual_cnt:,}" if manual_cnt > 0 else ""
         if health_summary.get("has_audit_log"):
             st.caption(
-                f"健康度統計：正常 {health_summary['ok_count']:,} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
+                f"健康度統計：正常 {health_summary['ok_count']:,}{manual_part} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
                 f"連線異常 {health_summary['error_count']:,} ｜ "
                 f"AI 判讀完整率：{ai_audit.get('completion_rate', 100.0)}%（偵測變更 {ai_audit.get('changed_pages_detected', 0):,} 頁、"
                 f"完成判讀 {ai_audit.get('ai_succeeded', 0):,} 頁、入庫 {ai_audit.get('ai_archived', 0):,} 筆）"
             )
         else:
             st.caption(
-                f"健康度統計：正常 {health_summary['ok_count']:,} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
+                f"健康度統計：正常 {health_summary['ok_count']:,}{manual_part} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
                 f"連線異常 {health_summary['error_count']:,} ｜ AI 判讀稽核將於下次巡查後自動寫入"
             )
 
@@ -842,9 +848,32 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
             h_status = h_info.get("health_status", "ok")
             h_label = h_info.get("health_label", "正常")
             h_note = h_info.get("health_note", "正常（HTTP 200）")
-            dot_cls = "health-dot-err" if h_status == "error" else ("health-dot-warn" if h_status == "warning" else "health-dot-ok")
-            st_cls = "health-status-err" if h_status == "error" else ("health-status-warn" if h_status == "warning" else "health-status-ok")
-            note_cls = "health-note-err" if h_status == "error" else ("health-note-warn" if h_status == "warning" else "health-note-ok")
+            dot_cls = (
+                "health-dot-err"
+                if h_status == "error"
+                else ("health-dot-warn" if h_status == "warning" else ("health-dot-manual" if h_status == "manual" else "health-dot-ok"))
+            )
+            st_cls = (
+                "health-status-err"
+                if h_status == "error"
+                else ("health-status-warn" if h_status == "warning" else ("health-status-manual" if h_status == "manual" else "health-status-ok"))
+            )
+            note_cls = (
+                "health-note-err"
+                if h_status == "error"
+                else ("health-note-warn" if h_status == "warning" else ("health-note-manual" if h_status == "manual" else "health-note-ok"))
+            )
+
+            direct_link_html = ""
+            if h_status == "manual":
+                src_cfg_item = cfg_by_name.get(name, {})
+                m_url = str(src_cfg_item.get("display_url") or src_cfg_item.get("start_url") or "")
+                m_link_lbl = str(h_info.get("manual_link_label") or "前往官方專區 ↗")
+                if m_url:
+                    direct_link_html = (
+                        f" <a class='reg-link' href='{html.escape(m_url)}' target='_blank' "
+                        f"style='white-space:nowrap;margin-left:4px;'>{html.escape(m_link_lbl)}</a>"
+                    )
 
             overview_rows_html.append(
                 f"<tr>"
@@ -855,7 +884,7 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
                 f"<td style='color:#FCA5A5;font-weight:700;'>{red_sub:,}</td>"
                 f"<td style='color:#FDE68A;font-weight:700;'>{yel_sub:,}</td>"
                 f"<td class='muted-time'>{html.escape(last_checked)}</td>"
-                f"<td class='{note_cls}'>{html.escape(h_note)}</td>"
+                f"<td class='{note_cls}'>{html.escape(h_note)}{direct_link_html}</td>"
                 f"</tr>"
             )
 
@@ -1069,7 +1098,9 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             safe_url = html.escape(target_url)
             prefixes = s.get("allowed_prefixes") or []
             prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-            if mode == "sitemap":
+            if mode == "manual":
+                mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
+            elif mode == "sitemap":
                 mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
             elif mode == "board":
                 mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"

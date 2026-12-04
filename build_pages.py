@@ -249,13 +249,34 @@ def resolve_source_health(
     name: str,
     page_count: int,
     health_sources: dict,
+    cfg: dict | None = None,
 ) -> dict:
     """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。
 
-    燈號判定優先級：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
-    只要偵測到 HTTP 403、HTTP 404、連線逾時或抓取頁數為 0，一律優先顯示紅燈「連線異常」。
+    燈號判定優先級：手動檢視（藍燈）依設定直接標記；自動巡查來源則為 紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
     """
+    cfg_dict = cfg if isinstance(cfg, dict) else {}
     rec = health_sources.get(name) if isinstance(health_sources, dict) else None
+
+    if str(cfg_dict.get("mode", "")).lower() == "manual" or (
+        isinstance(rec, dict) and rec.get("status") == "manual"
+    ):
+        manual_note = str(
+            cfg_dict.get("manual_note")
+            or (rec.get("note") if isinstance(rec, dict) else "")
+            or "官網設有瀏覽器驗證機制，請點擊右側連結直接開啟官方專區檢視"
+        )
+        return {
+            "health_status": "manual",
+            "health_label": "手動檢視",
+            "health_note": manual_note,
+            "manual_link_label": str(cfg_dict.get("manual_link_label") or "前往官方專區 ↗"),
+            "http_status": None,
+            "last_run_count": page_count,
+            "prev_success_count": page_count,
+            "failure_count": 0,
+        }
+
     if isinstance(rec, dict) and rec.get("status") in ("ok", "warning", "error"):
         status = str(rec["status"])
         observed_count = int(rec.get("observed_count", page_count))
@@ -335,10 +356,13 @@ def build_health_summary(
     err_cnt = 0
     warn_cnt = 0
     ok_cnt = 0
+    manual_cnt = 0
 
     for s in sources_out:
         st_code = s.get("health_status", "ok")
-        if st_code == "error":
+        if st_code == "manual":
+            manual_cnt += 1
+        elif st_code == "error":
             err_cnt += 1
             alerts.append(
                 {
@@ -389,6 +413,7 @@ def build_health_summary(
         "overall_status": overall,
         "error_count": err_cnt,
         "warning_count": warn_cnt,
+        "manual_count": manual_cnt,
         "ok_count": ok_cnt,
         "alerts": alerts,
         "ai_audit": ai_audit,
@@ -736,7 +761,7 @@ def build() -> None:
         all_last_times.extend(last_times)
         last_checked = latest_taipei_str(last_times, default="尚未巡查")
         att_total = sum(len(p.get("attachments") or []) for p in pages_list)
-        health_info = resolve_source_health(name, len(pages_list), health_sources)
+        health_info = resolve_source_health(name, len(pages_list), health_sources, cfg)
 
         mode = str(cfg.get("mode", "crawl"))
         target_url = str(
@@ -745,7 +770,9 @@ def build() -> None:
         )
         prefixes = cfg.get("allowed_prefixes") or []
         prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-        if mode == "sitemap":
+        if mode == "manual":
+            mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
+        elif mode == "sitemap":
             mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
         elif mode == "board":
             mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"

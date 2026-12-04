@@ -35,11 +35,14 @@
   },
   {
     "name": "日本經濟產業省 METI",
-    "mode": "crawl",
+    "mode": "manual",
     "start_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
+    "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
     "allowed_host": "www.meti.go.jp",
     "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
-    "max_pages": 15
+    "max_pages": 0,
+    "manual_note": "官網設有瀏覽器驗證機制，請點擊右側連結直接開啟 METI 化審法專區檢視",
+    "manual_link_label": "開啟 METI 化審法專區 ↗"
   },
   {
     "name": "澳洲工業化學品署 AICIS",
