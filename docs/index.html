@@ -1835,6 +1835,70 @@
     }
 
     /* =================================================================
+       Dark Mode: War Room Soft Glow Gradients & Translucent Badges
+       Strictly scoped to Dark Mode so Light Mode remains untouched
+       ================================================================= */
+    html:not([data-theme="light"]) .kpi-focus-red {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.16) 0%, rgba(30, 41, 59, 0.95) 55%, #1E293B 100%);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-left: 4px solid var(--risk-red);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    html:not([data-theme="light"]) .cat-card-red {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.16) 0%, rgba(30, 41, 59, 0.95) 55%, #1E293B 100%);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-top: 3px solid var(--risk-red);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    html:not([data-theme="light"]) .kpi-focus-yellow {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, rgba(30, 41, 59, 0.95) 55%, #1E293B 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-left: 4px solid var(--risk-yellow);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    html:not([data-theme="light"]) .cat-card-yellow {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, rgba(30, 41, 59, 0.95) 55%, #1E293B 100%);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-top: 3px solid var(--risk-yellow);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    html:not([data-theme="light"]) .kpi-value-red,
+    html:not([data-theme="light"]) .cat-card-num-red {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #FCA5A5;
+      padding: 2px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    html:not([data-theme="light"]) .kpi-value-red .kpi-unit,
+    html:not([data-theme="light"]) .cat-card-num-red .cat-card-unit {
+      color: #FECACA;
+    }
+
+    html:not([data-theme="light"]) .kpi-value-yellow,
+    html:not([data-theme="light"]) .cat-card-num-yellow {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #FDE047;
+      padding: 2px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    html:not([data-theme="light"]) .kpi-value-yellow .kpi-unit,
+    html:not([data-theme="light"]) .cat-card-num-yellow .cat-card-unit {
+      color: #FEF08A;
+    }
+
+    /* =================================================================
        Light Presentation Mode: Highest-Priority Overrides (!important)
        Placed at end of stylesheet so cascade always wins (Dark untouched)
        ================================================================= */
