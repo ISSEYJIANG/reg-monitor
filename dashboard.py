@@ -11,7 +11,12 @@ import pandas as pd
 import streamlit as st
 
 from build_pages import (
+    REGION_ORDER,
+    SOURCE_DEFINITIONS,
+    SOURCE_REGIONS,
+    SOURCE_SHORT_NAMES,
     build_health_summary,
+    infer_sub_category,
     latest_taipei_str,
     load_crawl_health,
     now_taipei,
@@ -41,31 +46,6 @@ CATEGORIES_META: list[tuple[str, str, str]] = [
 CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_META}
 CAT_ORDER_MAP: dict[str, int] = {name: idx for idx, (name, _, _) in enumerate(CATEGORIES_META)}
 ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
-
-# 各來源機構簡稱與個別監測定義說明
-SOURCE_SHORT_NAMES: dict[str, str] = {
-    "斯德哥爾摩公約": "斯德哥爾摩公約",
-    "歐盟執委會環境總署 EC": "歐盟執委會 EC",
-    "美國 US EPA": "美國 US EPA",
-    "日本環境省 MOE": "日本環境省 MOE",
-    "日本經濟產業省 METI": "日本經產省 METI",
-    "澳洲工業化學品署 AICIS": "澳洲 AICIS",
-    "澳洲環境部 IChEMS": "澳洲 IChEMS",
-    "韓國化學物質安全院 NICS": "韓國 NICS",
-    "韓國 K-REACH 資訊系統": "韓國 K-REACH",
-}
-
-SOURCE_DEFINITIONS: dict[str, str] = {
-    "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
-    "歐盟執委會環境總署 EC": "歐盟執委會環境總署官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
-    "美國 US EPA": "美國環境保護署（EPA）PFAS 專責新聞與管制專區，追蹤聯邦飲用水標準、TSCA 申報與限制規範、PFAS 管制清單更新及最新執法政策。",
-    "日本環境省 MOE": "日本環境省化學物質審查與環境風險評估新聞專區，監測化審法審議結果、POPs 國內實施計畫、PFOS／PFOA 等物質環境基準與調查報告。",
-    "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
-    "澳洲工業化學品署 AICIS": "澳洲工業化學品導入計畫（AICIS）官方新聞與公告中心，監測工業化學品評估報告（含 PFAS 草案評估）、名錄（Inventory）增修與公眾諮詢。",
-    "澳洲環境部 IChEMS": "澳洲氣候變遷、能源、環境與水務部（DCCEEW）工業化學品環境管理標準（IChEMS）與 PFAS 專區，追蹤高關注持久性物質附表管制標準與修法路線圖。",
-    "韓國化學物質安全院 NICS": "韓國氣候能源環境部化學物質安全院（NICS）法令情報與行政預告專區，監測有害化學物質指定告示、化學物質危害性審查結果（유해성심사）及分類標示修訂。",
-    "韓國 K-REACH 資訊系統": "韓國化學物質資訊處理系統（K-REACH／화평법）官方公告專區，監測化學物質登錄、重點管理物質（중점관리물질）、豁免特例與試驗指引意見徵集。",
-}
 
 st.set_page_config(
     page_title="國際法規與趨勢監測儀表板",
@@ -360,88 +340,6 @@ def extract_iso_date(raw: str) -> str:
     return m.group(1) if m else ""
 
 
-def infer_sub_category(level: str, title: str, summary: str) -> str:
-    blob = f"{title} {summary}".lower()
-    if level == "重大":
-        if (
-            "annex xvii" in blob
-            or "附錄 17" in blob
-            or "附錄17" in blob
-            or ("reach" in blob and "k-reach" not in blob)
-        ):
-            return "REACH Annex XVII規定變動"
-        if any(
-            k in blob
-            for k in (
-                "pfas",
-                "pfos",
-                "pfoa",
-                "pfhxs",
-                "全氟",
-                "과불화화합물",
-                "과불화",
-            )
-        ):
-            return "PFAS管制清單更新"
-        if any(k in blob for k in ("豁免", "exemption", "면제", "특례")):
-            return "豁免到期"
-        if any(
-            k in blob
-            for k in (
-                "新增",
-                "列管",
-                "指定",
-                "第一種特定",
-                "중점관리물질",
-                "지정고시",
-                "유해화학물질",
-                "제한물질",
-                "금지물질",
-                "허가물질",
-                "인체급성유해성",
-                "인체만성유해성",
-                "생태유해성",
-                "ichems",
-                "inventory",
-            )
-        ):
-            return "新增列管物質"
-        return "管制加嚴"
-    else:
-        if any(
-            k in blob
-            for k in (
-                "諮詢",
-                "意見",
-                "consultation",
-                "views",
-                "comment",
-                "have your say",
-                "의견수렴",
-                "행정예고",
-                "입법예고",
-            )
-        ):
-            return "公眾諮詢"
-        if any(
-            k in blob
-            for k in (
-                "會議",
-                "締約",
-                "委員會",
-                "大會",
-                "meeting",
-                "poprc",
-                "회의",
-                "설명회",
-                "공청회",
-                "위원회",
-            )
-        ):
-            return "會議預告"
-        return "修法草案討論"
-
-
 def load_sources() -> list[dict]:
     if not SOURCES_PATH.exists():
         return []
@@ -548,7 +446,7 @@ def resolve_page_source(url: str, page_info: dict, host_to_name: dict[str, str])
     if isinstance(page_info, dict) and page_info.get("source"):
         return str(page_info["source"])
     host = (urlparse(url).hostname or "").lower()
-    for allowed_host, name in host_to_name.items():
+    for allowed_host, name in sorted(host_to_name.items(), key=lambda kv: len(kv[0]), reverse=True):
         if host == allowed_host or host.endswith("." + allowed_host):
             return name
     return "其他來源"
@@ -648,7 +546,7 @@ health_summary = build_health_summary(
 with st.sidebar:
     st.markdown("### 🛰️ 監測控制中心")
     st.caption(f"已納管來源：{len(source_names):,} 個國際官方機構")
-    st.caption("核心主題：PFAS、POPs、內分泌干擾物、REACH Annex XVII")
+    st.caption("核心主題：PFAS、POPs、汞（水俣）、內分泌干擾物、REACH / TSCA / K-REACH / 化審法")
     st.divider()
 
     if st.button("🚀 立即執行一次巡查", use_container_width=True, type="primary"):
@@ -734,7 +632,7 @@ with st.sidebar:
 st.markdown('<div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero-title">國際法規與趨勢監測儀表板</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">自動巡查公約、歐盟、美國、日本、澳洲、韓國官網變更，由 Gemini AI 判讀 PFAS / POPs / 內分泌干擾物 / REACH Annex XVII 與各國化學品管制動態</div>',
+    '<div class="hero-sub">自動巡查美國、韓國、澳洲、日本、歐盟與國際公約（水俣／斯德哥爾摩）官網變更，由 Gemini AI 判讀 PFAS / POPs / 汞 / 內分泌干擾物 / REACH / TSCA 與各國化學品管制動態</div>',
     unsafe_allow_html=True,
 )
 
@@ -759,44 +657,89 @@ if health_alerts or ai_failed_cnt > 0:
         unsafe_allow_html=True,
     )
 
-# --- 頂部純文字按鈕式國家／視角切換卡片 ---
+# --- 頂部區域板塊與機構視角切換卡片 ---
 GLOBAL_VIEW_KEY = "全球總覽"
-view_options = [GLOBAL_VIEW_KEY] + source_names
-if "selected_view" not in st.session_state or st.session_state["selected_view"] not in view_options:
-    st.session_state["selected_view"] = GLOBAL_VIEW_KEY
+source_region_map: dict[str, str] = {
+    name: str((cfg_by_name.get(name) or {}).get("region") or SOURCE_REGIONS.get(name, "其他"))
+    for name in source_names
+}
+region_names: list[str] = [r for r in REGION_ORDER if any(source_region_map[n] == r for n in source_names)]
+for n in source_names:
+    if source_region_map[n] not in region_names:
+        region_names.append(source_region_map[n])
 
-st.caption("點擊下方卡片切換檢視範圍（目前亮框為作用中視角）：")
-cards_per_row = 5 if len(view_options) > 6 else max(len(view_options), 1)
-for row_start in range(0, len(view_options), cards_per_row):
-    row_opts = view_options[row_start : row_start + cards_per_row]
-    nav_cols = st.columns(cards_per_row)
-    for col_idx, opt in enumerate(row_opts):
-        idx = row_start + col_idx
+region_options = [GLOBAL_VIEW_KEY] + region_names
+if "selected_region" not in st.session_state or st.session_state["selected_region"] not in region_options:
+    st.session_state["selected_region"] = GLOBAL_VIEW_KEY
+
+st.caption("1. 點擊下方板塊快速切換檢視區域（目前亮框為作用中板塊）：")
+reg_cols = st.columns(len(region_options))
+for r_idx, reg_opt in enumerate(region_options):
+    is_reg_active = st.session_state["selected_region"] == reg_opt
+    if reg_opt == GLOBAL_VIEW_KEY:
+        r_pages = sum(len(v) for v in state_by_source.values())
+        r_caption = f"全球總覽\n{len(source_names):,} 機構｜{r_pages:,} 頁"
+    else:
+        r_srcs = [n for n in source_names if source_region_map[n] == reg_opt]
+        r_pages = sum(len(state_by_source.get(n, [])) for n in r_srcs)
+        r_caption = f"【{reg_opt}】\n{len(r_srcs):,} 機構｜{r_pages:,} 頁"
+    if reg_cols[r_idx].button(
+        r_caption,
+        key=f"reg_btn_{r_idx}",
+        use_container_width=True,
+        type="primary" if is_reg_active else "secondary",
+    ):
+        st.session_state["selected_region"] = reg_opt
+        st.session_state["selected_view"] = GLOBAL_VIEW_KEY if reg_opt == GLOBAL_VIEW_KEY else f"region:{reg_opt}"
+        st.rerun()
+
+active_region = st.session_state["selected_region"]
+if active_region != GLOBAL_VIEW_KEY:
+    region_sources = [n for n in source_names if source_region_map[n] == active_region]
+    sub_view_options = [f"region:{active_region}"] + region_sources
+    if st.session_state.get("selected_view") not in sub_view_options:
+        st.session_state["selected_view"] = f"region:{active_region}"
+    st.caption(f"2. 細選【{active_region}】板塊內單一官方機構：")
+    sub_cols = st.columns(len(sub_view_options))
+    for s_idx, opt in enumerate(sub_view_options):
         is_active = st.session_state["selected_view"] == opt
-        if opt == GLOBAL_VIEW_KEY:
-            short_label = "全球總覽"
-            page_cnt = sum(len(v) for v in state_by_source.values())
+        if opt.startswith("region:"):
+            short_label = f"【{active_region}】全部"
+            page_cnt = sum(len(state_by_source.get(n, [])) for n in region_sources)
         else:
             short_label = SOURCE_SHORT_NAMES.get(opt, opt)
             page_cnt = len(state_by_source.get(opt, []))
-        btn_caption = f"{short_label}\n監測 {page_cnt:,} 頁"
-        if nav_cols[col_idx].button(
+        h_st = source_health_map.get(opt, {}).get("health_status", "ok") if not opt.startswith("region:") else "ok"
+        badge_dot = "🔵 " if h_st in ("manual_review", "manual") else ("🔴 " if h_st == "error" else "")
+        btn_caption = f"{badge_dot}{short_label}\n監測 {page_cnt:,} 頁"
+        if sub_cols[s_idx].button(
             btn_caption,
-            key=f"nav_btn_{idx}",
+            key=f"sub_nav_btn_{active_region}_{s_idx}",
             use_container_width=True,
             type="primary" if is_active else "secondary",
         ):
             st.session_state["selected_view"] = opt
             st.rerun()
+else:
+    st.session_state["selected_view"] = GLOBAL_VIEW_KEY
 
-selected_view = st.session_state["selected_view"]
-
-if selected_view == GLOBAL_VIEW_KEY:
+selected_view_key = st.session_state["selected_view"]
+if selected_view_key == GLOBAL_VIEW_KEY:
+    selected_view = GLOBAL_VIEW_KEY
+    active_source_names = source_names
     df = df_all.copy()
     active_pages = [p for plist in state_by_source.values() for p in plist]
+elif selected_view_key.startswith("region:"):
+    reg_name = selected_view_key.split(":", 1)[1]
+    selected_view = f"【{reg_name}】板塊總覽"
+    active_source_names = [n for n in source_names if source_region_map[n] == reg_name]
+    df = df_all[df_all["來源機構"].isin(active_source_names)].copy()
+    active_pages = [p for n in active_source_names for p in state_by_source.get(n, [])]
 else:
-    df = df_all[df_all["來源機構"] == selected_view].copy()
-    active_pages = state_by_source.get(selected_view, [])
+    selected_view = selected_view_key
+    active_source_names = [selected_view_key]
+    df = df_all[df_all["來源機構"] == selected_view_key].copy()
+    active_pages = state_by_source.get(selected_view_key, [])
 
 st.write("")
 
@@ -812,10 +755,10 @@ c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
 c3.metric("🔴 紅色警示（管制動態）", f"{red_count:,} 筆")
 c4.metric("🟡 黃色關注（程序動態）", f"{yellow_count:,} 筆")
 
-# --- 各國監測狀態總表（僅在「全球總覽」顯示，預設收合） ---
-if selected_view == GLOBAL_VIEW_KEY and source_names:
+# --- 各國監測狀態總表（在「全球總覽」與「區域板塊」視角顯示，預設收合） ---
+if (selected_view_key == GLOBAL_VIEW_KEY or selected_view_key.startswith("region:")) and active_source_names:
     st.divider()
-    with st.expander("各國／機構監測狀態總表", expanded=False):
+    with st.expander(f"各國／機構監測狀態總表（{selected_view}）", expanded=False):
         manual_cnt = int(health_summary.get("manual_count", 0))
         manual_part = f" ／ 手動檢視 {manual_cnt:,}" if manual_cnt > 0 else ""
         if health_summary.get("has_audit_log"):
@@ -832,7 +775,7 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
             )
 
         overview_rows_html = []
-        for name in source_names:
+        for name in active_source_names:
             pages_list = state_by_source.get(name, [])
             sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
             last_times = [p.get("last_checked", "") for p in pages_list if p.get("last_checked")]
@@ -877,9 +820,11 @@ if selected_view == GLOBAL_VIEW_KEY and source_names:
                         f"rel='noopener noreferrer' style='white-space:nowrap;'>{html.escape(m_link_lbl)}</a>"
                     )
 
+            reg_lbl = html.escape(source_region_map.get(name, ""))
+            reg_badge = f"<span class='seq-badge' style='margin-right:6px;'>{reg_lbl}</span>" if reg_lbl else ""
             overview_rows_html.append(
                 f"<tr>"
-                f"<td><b>{html.escape(name)}</b></td>"
+                f"<td>{reg_badge}<b>{html.escape(name)}</b></td>"
                 f"<td><span class='health-status-cell {st_cls}'><span class='health-dot {dot_cls}'></span>{html.escape(h_label)}</span></td>"
                 f"<td>{len(pages_list):,}</td>"
                 f"<td>{att_total:,}</td>"
@@ -1095,7 +1040,7 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             mode = str(s.get("mode", "crawl"))
             target_url = str(
                 s.get("display_url")
-                or (s.get("sitemap_url") if mode == "sitemap" else s.get("start_url", ""))
+                or (s.get("sitemap_url") if mode == "sitemap" else (s.get("api_url") if mode == "api" else s.get("start_url", "")))
             )
             safe_url = html.escape(target_url)
             prefixes = s.get("allowed_prefixes") or []
@@ -1104,6 +1049,10 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
                 mode_desc = f"單次禮貌探測／自動恢復（路徑：{prefix_str}）"
             elif mode == "manual":
                 mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
+            elif mode == "api":
+                mode_desc = f"官方開放 API 巡查（路徑：{prefix_str}）"
+            elif mode == "fixed_pages":
+                mode_desc = f"專區定點巡查（路徑：{prefix_str}）"
             elif mode == "sitemap":
                 mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
             elif mode == "board":
@@ -1112,11 +1061,13 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
                 mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
             definition = SOURCE_DEFINITIONS.get(
                 str(s.get("name", "")),
-                "監測該官方機構發布之 PFAS、POPs、內分泌干擾物與化學品管制法規異動。",
+                "監測該官方機構發布之 PFAS、POPs、汞、內分泌干擾物與化學品管制法規異動。",
             )
+            reg_lbl = html.escape(str(s.get("region") or SOURCE_REGIONS.get(str(s.get("name", "")), "")))
+            reg_badge = f"<span class='seq-badge' style='margin-right:6px;'>{reg_lbl}</span>" if reg_lbl else ""
             src_rows_html.append(
                 f"<tr>"
-                f"<td><b>{s_name}</b></td>"
+                f"<td>{reg_badge}<b>{s_name}</b></td>"
                 f"<td><a class='reg-link' href='{safe_url}' target='_blank'>{safe_url} ↗</a></td>"
                 f"<td>{html.escape(mode_desc)}</td>"
                 f"<td>{html.escape(definition)}</td>"

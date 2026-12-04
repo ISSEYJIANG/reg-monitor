@@ -220,6 +220,78 @@
       gap: 4px;
     }
 
+    .nav-group-header {
+      width: 100%;
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-group-header:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+      border-color: var(--border-soft);
+    }
+
+    .nav-group-header.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .nav-item-btn.nav-sub-item {
+      padding: 7px 10px 7px 14px;
+      font-size: 0.83rem;
+    }
+
+    .nav-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .nav-health-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .region-tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--pill-neutral-bg);
+      border: 1px solid var(--pill-neutral-border);
+      color: var(--pill-neutral-text);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .chip-manual {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: var(--health-manual-text);
+    }
+
     .nav-item-btn {
       width: 100%;
       display: flex;
@@ -2078,7 +2150,7 @@
         <div>
           <div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>
           <h1 class="hero-title">國際法規與趨勢監測儀表板</h1>
-          <p class="hero-sub">自動巡查公約、歐盟、美國、日本、澳洲、韓國官網變更，由 Gemini AI 判讀化學品管制動態</p>
+          <p class="hero-sub">自動巡查美國、韓國、澳洲、日本、歐盟與國際公約（水俣／斯德哥爾摩）官方網站變更，由 Gemini AI 判讀化學品管制動態</p>
         </div>
         <div class="header-actions">
           <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
@@ -2172,7 +2244,7 @@
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
-              <input id="keyword-input" class="filter-control" type="text" aria-label="關鍵字即時搜尋" placeholder="搜尋標題、中文摘要或機構（如 PFAS、EPA）..." />
+              <input id="keyword-input" class="filter-control" type="text" aria-label="關鍵字即時搜尋" placeholder="搜尋標題、中文摘要或機構（如 PFAS、TSCA、ECHA、水俣、化審法）..." />
               <button id="keyword-clear-btn" class="search-clear-btn" type="button" title="清除搜尋關鍵字" aria-label="清除搜尋關鍵字">✕</button>
             </div>
           </div>
@@ -2253,6 +2325,7 @@
 
   <script>
     const GLOBAL_VIEW = "全球總覽";
+    const REGION_VIEW_PREFIX = "region:";
     let DATA = null;
     const state = {
       selectedView: GLOBAL_VIEW,
@@ -2451,49 +2524,102 @@
       document.getElementById("crawl-modal").classList.toggle("open", isOpen);
     }
 
+    function getViewDisplayLabel(viewKey = state.selectedView) {
+      if (viewKey === GLOBAL_VIEW) return GLOBAL_VIEW;
+      if (viewKey.startsWith(REGION_VIEW_PREFIX)) {
+        return `【${viewKey.slice(REGION_VIEW_PREFIX.length)}】板塊總覽`;
+      }
+      return viewKey;
+    }
+
+    function getActiveSources(viewKey = state.selectedView) {
+      if (viewKey === GLOBAL_VIEW) {
+        return DATA.sources;
+      }
+      if (viewKey.startsWith(REGION_VIEW_PREFIX)) {
+        const reg = viewKey.slice(REGION_VIEW_PREFIX.length);
+        return DATA.sources.filter((s) => (s.region || "其他") === reg);
+      }
+      return DATA.sources.filter((s) => s.name === viewKey);
+    }
+
     function getViewRecords() {
       if (state.selectedView === GLOBAL_VIEW) {
         return DATA.records;
       }
-      return DATA.records.filter((r) => r.source === state.selectedView);
+      const activeNames = new Set(getActiveSources().map((s) => s.name));
+      return DATA.records.filter((r) => activeNames.has(r.source));
     }
 
     function renderSidebarNav() {
       const nav = document.getElementById("sidebar-nav-list");
+      const regions = Array.isArray(DATA.regions) && DATA.regions.length
+        ? DATA.regions
+        : (() => {
+            const grouped = new Map();
+            for (const s of DATA.sources) {
+              const r = s.region || "其他";
+              if (!grouped.has(r)) grouped.set(r, []);
+              grouped.get(r).push(s.name);
+            }
+            return Array.from(grouped.entries()).map(([name, sources]) => ({ name, sources }));
+          })();
+
       document.getElementById("sidebar-source-count").textContent =
-        `已納管 ${fmtNum(DATA.sources.length)} 個國際官方機構`;
+        `已納管 ${fmtNum(DATA.sources.length)} 個國際官方機構（${fmtNum(regions.length)} 大板塊）`;
 
-      const items = [
-        {
-          key: GLOBAL_VIEW,
-          label: "全球總覽",
-          count: DATA.records.length,
-        },
-        ...DATA.sources.map((s) => {
-          const recs = DATA.records.filter((r) => r.source === s.name);
-          return {
-            key: s.name,
-            label: s.short_name,
-            count: recs.length,
-          };
-        }),
-      ];
+      const sourceMap = new Map(DATA.sources.map((s) => [s.name, s]));
+      const recCountBySource = new Map();
+      for (const r of DATA.records) {
+        recCountBySource.set(r.source, (recCountBySource.get(r.source) || 0) + 1);
+      }
 
-      nav.innerHTML = items.map((item) => {
-        const isActive = state.selectedView === item.key;
-        return `
-          <button type="button" class="nav-item-btn ${isActive ? "active" : ""}" data-view="${esc(item.key)}" title="${esc(item.key)}">
-            <span class="nav-item-name">${esc(item.label)}</span>
-            <span class="nav-badge" title="有效動態筆數">${fmtNum(item.count)}</span>
+      const parts = [];
+      parts.push(`
+        <button type="button" class="nav-item-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="${esc(GLOBAL_VIEW)}">
+          <span class="nav-item-name">全球總覽</span>
+          <span class="nav-badge" title="有效動態筆數">${fmtNum(DATA.records.length)}</span>
+        </button>
+      `);
+
+      for (const reg of regions) {
+        const regKey = `${REGION_VIEW_PREFIX}${reg.name}`;
+        const regCount = reg.sources.reduce((acc, sn) => acc + (recCountBySource.get(sn) || 0), 0);
+        const regActive = state.selectedView === regKey;
+        parts.push(`
+          <button type="button" class="nav-group-header ${regActive ? "active" : ""}" data-view="${esc(regKey)}" title="檢視【${esc(reg.name)}】全部監測來源">
+            <span>【${esc(reg.name)}】</span>
+            <span class="nav-badge" title="板塊有效動態筆數">${fmtNum(regCount)}</span>
           </button>
-        `;
-      }).join("");
+        `);
+        for (const sName of reg.sources) {
+          const s = sourceMap.get(sName);
+          if (!s) continue;
+          const cnt = recCountBySource.get(s.name) || 0;
+          const isActive = state.selectedView === s.name;
+          const h = resolveDisplayHealth(s);
+          const dotCls = h.status === "error"
+            ? "health-dot-err"
+            : (h.status === "warning" ? "health-dot-warn" : ((h.status === "manual_review" || h.status === "manual") ? "health-dot-manual" : "health-dot-ok"));
+          parts.push(`
+            <button type="button" class="nav-item-btn nav-sub-item ${isActive ? "active" : ""}" data-view="${esc(s.name)}" title="${esc(s.name)}（${esc(h.label)}）">
+              <span class="nav-item-left">
+                <span class="nav-health-dot ${dotCls}" title="${esc(h.label)}"></span>
+                <span class="nav-item-name">${esc(s.short_name)}</span>
+              </span>
+              <span class="nav-badge" title="有效動態筆數">${fmtNum(cnt)}</span>
+            </button>
+          `);
+        }
+      }
 
-      const activeItem = items.find((i) => i.key === state.selectedView);
+      nav.innerHTML = parts.join("");
+
+      const activeSourceObj = sourceMap.get(state.selectedView);
       document.getElementById("mobile-view-chip").textContent =
-        activeItem ? activeItem.label : GLOBAL_VIEW;
+        activeSourceObj ? activeSourceObj.short_name : getViewDisplayLabel();
 
-      nav.querySelectorAll(".nav-item-btn").forEach((btn) => {
+      nav.querySelectorAll("[data-view]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.selectedView = btn.getAttribute("data-view");
           setMobileSidebarOpen(false);
@@ -2518,7 +2644,7 @@
       const isCriticalErr =
         s.health_status === "error" ||
         runCount <= 0 ||
-        Number(s.page_count || 0) <= 0 ||
+        (s.last_run_count == null && Number(s.page_count || 0) <= 0) ||
         [202, 403, 404, 500, 502, 503, 504].includes(httpCode) ||
         /HTTP\s*(202|403|404)|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0/i.test(rawNote);
 
@@ -2611,9 +2737,7 @@
     function renderKpisAndOverview() {
       renderHealthBanner();
       const viewRecs = getViewRecords();
-      const activeSources = state.selectedView === GLOBAL_VIEW
-        ? DATA.sources
-        : DATA.sources.filter((s) => s.name === state.selectedView);
+      const activeSources = getActiveSources();
 
       const totalPages = activeSources.reduce((acc, s) => acc + s.page_count, 0);
       const totalAtts = activeSources.reduce((acc, s) => acc + s.attachment_count, 0);
@@ -2656,14 +2780,15 @@
       `;
 
       const overviewEl = document.getElementById("overview-section");
-      if (state.selectedView !== GLOBAL_VIEW) {
+      if (state.selectedView !== GLOBAL_VIEW && !state.selectedView.startsWith(REGION_VIEW_PREFIX)) {
         overviewEl.innerHTML = "";
         return;
       }
 
       const summary = DATA.health_summary || {};
       const aiAudit = summary.ai_audit || {};
-      const evaluatedSources = DATA.sources.map((s) => ({ sourceObj: s, health: resolveDisplayHealth(s) }));
+      const overviewTargetSources = state.selectedView === GLOBAL_VIEW ? DATA.sources : activeSources;
+      const evaluatedSources = overviewTargetSources.map((s) => ({ sourceObj: s, health: resolveDisplayHealth(s) }));
       const errTotal = evaluatedSources.filter((x) => x.health.status === "error").length;
       const warnTotal = evaluatedSources.filter((x) => x.health.status === "warning").length;
       const manualTotal = evaluatedSources.filter((x) => x.health.status === "manual_review" || x.health.status === "manual").length;
@@ -2675,6 +2800,9 @@
       }
       if (warnTotal > 0) {
         headerChips.push(`<span class="accordion-health-chip chip-warn"><span class="health-dot health-dot-warn"></span>警告 ${fmtNum(warnTotal)}</span>`);
+      }
+      if (manualTotal > 0) {
+        headerChips.push(`<span class="accordion-health-chip chip-manual"><span class="health-dot health-dot-manual"></span>手動檢視 ${fmtNum(manualTotal)}</span>`);
       }
 
       const aiDetected = Number(aiAudit.changed_pages_detected || 0);
@@ -2707,9 +2835,10 @@
         const directLinkHtml = (isManual && s.display_url)
           ? `${linkSep}<a class="manual-direct-link" href="${esc(s.display_url)}" target="_blank" rel="noopener noreferrer">${esc(health.linkLabel || "請點擊開啟官網 ↗")}</a>`
           : "";
+        const regBadge = s.region ? `<span class="region-tag">${esc(s.region)}</span>` : "";
         return `
           <tr>
-            <td><b>${esc(s.name)}</b></td>
+            <td>${regBadge}<b>${esc(s.name)}</b></td>
             <td><span class="health-status-cell ${statusCls}"><span class="health-dot ${dotCls}"></span>${esc(hLabel)}</span></td>
             <td>${fmtNum(s.page_count)}</td>
             <td>${fmtNum(s.attachment_count)}</td>
@@ -2777,7 +2906,7 @@
     function renderCategoryGrid() {
       const viewRecs = getViewRecords();
       document.getElementById("cat-section-title").textContent =
-        `法規動態 8 大類別統計與定義（${state.selectedView}）`;
+        `法規動態 8 大類別統計與定義（${getViewDisplayLabel()}）`;
 
       document.getElementById("cat-grid-8").innerHTML = DATA.categories.map((cat) => {
         const cnt = viewRecs.filter((r) => r.sub_category === cat.name).length;
@@ -2840,7 +2969,7 @@
         const rangeLabel = state.activeTab === "archive"
           ? (state.showAllMonths ? "全期歸檔" : `超過 ${state.recentDays} 天封存`)
           : `近 ${state.recentDays} 天`;
-        scopeTag.textContent = `${state.selectedView}｜${rangeLabel}`;
+        scopeTag.textContent = `${getViewDisplayLabel()}｜${rangeLabel}`;
       }
 
       const listEl = document.getElementById("alert-list");
@@ -2856,7 +2985,7 @@
 
     function renderRecordsSection(filteredData) {
       document.getElementById("records-section-title").textContent =
-        `法規變更與處置紀錄（${state.selectedView}）`;
+        `法規變更與處置紀錄（${getViewDisplayLabel()}）`;
 
       const { filtered, recentRows, historyRows } = filteredData || getFilteredData();
 
@@ -2936,7 +3065,7 @@
 
       const rowsHtml = DATA.sources.map((s) => `
         <tr>
-          <td><b>${esc(s.name)}</b></td>
+          <td>${s.region ? `<span class="region-tag">${esc(s.region)}</span>` : ""}<b>${esc(s.name)}</b></td>
           <td><a class="reg-link" href="${esc(s.display_url)}" target="_blank" rel="noopener noreferrer">${esc(s.display_url)} ↗</a></td>
           <td>${esc(s.mode_desc)}</td>
           <td>${esc(s.definition)}</td>

@@ -80,28 +80,72 @@ CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_ME
 CAT_ORDER_MAP: dict[str, int] = {name: idx for idx, (name, _, _) in enumerate(CATEGORIES_META)}
 ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
 
+REGION_ORDER: list[str] = ["美國", "韓國", "澳洲", "日本", "歐盟", "國際公約"]
+
+SOURCE_REGIONS: dict[str, str] = {
+    "美國 US EPA": "美國",
+    "美國聯邦公報 Federal Register": "美國",
+    "美國國會法案 Congress.gov (H.R. 8016)": "美國",
+    "韓國國家法令情報中心": "韓國",
+    "韓國化學物質安全院 NICS": "韓國",
+    "韓國 K-REACH 資訊系統": "韓國",
+    "澳洲環境部 IChEMS": "澳洲",
+    "澳洲工業化學品署 AICIS": "澳洲",
+    "日本製品評價技術基盤機構 NITE": "日本",
+    "日本厚生勞動省 MHLW": "日本",
+    "日本環境省 MOE": "日本",
+    "日本經濟產業省 METI": "日本",
+    "歐洲化學品管理局 ECHA": "歐盟",
+    "歐盟化學品資料庫 ECHA Chem": "歐盟",
+    "歐盟執委會 European Commission": "歐盟",
+    "歐盟執委會環境總署 EC": "歐盟",
+    "歐盟官方入口 European Union": "歐盟",
+    "水俣公約 Minamata Convention": "國際公約",
+    "斯德哥爾摩公約": "國際公約",
+}
+
 SOURCE_SHORT_NAMES: dict[str, str] = {
-    "斯德哥爾摩公約": "斯德哥爾摩公約",
-    "歐盟執委會環境總署 EC": "歐盟執委會 EC",
     "美國 US EPA": "美國 US EPA",
-    "日本環境省 MOE": "日本環境省 MOE",
-    "日本經濟產業省 METI": "日本經產省 METI",
-    "澳洲工業化學品署 AICIS": "澳洲 AICIS",
-    "澳洲環境部 IChEMS": "澳洲 IChEMS",
+    "美國聯邦公報 Federal Register": "美國 Federal Register",
+    "美國國會法案 Congress.gov (H.R. 8016)": "美國國會 H.R. 8016",
+    "韓國國家法令情報中心": "韓國法令情報中心",
     "韓國化學物質安全院 NICS": "韓國 NICS",
     "韓國 K-REACH 資訊系統": "韓國 K-REACH",
+    "澳洲環境部 IChEMS": "澳洲 DCCEEW (IChEMS)",
+    "澳洲工業化學品署 AICIS": "澳洲 AICIS",
+    "日本製品評價技術基盤機構 NITE": "日本 NITE 化學情報",
+    "日本厚生勞動省 MHLW": "日本厚勞省 MHLW",
+    "日本環境省 MOE": "日本環境省 MOE",
+    "日本經濟產業省 METI": "日本經產省 METI",
+    "歐洲化學品管理局 ECHA": "歐盟 ECHA",
+    "歐盟化學品資料庫 ECHA Chem": "歐盟 ECHA Chem",
+    "歐盟執委會 European Commission": "歐盟執委會 EC",
+    "歐盟執委會環境總署 EC": "歐盟環境總署 DG ENV",
+    "歐盟官方入口 European Union": "歐盟官方入口 EU",
+    "水俣公約 Minamata Convention": "水俣公約 Minamata",
+    "斯德哥爾摩公約": "斯德哥爾摩公約",
 }
 
 SOURCE_DEFINITIONS: dict[str, str] = {
-    "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
-    "歐盟執委會環境總署 EC": "歐盟執委會環境總署官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
-    "美國 US EPA": "美國環境保護署（EPA）PFAS 專責新聞與管制專區，追蹤聯邦飲用水標準、TSCA 申報與限制規範、PFAS 管制清單更新及最新執法政策。",
-    "日本環境省 MOE": "日本環境省化學物質審查與環境風險評估新聞專區，監測化審法審議結果、POPs 國內實施計畫、PFOS／PFOA 等物質環境基準與調查報告。",
-    "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
-    "澳洲工業化學品署 AICIS": "澳洲工業化學品導入計畫（AICIS）官方新聞與公告中心，監測工業化學品評估報告（含 PFAS 草案評估）、名錄（Inventory）增修與公眾諮詢。",
-    "澳洲環境部 IChEMS": "澳洲氣候變遷、能源、環境與水務部（DCCEEW）工業化學品環境管理標準（IChEMS）與 PFAS 專區，追蹤高關注持久性物質附表管制標準與修法路線圖。",
+    "美國 US EPA": "美國環境保護署（EPA）化學品安全、TSCA 與 PFAS 專責管制專區，追蹤聯邦飲用水標準、TSCA 化學物質評估與限制規範、PFAS 清單更新及執法政策。",
+    "美國聯邦公報 Federal Register": "美國聯邦公報官方公開 API，專責監測 US EPA 發布之 TSCA、PFAS、汞及有毒化學物質最終規則（Rule）、提案（Proposed Rule）與官方公告。",
+    "美國國會法案 Congress.gov (H.R. 8016)": "美國國會官方法案系統，專門追蹤第 119 屆國會 H.R. 8016 法案 All Actions 最新審議進度、委員會動作與日期變動。",
+    "韓國國家法令情報中心": "韓國法制處國家法令情報中心（law.go.kr），鎖定《化學物質登錄及評估法（K-REACH）》與《化學物質管理法（CCA）》本法、施行令及施行規則修訂動態。",
     "韓國化學物質安全院 NICS": "韓國氣候能源環境部化學物質安全院（NICS）法令情報與行政預告專區，監測有害化學物質指定告示、化學物質危害性審查結果（유해성심사）及分類標示修訂。",
     "韓國 K-REACH 資訊系統": "韓國化學物質資訊處理系統（K-REACH／화평법）官方公告專區，監測化學物質登錄、重點管理物質（중점관리물질）、豁免特例與試驗指引意見徵集。",
+    "澳洲環境部 IChEMS": "澳洲氣候變遷、能源、環境與水資源部（DCCEEW）工業化學品環境管理標準（IChEMS）與化學品法規專區，追蹤高關注持久性物質附表管制標準、PFAS 與修法路線圖。",
+    "澳洲工業化學品署 AICIS": "澳洲工業化學品導入計畫（AICIS）官方新聞與公告中心，監測工業化學品評估報告（含 PFAS 草案評估）、名錄（Inventory）增修與公眾諮詢。",
+    "日本製品評價技術基盤機構 NITE": "日本 NITE 化學物質綜合情報提供系統（NITE-CHRIP）更新履歷與化審法專區，追蹤化審法第一種特定化學物質增修、政令改定及資料庫最新更新。",
+    "日本厚生勞動省 MHLW": "日本厚生勞動省化學物質安全對策、化審法、化管法、內分泌干擾物質、毒物劇物及勞動安全衛生法（安衛法 SDS／標籤義務）專區與最新公告。",
+    "日本環境省 MOE": "日本環境省化學物質審查與環境風險評估新聞專區，監測化審法審議結果、POPs 國內實施計畫、PFOS／PFOA 與甲基汞環境基準及調查報告。",
+    "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
+    "歐洲化學品管理局 ECHA": "歐洲化學品管理局（ECHA）官方首頁與 REACH／CLP 最新法規動態（支援英／德文頁面關鍵字判讀與繁體中文摘要），追蹤 SVHC、附錄 17 限制與公眾諮詢。",
+    "歐盟化學品資料庫 ECHA Chem": "歐洲化學品管理局新一代化學品資料庫（ECHA Chem），監測資料庫更新公告、物質註冊資訊與受管清單變動。",
+    "歐盟執委會 European Commission": "歐盟執委會總站環境與化學品永續策略專區（含歐洲綠色政綱、零污染與水資源韌性策略），追蹤歐盟高階環境與化學品政策方向。",
+    "歐盟執委會環境總署 EC": "歐盟執委會環境總署（DG Environment）官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
+    "歐盟官方入口 European Union": "歐盟官方總入口（european-union.europa.eu）環境政策與焦點新聞專區，追蹤跨機構環境與化學品治理重大政策新聞。",
+    "水俣公約 Minamata Convention": "聯合國《關於汞的水俣公約》官方網站，監測最新新聞（News）、締約方大會（COP）會議議程、汞產品／製程淘汰時程與決議文件更新。",
+    "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
 }
 
 
@@ -117,6 +161,7 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
     if level == "重大":
         if (
             "annex xvii" in blob
+            or "anhang xvii" in blob
             or "附錄 17" in blob
             or "附錄17" in blob
             or ("reach" in blob and "k-reach" not in blob)
@@ -124,10 +169,20 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
             return "REACH Annex XVII規定變動"
         if any(
             k in blob
-            for k in ("pfas", "pfos", "pfoa", "pfhxs", "全氟", "과불화화합물", "과불화")
+            for k in (
+                "pfas",
+                "pfos",
+                "pfoa",
+                "pfhxs",
+                "pfca",
+                "全氟",
+                "ペルフルオロ",
+                "과불화화합물",
+                "과불화",
+            )
         ):
             return "PFAS管制清單更新"
-        if any(k in blob for k in ("豁免", "exemption", "면제", "특례")):
+        if any(k in blob for k in ("豁免", "exemption", "ausnahme", "면제", "특례")):
             return "豁免到期"
         if any(
             k in blob
@@ -136,6 +191,9 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
                 "列管",
                 "指定",
                 "第一種特定",
+                "svhc",
+                "kandidatenliste",
+                "zulassung",
                 "중점관리물질",
                 "지정고시",
                 "유해화학물질",
@@ -147,6 +205,8 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
                 "생태유해성",
                 "ichems",
                 "inventory",
+                "snur",
+                "significant new use",
             )
         ):
             return "新增列管物質"
@@ -158,9 +218,12 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
                 "諮詢",
                 "意見",
                 "consultation",
+                "konsultation",
                 "views",
                 "comment",
                 "have your say",
+                "パブリックコメント",
+                "意見聴取",
                 "의견수렴",
                 "행정예고",
                 "입법예고",
@@ -175,11 +238,19 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
                 "委員會",
                 "大會",
                 "meeting",
+                "sitzung",
                 "poprc",
+                "cop-",
+                "cop6",
+                "cop7",
+                "minamata",
+                "水俣",
                 "회의",
                 "설명회",
                 "공청회",
                 "위원회",
+                "審議会",
+                "検討会",
             )
         ):
             return "會議預告"
@@ -190,7 +261,7 @@ def resolve_page_source(url: str, info: dict, host_to_name: dict[str, str]) -> s
     if isinstance(info, dict) and info.get("source"):
         return str(info["source"])
     host = (urlparse(url).hostname or "").lower()
-    for allowed_host, name in host_to_name.items():
+    for allowed_host, name in sorted(host_to_name.items(), key=lambda kv: len(kv[0]), reverse=True):
         if host == allowed_host or host.endswith("." + allowed_host):
             return name
     return "其他來源"
@@ -791,7 +862,7 @@ def build() -> None:
         mode = str(cfg.get("mode", "crawl"))
         target_url = str(
             cfg.get("display_url")
-            or (cfg.get("sitemap_url") if mode == "sitemap" else cfg.get("start_url", ""))
+            or (cfg.get("sitemap_url") if mode == "sitemap" else (cfg.get("api_url") if mode == "api" else cfg.get("start_url", "")))
         )
         prefixes = cfg.get("allowed_prefixes") or []
         prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
@@ -799,6 +870,10 @@ def build() -> None:
             mode_desc = f"單次禮貌探測／自動恢復（路徑：{prefix_str}）"
         elif mode == "manual":
             mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
+        elif mode == "api":
+            mode_desc = f"官方開放 API 巡查（路徑：{prefix_str}）"
+        elif mode == "fixed_pages":
+            mode_desc = f"專區定點巡查（路徑：{prefix_str}）"
         elif mode == "sitemap":
             mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
         elif mode == "board":
@@ -806,13 +881,15 @@ def build() -> None:
         else:
             mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
 
+        region = str(cfg.get("region") or SOURCE_REGIONS.get(name, "其他"))
         sources_out.append(
             {
                 "name": name,
                 "short_name": SOURCE_SHORT_NAMES.get(name, name),
+                "region": region,
                 "definition": SOURCE_DEFINITIONS.get(
                     name,
-                    "監測該官方機構發布之 PFAS、POPs、內分泌干擾物與化學品管制法規異動。",
+                    "監測該官方機構發布之 PFAS、POPs、汞、內分泌干擾物與化學品管制法規異動。",
                 ),
                 "mode": mode,
                 "mode_desc": mode_desc,
@@ -823,6 +900,21 @@ def build() -> None:
                 **health_info,
             }
         )
+
+    region_names: list[str] = []
+    for r_name in REGION_ORDER:
+        if any(s["region"] == r_name for s in sources_out):
+            region_names.append(r_name)
+    for s in sources_out:
+        if s["region"] not in region_names:
+            region_names.append(s["region"])
+    regions_out = [
+        {
+            "name": r_name,
+            "sources": [s["name"] for s in sources_out if s["region"] == r_name],
+        }
+        for r_name in region_names
+    ]
 
     generated_at = now_taipei().strftime("%Y-%m-%d %H:%M")
     last_updated = latest_taipei_str(all_last_times, default=generated_at)
@@ -837,6 +929,7 @@ def build() -> None:
         "categories": [
             {"name": n, "color": c, "desc": d} for n, c, d in CATEGORIES_META
         ],
+        "regions": regions_out,
         "sources": sources_out,
         "records": records,
     }

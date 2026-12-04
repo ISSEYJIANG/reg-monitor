@@ -1,73 +1,62 @@
 [
   {
-    "name": "斯德哥爾摩公約",
-    "mode": "crawl",
-    "start_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
-    "allowed_host": "chm.pops.int",
-    "allowed_prefixes": [],
-    "max_pages": 100
-  },
-  {
-    "name": "歐盟執委會環境總署 EC",
-    "mode": "sitemap",
-    "sitemap_url": "https://environment.ec.europa.eu/sitemap.xml",
-    "allowed_host": "environment.ec.europa.eu",
-    "allowed_prefixes": ["/news/", "/topics/chemicals"],
-    "max_pages": 0
-  },
-  {
     "name": "美國 US EPA",
+    "region": "美國",
     "mode": "sitemap",
     "sitemap_url": "https://www.epa.gov/sitemap.xml",
+    "display_url": "https://www.epa.gov/chemicals-under-tsca",
     "allowed_host": "www.epa.gov",
-    "allowed_prefixes": ["/pfas/"],
-    "max_pages": 0
-  },
-  {
-    "name": "日本環境省 MOE",
-    "mode": "board",
-    "board_type": "moe",
-    "start_url": "https://www.env.go.jp/press/chemi/index.html",
-    "display_url": "https://www.env.go.jp/press/chemi/index.html",
-    "allowed_host": "www.env.go.jp",
-    "allowed_prefixes": ["/press/"],
+    "allowed_prefixes": [
+      "/pfas/",
+      "/assessing-and-managing-chemicals-under-tsca",
+      "/chemicals-under-tsca"
+    ],
     "max_pages": 15
   },
   {
-    "name": "日本經濟產業省 METI",
+    "name": "美國聯邦公報 Federal Register",
+    "region": "美國",
+    "mode": "api",
+    "api_type": "federal_register",
+    "api_url": "https://www.federalregister.gov/api/v1/documents.json?conditions[agencies][]=environmental-protection-agency&conditions[type][]=RULE&conditions[type][]=PRORULE&conditions[type][]=NOTICE&conditions[term]=TSCA+OR+PFAS+OR+%22chemical+substance%22+OR+%22toxic+substances%22&per_page=15&order=newest",
+    "display_url": "https://www.federalregister.gov/agencies/environmental-protection-agency",
+    "allowed_host": "www.federalregister.gov",
+    "allowed_prefixes": ["/documents/"],
+    "max_pages": 15
+  },
+  {
+    "name": "美國國會法案 Congress.gov (H.R. 8016)",
+    "region": "美國",
     "mode": "probe_crawl",
-    "start_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
-    "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
-    "allowed_host": "www.meti.go.jp",
-    "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
-    "max_pages": 0,
-    "manual_note": "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
-    "manual_link_label": "請點擊開啟 METI 官網 ↗"
+    "start_url": "https://www.congress.gov/bill/119th-congress/house-bill/8016/all-actions",
+    "display_url": "https://www.congress.gov/bill/119th-congress/house-bill/8016/all-actions",
+    "allowed_host": "www.congress.gov",
+    "allowed_prefixes": ["/bill/119th-congress/house-bill/8016"],
+    "max_pages": 1,
+    "manual_note": "官網設 Cloudflare 瀏覽器驗證（系統定期單次禮貌探測，未放寬時請直達檢視 H.R. 8016 All Actions）",
+    "manual_link_label": "請點擊開啟 H.R. 8016 All Actions ↗"
   },
   {
-    "name": "澳洲工業化學品署 AICIS",
-    "mode": "sitemap",
-    "sitemap_url": "https://www.industrialchemicals.gov.au/sitemap.xml",
-    "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
-    "allowed_host": "www.industrialchemicals.gov.au",
-    "allowed_prefixes": ["/news-and-notices/"],
-    "max_pages": 15,
-    "use_cffi": true
-  },
-  {
-    "name": "澳洲環境部 IChEMS",
-    "mode": "crawl",
-    "start_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
-    "allowed_host": "www.dcceew.gov.au",
-    "allowed_prefixes": [
-      "/environment/protection/chemicals-management/national-standard",
-      "/environment/protection/chemicals-management/pfas"
+    "name": "韓國國家法令情報中心",
+    "region": "韓國",
+    "mode": "fixed_pages",
+    "start_url": "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률",
+    "page_urls": [
+      "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률",
+      "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률시행령",
+      "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률시행규칙",
+      "https://www.law.go.kr/법령/화학물질관리법",
+      "https://www.law.go.kr/법령/화학물질관리법시행령",
+      "https://www.law.go.kr/법령/화학물질관리법시행규칙"
     ],
-    "max_pages": 20,
-    "use_cffi": true
+    "display_url": "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률",
+    "allowed_host": "www.law.go.kr",
+    "allowed_prefixes": ["/법령/화학물질"],
+    "max_pages": 6
   },
   {
     "name": "韓國化學物質安全院 NICS",
+    "region": "韓國",
     "mode": "board",
     "board_type": "nics",
     "start_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
@@ -81,6 +70,7 @@
   },
   {
     "name": "韓國 K-REACH 資訊系統",
+    "region": "韓國",
     "mode": "board",
     "board_type": "kreach",
     "start_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
@@ -88,5 +78,204 @@
     "allowed_host": "kreach.mcee.go.kr",
     "allowed_prefixes": ["/repwrt/portal/"],
     "max_pages": 15
+  },
+  {
+    "name": "澳洲環境部 IChEMS",
+    "region": "澳洲",
+    "mode": "crawl",
+    "start_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
+    "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management",
+    "allowed_host": "www.dcceew.gov.au",
+    "allowed_prefixes": [
+      "/environment/protection/chemicals-management"
+    ],
+    "max_pages": 20,
+    "use_cffi": true
+  },
+  {
+    "name": "澳洲工業化學品署 AICIS",
+    "region": "澳洲",
+    "mode": "sitemap",
+    "sitemap_url": "https://www.industrialchemicals.gov.au/sitemap.xml",
+    "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
+    "allowed_host": "www.industrialchemicals.gov.au",
+    "allowed_prefixes": ["/news-and-notices/"],
+    "max_pages": 15,
+    "use_cffi": true
+  },
+  {
+    "name": "日本製品評價技術基盤機構 NITE",
+    "region": "日本",
+    "mode": "fixed_pages",
+    "start_url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
+    "page_urls": [
+      "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
+      "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/NextUpdateSchedule.html",
+      "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/systemTop",
+      "https://www.nite.go.jp/chem/kasinn/kasinn_index.html"
+    ],
+    "display_url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
+    "allowed_host": "nite.go.jp",
+    "allowed_prefixes": ["/chem/chrip/", "/chem/kasinn/"],
+    "max_pages": 6
+  },
+  {
+    "name": "日本厚生勞動省 MHLW",
+    "region": "日本",
+    "mode": "fixed_pages",
+    "start_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
+    "page_urls": [
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kashinhou_00001.html",
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kakanhou_00001.html",
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/edc.html",
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/dokugeki.html",
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/anzeneisei03.html"
+    ],
+    "discover_from_urls": [
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/anzeneisei03.html",
+      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kashinhou_00001.html"
+    ],
+    "discover_href_regex": "/stf/(?:newpage_\\d+|seisakunitsuite/bunya/(?:koyou_roudou/roudoukijun/anzen|kenkou_iryou/iyakuhin)/newpage_\\d+)\\.html$",
+    "display_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
+    "allowed_host": "www.mhlw.go.jp",
+    "allowed_prefixes": [
+      "/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
+      "/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/",
+      "/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/",
+      "/stf/newpage_"
+    ],
+    "max_pages": 12
+  },
+  {
+    "name": "日本環境省 MOE",
+    "region": "日本",
+    "mode": "board",
+    "board_type": "moe",
+    "start_url": "https://www.env.go.jp/press/chemi/index.html",
+    "display_url": "https://www.env.go.jp/press/chemi/index.html",
+    "allowed_host": "www.env.go.jp",
+    "allowed_prefixes": ["/press/"],
+    "max_pages": 15
+  },
+  {
+    "name": "日本經濟產業省 METI",
+    "region": "日本",
+    "mode": "probe_crawl",
+    "start_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
+    "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
+    "allowed_host": "www.meti.go.jp",
+    "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
+    "max_pages": 0,
+    "manual_note": "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
+    "manual_link_label": "請點擊開啟 METI 官網 ↗"
+  },
+  {
+    "name": "歐洲化學品管理局 ECHA",
+    "region": "歐盟",
+    "mode": "probe_crawl",
+    "start_url": "https://echa.europa.eu/de/home",
+    "display_url": "https://echa.europa.eu/de/home",
+    "allowed_host": "echa.europa.eu",
+    "allowed_prefixes": [
+      "/de/",
+      "/news-and-events/",
+      "/hot-topics/",
+      "/regulations/"
+    ],
+    "max_pages": 15,
+    "manual_note": "官網設 Azure WAF 驗證擋板（系統定期單次禮貌探測，未放寬時請直達檢視 REACH / CLP 德英文動態）",
+    "manual_link_label": "請點擊開啟 ECHA 官網 ↗"
+  },
+  {
+    "name": "歐盟化學品資料庫 ECHA Chem",
+    "region": "歐盟",
+    "mode": "probe_crawl",
+    "start_url": "https://chem.echa.europa.eu/",
+    "display_url": "https://chem.echa.europa.eu/",
+    "allowed_host": "chem.echa.europa.eu",
+    "allowed_prefixes": ["/"],
+    "max_pages": 5,
+    "manual_note": "官網採動態前端應用程式渲染（需瀏覽器互動查詢資料庫更新與清單變動，系統定期禮貌探測）",
+    "manual_link_label": "請點擊開啟 ECHA Chem ↗"
+  },
+  {
+    "name": "歐盟執委會 European Commission",
+    "region": "歐盟",
+    "mode": "sitemap",
+    "sitemap_url": "https://commission.europa.eu/sitemap.xml",
+    "display_url": "https://commission.europa.eu/topics/environment_en",
+    "allowed_host": "commission.europa.eu",
+    "allowed_prefixes": [
+      "/topics/environment",
+      "/strategy-and-policy/priorities-2019-2024/european-green-deal",
+      "/news-and-media/news/"
+    ],
+    "always_include_prefixes": [
+      "/topics/environment",
+      "/strategy-and-policy/priorities-2019-2024/european-green-deal"
+    ],
+    "url_suffix": "_en",
+    "url_keywords": [
+      "environment",
+      "chemical",
+      "pfas",
+      "reach",
+      "clp",
+      "mercury",
+      "pollution",
+      "green-deal",
+      "sustainab",
+      "toxic",
+      "hazardous",
+      "water-resilience"
+    ],
+    "max_pages": 15
+  },
+  {
+    "name": "歐盟執委會環境總署 EC",
+    "region": "歐盟",
+    "mode": "sitemap",
+    "sitemap_url": "https://environment.ec.europa.eu/sitemap.xml",
+    "display_url": "https://environment.ec.europa.eu/topics/chemicals_en",
+    "allowed_host": "environment.ec.europa.eu",
+    "allowed_prefixes": ["/news/", "/topics/chemicals"],
+    "max_pages": 0
+  },
+  {
+    "name": "歐盟官方入口 European Union",
+    "region": "歐盟",
+    "mode": "sitemap",
+    "sitemap_url": "https://european-union.europa.eu/sitemap.xml",
+    "display_url": "https://european-union.europa.eu/priorities-and-actions/actions-topic/environment_en",
+    "allowed_host": "european-union.europa.eu",
+    "allowed_prefixes": [
+      "/priorities-and-actions/actions-topic/environment",
+      "/news-and-events/featured-news",
+      "/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-chemicals-agency",
+      "/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-environment-agency"
+    ],
+    "url_suffix": "_en",
+    "max_pages": 15
+  },
+  {
+    "name": "水俣公約 Minamata Convention",
+    "region": "國際公約",
+    "mode": "sitemap",
+    "sitemap_url": "https://minamataconvention.org/sitemap.xml",
+    "display_url": "https://minamataconvention.org/en/news",
+    "allowed_host": "minamataconvention.org",
+    "allowed_prefixes": ["/en/news/", "/en/meetings/"],
+    "max_pages": 15
+  },
+  {
+    "name": "斯德哥爾摩公約",
+    "region": "國際公約",
+    "mode": "crawl",
+    "start_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
+    "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
+    "allowed_host": "chm.pops.int",
+    "allowed_prefixes": [],
+    "max_pages": 100
   }
 ]
