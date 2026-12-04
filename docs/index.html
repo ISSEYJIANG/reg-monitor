@@ -1,31 +1,95 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>國際法規與趨勢監測儀表板</title>
   <style>
+    /* =========================================
+       Theme Tokens: Deep Slate Dark (Default)
+       ========================================= */
     :root {
-      --bg-main: #0B1120;
-      --bg-sidebar: #0F172A;
-      --bg-card: #141B2D;
-      --bg-card-hover: #1A2740;
-      --bg-table-head: #1B253B;
-      --border: #1E293B;
-      --border-soft: #2A3954;
-      --text-primary: #F0F4F8;
+      --bg-main: #0F172A;
+      --bg-sidebar: #0B1221;
+      --bg-card: #1E293B;
+      --bg-card-hover: #263449;
+      --bg-subtle: #162033;
+      --bg-control: #0F172A;
+      --bg-control-hover: #172338;
+      --bg-table-head: #162033;
+      --bg-table-hover: #253349;
+      --bg-footer-bar: rgba(11, 18, 33, 0.85);
+      --bg-overlay: rgba(2, 6, 23, 0.72);
+      --border: #334155;
+      --border-soft: #334155;
+      --border-strong: #475569;
+      --text-primary: #F8FAFC;
       --text-body: #E2E8F0;
       --text-muted: #94A3B8;
       --text-dim: #64748B;
-      --cyan: #00D4FF;
+      --accent: #38BDF8;
+      --accent-strong: #0EA5E9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.45);
+      --accent-text: #7DD3FC;
       --link: #38BDF8;
-      --red: #FF4B7D;
-      --red-light: #FF6B93;
-      --red-badge: #FF85A6;
-      --yellow: #F59E0B;
-      --yellow-light: #FBBF24;
-      --yellow-badge: #FCD34D;
-      --sidebar-w: 268px;
+      --risk-red: #F87171;
+      --risk-red-text: #FCA5A5;
+      --risk-red-bg: rgba(248, 113, 113, 0.14);
+      --risk-red-border: rgba(248, 113, 113, 0.38);
+      --risk-yellow: #FBBF24;
+      --risk-yellow-text: #FDE68A;
+      --risk-yellow-bg: rgba(251, 191, 36, 0.14);
+      --risk-yellow-border: rgba(251, 191, 36, 0.38);
+      --pill-neutral-bg: #263449;
+      --pill-neutral-border: #3B4C66;
+      --pill-neutral-text: #CBD5E1;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
+      --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.5);
+      --sidebar-w: 264px;
+    }
+
+    /* =========================================
+       Theme Tokens: Light Presentation Mode
+       ========================================= */
+    html[data-theme="light"] {
+      --bg-main: #F8FAFC;
+      --bg-sidebar: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-card-hover: #F1F5F9;
+      --bg-subtle: #F8FAFC;
+      --bg-control: #FFFFFF;
+      --bg-control-hover: #F8FAFC;
+      --bg-table-head: #F1F5F9;
+      --bg-table-hover: #F8FAFC;
+      --bg-footer-bar: #F8FAFC;
+      --bg-overlay: rgba(15, 23, 42, 0.45);
+      --border: #E2E8F0;
+      --border-soft: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text-primary: #0F172A;
+      --text-body: #334155;
+      --text-muted: #64748B;
+      --text-dim: #64748B;
+      --accent: #0284C7;
+      --accent-strong: #0369A1;
+      --accent-soft: rgba(2, 132, 199, 0.08);
+      --accent-border: rgba(2, 132, 199, 0.35);
+      --accent-text: #0369A1;
+      --link: #0284C7;
+      --risk-red: #F87171;
+      --risk-red-text: #B91C1C;
+      --risk-red-bg: #FEF2F2;
+      --risk-red-border: #FECACA;
+      --risk-yellow: #FBBF24;
+      --risk-yellow-text: #B45309;
+      --risk-yellow-bg: #FFFBEB;
+      --risk-yellow-border: #FDE68A;
+      --pill-neutral-bg: #F1F5F9;
+      --pill-neutral-border: #CBD5E1;
+      --pill-neutral-text: #334155;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-elevated: 0 14px 32px rgba(15, 23, 42, 0.14);
     }
 
     * {
@@ -38,6 +102,24 @@
       color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Inline Status Dots (No Emoji) */
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot-red {
+      background: var(--risk-red);
+    }
+
+    .dot-yellow {
+      background: var(--risk-yellow);
     }
 
     /* App Shell Layout */
@@ -58,7 +140,7 @@
       display: flex;
       flex-direction: column;
       z-index: 200;
-      transition: transform 0.24s ease;
+      transition: transform 0.24s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .sidebar-header {
@@ -71,9 +153,9 @@
     }
 
     .sidebar-brand-title {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 800;
-      color: #FFFFFF;
+      color: var(--text-primary);
       letter-spacing: 0.02em;
     }
 
@@ -87,11 +169,11 @@
       display: none;
       background: transparent;
       border: 1px solid var(--border-soft);
-      color: #CBD5E1;
+      color: var(--text-body);
       border-radius: 8px;
       width: 32px;
       height: 32px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       cursor: pointer;
     }
 
@@ -102,7 +184,7 @@
     }
 
     .sidebar-section-label {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--text-dim);
@@ -126,8 +208,8 @@
       border-radius: 9px;
       border: 1px solid transparent;
       background: transparent;
-      color: #CBD5E1;
-      font-size: 0.9rem;
+      color: var(--text-body);
+      font-size: 0.88rem;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
@@ -136,16 +218,16 @@
     }
 
     .nav-item-btn:hover {
-      background: rgba(30, 51, 84, 0.55);
-      color: #FFFFFF;
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
     }
 
     .nav-item-btn.active {
-      background: linear-gradient(90deg, rgba(0, 212, 255, 0.18) 0%, rgba(11, 49, 78, 0.45) 100%);
-      border-color: rgba(0, 212, 255, 0.55);
-      color: #FFFFFF;
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
       font-weight: 700;
-      box-shadow: inset 3px 0 0 var(--cyan);
+      box-shadow: inset 3px 0 0 var(--accent);
     }
 
     .nav-item-name {
@@ -164,28 +246,28 @@
       height: 21px;
       padding: 0 7px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      background: #1E293B;
-      color: #94A3B8;
+      background: var(--pill-neutral-bg);
+      color: var(--text-muted);
       flex-shrink: 0;
     }
 
     .nav-item-btn.active .nav-badge {
-      background: rgba(0, 212, 255, 0.22);
-      color: #7DD3FC;
+      background: var(--accent-soft);
+      color: var(--accent-text);
     }
 
     .nav-badge.has-red {
-      background: rgba(255, 75, 125, 0.2);
-      color: var(--red-badge);
-      border: 1px solid rgba(255, 75, 125, 0.45);
+      background: var(--risk-red-bg);
+      color: var(--risk-red-text);
+      border: 1px solid var(--risk-red-border);
     }
 
     .sidebar-footer {
       padding: 14px 14px 16px;
       border-top: 1px solid var(--border);
-      background: rgba(11, 17, 32, 0.55);
+      background: var(--bg-footer-bar);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -193,36 +275,34 @@
 
     .btn-crawl-cta {
       width: 100%;
-      padding: 10px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--cyan);
-      background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 55%, #06B6D4 100%);
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--accent-strong);
+      background: var(--accent-strong);
       color: #FFFFFF;
-      font-size: 0.9rem;
-      font-weight: 800;
+      font-size: 0.88rem;
+      font-weight: 700;
       font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      box-shadow: 0 4px 14px rgba(0, 212, 255, 0.25);
+      gap: 7px;
       transition: all 0.16s ease;
     }
 
     .btn-crawl-cta:hover {
+      filter: brightness(1.08);
       transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4);
-      filter: brightness(1.06);
     }
 
     .status-pill {
       background: var(--bg-card);
-      border: 1px solid var(--border-soft);
-      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
       padding: 8px 11px;
-      font-size: 0.8rem;
-      color: #CBD5E1;
+      font-size: 0.78rem;
+      color: var(--text-body);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -233,7 +313,7 @@
       height: 8px;
       border-radius: 50%;
       background: #10B981;
-      box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
       flex-shrink: 0;
     }
 
@@ -241,7 +321,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: var(--bg-overlay);
       z-index: 180;
     }
 
@@ -262,10 +342,10 @@
     .mobile-menu-btn {
       background: var(--bg-card);
       border: 1px solid var(--border-soft);
-      color: #F8FAFC;
+      color: var(--text-primary);
       border-radius: 8px;
       padding: 7px 12px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
@@ -274,7 +354,7 @@
     .mobile-view-chip {
       font-size: 0.84rem;
       font-weight: 700;
-      color: var(--cyan);
+      color: var(--accent);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -284,7 +364,7 @@
     .main-content {
       flex: 1;
       min-width: 0;
-      padding: 20px 28px 48px;
+      padding: 22px 28px 48px;
       max-width: 1320px;
       margin: 0 auto;
       width: 100%;
@@ -297,29 +377,29 @@
       align-items: flex-end;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .hero-tag {
-      color: var(--cyan);
-      font-size: 0.76rem;
+      color: var(--accent);
+      font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.12em;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
 
     .hero-title {
-      font-size: 1.65rem;
+      font-size: 1.62rem;
       font-weight: 800;
       margin: 0 0 4px;
-      color: #FFFFFF;
-      line-height: 1.2;
+      color: var(--text-primary);
+      line-height: 1.22;
       text-align: left;
     }
 
     .hero-sub {
       color: var(--text-muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       margin: 0;
     }
 
@@ -332,47 +412,84 @@
 
     .mini-badge {
       background: var(--bg-card);
-      border: 1px solid var(--border-soft);
+      border: 1px solid var(--border);
       border-radius: 999px;
       padding: 5px 11px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
-      color: #CBD5E1;
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
+      box-shadow: var(--shadow-card);
     }
 
     .mini-badge b {
-      color: #F8FAFC;
+      color: var(--text-primary);
+    }
+
+    .btn-theme-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-card);
+      transition: all 0.16s ease;
+    }
+
+    .btn-theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .btn-theme-toggle svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
     }
 
     .btn-download-pdf {
-      background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 55%, #06B6D4 100%);
-      border: 1px solid var(--cyan);
+      background: var(--accent-strong);
+      border: 1px solid var(--accent-strong);
       color: #FFFFFF;
-      font-weight: 800;
-      font-size: 0.84rem;
+      font-weight: 700;
+      font-size: 0.82rem;
       padding: 7px 14px;
       border-radius: 999px;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0, 212, 255, 0.28);
-      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
     }
 
     .btn-download-pdf:hover {
-      box-shadow: 0 6px 18px rgba(0, 212, 255, 0.45);
+      filter: brightness(1.08);
       transform: translateY(-1px);
-      filter: brightness(1.06);
+    }
+
+    .btn-download-pdf svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
     }
 
     .btn-download-csv {
-      background: transparent;
+      background: var(--bg-card);
       border: 1px solid var(--border-soft);
-      color: var(--text-muted);
+      color: var(--text-body);
       font-weight: 600;
       font-size: 0.78rem;
       padding: 6px 11px;
@@ -384,29 +501,34 @@
     }
 
     .btn-download-csv:hover {
-      border-color: var(--cyan);
-      color: #F8FAFC;
-      background: rgba(20, 27, 45, 0.9);
+      border-color: var(--accent);
+      color: var(--text-primary);
+      background: var(--bg-card-hover);
     }
 
     /* Section */
     .divider {
       border: none;
       border-top: 1px solid var(--border);
-      margin: 20px 0 16px;
+      margin: 22px 0 18px;
     }
 
     .section-title {
-      font-size: 1.18rem;
+      font-size: 1.12rem;
       font-weight: 700;
       margin: 0 0 4px;
-      color: #F8FAFC;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
     }
 
     .caption {
       color: var(--text-muted);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     /* Focused 2-Card KPI Row */
@@ -414,7 +536,7 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     .kpi-focus-card {
@@ -426,23 +548,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      box-shadow: var(--shadow-card);
     }
 
     .kpi-focus-red {
-      border-left: 4px solid var(--red);
-      background: linear-gradient(90deg, rgba(255, 75, 125, 0.12) 0%, #141B2D 55%);
+      border-left: 4px solid var(--risk-red);
     }
 
     .kpi-focus-yellow {
-      border-left: 4px solid var(--yellow);
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, #141B2D 55%);
+      border-left: 4px solid var(--risk-yellow);
     }
 
     .kpi-label {
       font-size: 0.94rem;
       font-weight: 700;
-      color: #F8FAFC;
-      margin-bottom: 2px;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
     .kpi-sub {
@@ -451,14 +575,23 @@
     }
 
     .kpi-value {
-      font-size: 2rem;
+      font-size: 1.95rem;
       font-weight: 800;
       line-height: 1;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value-red {
+      color: var(--risk-red-text);
+    }
+
+    .kpi-value-yellow {
+      color: var(--risk-yellow-text);
     }
 
     .kpi-unit {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text-muted);
       margin-left: 4px;
@@ -480,16 +613,15 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      box-shadow: var(--shadow-card);
     }
 
     .cat-card-red {
-      border-top: 3px solid var(--red);
-      background: linear-gradient(180deg, rgba(255, 75, 125, 0.08) 0%, #141B2D 45%);
+      border-top: 3px solid var(--risk-red);
     }
 
     .cat-card-yellow {
-      border-top: 3px solid var(--yellow);
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, #141B2D 45%);
+      border-top: 3px solid var(--risk-yellow);
     }
 
     .cat-card-head {
@@ -501,30 +633,35 @@
     }
 
     .cat-card-title {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
-      color: #F8FAFC;
+      color: var(--text-primary);
       line-height: 1.3;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .cat-card-num-red {
-      font-size: 1.55rem;
+      font-size: 1.48rem;
       font-weight: 800;
-      color: var(--red-light);
+      color: var(--risk-red-text);
       line-height: 1;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .cat-card-num-yellow {
-      font-size: 1.55rem;
+      font-size: 1.48rem;
       font-weight: 800;
-      color: var(--yellow-light);
+      color: var(--risk-yellow-text);
       line-height: 1;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .cat-card-unit {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-muted);
       margin-left: 2px;
@@ -533,112 +670,80 @@
     .cat-card-desc {
       font-size: 0.78rem;
       color: var(--text-muted);
-      line-height: 1.42;
-      border-top: 1px solid #222F46;
+      line-height: 1.45;
+      border-top: 1px solid var(--border);
       padding-top: 6px;
     }
 
-    /* Alert Cards */
-    .alert-card {
-      background: linear-gradient(135deg, #1E1B2E 0%, #2B1628 100%);
-      border: 1px solid var(--red);
-      border-radius: 12px;
-      padding: 13px 18px;
-      margin-bottom: 10px;
-    }
-
-    .alert-title {
-      color: var(--red-light);
-      font-weight: 700;
-      font-size: 0.98rem;
-      margin-bottom: 6px;
-    }
-
-    .alert-line {
-      font-size: 0.9rem;
-      color: var(--text-body);
-      margin-bottom: 5px;
-    }
-
-    .alert-link {
-      color: var(--cyan);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.88rem;
-    }
-
-    .alert-link:hover {
-      text-decoration: underline;
-    }
-
-    /* Info Box */
-    .info-box {
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #BAE6FD;
-      border-radius: 10px;
-      padding: 12px 15px;
-      font-size: 0.9rem;
-    }
-
-    /* Filter Bar */
+    /* Compact Single-Row Filter Toolbar */
     .filter-panel {
-      background: linear-gradient(135deg, rgba(16, 44, 74, 0.88) 0%, rgba(22, 34, 58, 0.92) 100%);
-      border: 1px solid rgba(0, 212, 255, 0.35);
-      border-radius: 14px;
-      padding: 15px 17px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
       margin-bottom: 14px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(0, 212, 255, 0.14);
+      box-shadow: var(--shadow-card);
     }
 
-    .filter-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 2.2fr 1.6fr 1.1fr;
-      gap: 12px;
-      align-items: end;
+    .filter-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
-    .filter-group {
+    .toolbar-item {
       min-width: 0;
+      display: flex;
+      align-items: center;
     }
 
-    .filter-group > label {
-      display: block;
-      font-size: 0.84rem;
-      color: #7DD3FC;
-      margin-bottom: 6px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+    .toolbar-color {
+      flex: 0 1 168px;
+    }
+
+    .toolbar-cat {
+      flex: 1 1 210px;
+      min-width: 185px;
+    }
+
+    .toolbar-days {
+      flex: 0 1 136px;
+    }
+
+    .toolbar-search {
+      flex: 1.5 1 250px;
+      min-width: 210px;
     }
 
     .filter-control {
       width: 100%;
-      height: 44px;
-      background: #233B61;
-      border: 1.5px solid rgba(56, 189, 248, 0.65);
-      color: #F8FAFC;
-      border-radius: 10px;
-      padding: 0 12px;
-      font-size: 0.9rem;
+      height: 36px;
+      background: var(--bg-control);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 0.85rem;
       font-family: inherit;
       outline: none;
-      transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .filter-control:hover {
-      background: #2A4673;
-      border-color: var(--cyan);
+      background: var(--bg-control-hover);
+      border-color: var(--border-strong);
     }
 
     .filter-control:focus,
     .multiselect-wrap.open .multiselect-trigger {
-      background: #2A4673;
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.25);
+      background: var(--bg-control-hover);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     .filter-control::placeholder {
-      color: #93B4D8;
+      color: var(--text-muted);
     }
 
     select.filter-control {
@@ -646,8 +751,57 @@
     }
 
     select.filter-control option {
-      background: #16243D;
-      color: #F8FAFC;
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    /* Search Box inside Compact Toolbar */
+    .search-box {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-box .filter-control {
+      padding-left: 31px;
+      padding-right: 28px;
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 7px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: var(--pill-neutral-bg);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .search-clear-btn.visible {
+      display: inline-flex;
+    }
+
+    .search-clear-btn:hover {
+      background: var(--risk-red-bg);
+      color: var(--risk-red-text);
     }
 
     /* Single-Row Multiselect Dropdown */
@@ -668,7 +822,7 @@
     .multiselect-display {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex: 1;
       min-width: 0;
       overflow: hidden;
@@ -676,14 +830,16 @@
     }
 
     .multiselect-placeholder {
-      color: #E2E8F0;
+      color: var(--text-body);
       font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .multiselect-actions {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
@@ -691,24 +847,24 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: rgba(148, 163, 184, 0.22);
-      color: #E2E8F0;
-      font-size: 0.72rem;
+      background: var(--pill-neutral-bg);
+      color: var(--text-muted);
+      font-size: 0.7rem;
       line-height: 1;
-      transition: background 0.15s ease, color 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
     .multiselect-inline-clear:hover {
-      background: rgba(255, 75, 125, 0.35);
-      color: #FFFFFF;
+      background: var(--risk-red-bg);
+      color: var(--risk-red-text);
     }
 
     .multiselect-chevron {
-      color: #7DD3FC;
-      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
       transition: transform 0.18s ease;
     }
 
@@ -719,12 +875,12 @@
     .dd-pill {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 3px 8px;
+      gap: 4px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      max-width: 155px;
+      max-width: 145px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -732,27 +888,27 @@
     }
 
     .dd-pill-red {
-      background: rgba(255, 75, 125, 0.24);
-      border: 1px solid var(--red);
-      color: #FFD0DE;
+      background: var(--risk-red-bg);
+      border: 1px solid var(--risk-red-border);
+      color: var(--risk-red-text);
     }
 
     .dd-pill-yellow {
-      background: rgba(245, 158, 11, 0.24);
-      border: 1px solid var(--yellow);
-      color: #FEF08A;
+      background: var(--risk-yellow-bg);
+      border: 1px solid var(--risk-yellow-border);
+      color: var(--risk-yellow-text);
     }
 
     .dd-pill-more {
       display: inline-flex;
       align-items: center;
-      padding: 3px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      background: rgba(0, 212, 255, 0.18);
-      border: 1px solid rgba(0, 212, 255, 0.55);
-      color: #BAE6FD;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
       flex-shrink: 0;
     }
 
@@ -762,11 +918,12 @@
       top: calc(100% + 6px);
       left: 0;
       right: 0;
+      min-width: 240px;
       z-index: 120;
-      background: #16243D;
-      border: 1.5px solid rgba(0, 212, 255, 0.55);
-      border-radius: 12px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      box-shadow: var(--shadow-elevated);
       overflow: hidden;
     }
 
@@ -778,164 +935,292 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
-      background: #111D33;
-      border-bottom: 1px solid #263A5C;
-      font-size: 0.8rem;
-      color: #94A3B8;
+      padding: 8px 11px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
     }
 
     .multiselect-clear-btn {
-      background: rgba(255, 75, 125, 0.16);
-      border: 1px solid rgba(255, 75, 125, 0.5);
-      color: #FDA4AF;
+      background: var(--risk-red-bg);
+      border: 1px solid var(--risk-red-border);
+      color: var(--risk-red-text);
       border-radius: 6px;
-      padding: 3px 9px;
-      font-size: 0.76rem;
+      padding: 2px 8px;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: filter 0.14s ease;
     }
 
     .multiselect-clear-btn:hover {
-      background: rgba(255, 75, 125, 0.3);
-      color: #FFFFFF;
+      filter: brightness(1.08);
     }
 
     .multiselect-options {
-      max-height: 380px;
+      max-height: 340px;
       overflow-y: auto;
       padding: 6px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .multiselect-option {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
       border: 1px solid transparent;
       background: transparent;
-      color: #E2E8F0;
-      font-size: 0.86rem;
+      color: var(--text-body);
+      font-size: 0.84rem;
       font-family: inherit;
       cursor: pointer;
       text-align: left;
-      transition: background 0.13s ease, border-color 0.13s ease;
+      transition: background-color 0.13s ease, border-color 0.13s ease;
     }
 
     .multiselect-option:hover {
-      background: #203456;
+      background: var(--bg-card-hover);
     }
 
     .multiselect-option.checked-red {
-      background: rgba(255, 75, 125, 0.18);
-      border-color: rgba(255, 75, 125, 0.65);
-      color: #FFE4EC;
+      background: var(--risk-red-bg);
+      border-color: var(--risk-red-border);
+      color: var(--risk-red-text);
       font-weight: 700;
     }
 
     .multiselect-option.checked-yellow {
-      background: rgba(245, 158, 11, 0.18);
-      border-color: rgba(245, 158, 11, 0.65);
-      color: #FEF3C7;
+      background: var(--risk-yellow-bg);
+      border-color: var(--risk-yellow-border);
+      color: var(--risk-yellow-text);
       font-weight: 700;
     }
 
     .opt-box {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 4px;
-      border: 1.5px solid #64748B;
+      border: 1.5px solid var(--border-strong);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       flex-shrink: 0;
-      background: #0F172A;
+      background: var(--bg-control);
       color: transparent;
     }
 
     .multiselect-option.checked-red .opt-box {
-      background: var(--red);
-      border-color: var(--red);
+      background: var(--risk-red);
+      border-color: var(--risk-red);
       color: #FFFFFF;
     }
 
     .multiselect-option.checked-yellow .opt-box {
-      background: var(--yellow);
-      border-color: var(--yellow);
-      color: #0B1120;
+      background: var(--risk-yellow);
+      border-color: var(--risk-yellow);
+      color: #0F172A;
     }
 
     /* Tabs */
     .tabs-bar {
       display: flex;
-      gap: 8px;
-      border-bottom: 1px solid var(--border-soft);
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
       margin-bottom: 12px;
     }
 
     .tab-btn {
       background: transparent;
       border: none;
-      border-bottom: 3px solid transparent;
+      border-bottom: 2.5px solid transparent;
       color: var(--text-muted);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
-      padding: 9px 14px;
+      padding: 8px 14px;
       cursor: pointer;
       font-family: inherit;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
     }
 
     .tab-btn.active {
-      color: var(--cyan);
-      border-bottom-color: var(--cyan);
+      color: var(--accent);
+      border-bottom-color: var(--accent);
     }
 
-    /* Tables */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
-
-    .reg-table {
-      width: 100%;
-      table-layout: fixed;
-      border-collapse: collapse;
-      background: var(--bg-card);
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      font-size: 0.88rem;
+    /* Record Cards (Left 4px Risk Status Bar + Unified Aligned Capsule Badges) */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       margin-top: 6px;
     }
 
-    .reg-table th {
-      background: var(--bg-table-head);
-      color: var(--text-muted);
+    .record-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      border-radius: 10px;
+      padding: 13px 16px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .record-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .record-card-red {
+      border-left-color: var(--risk-red);
+    }
+
+    .record-card-red:hover {
+      border-left-color: var(--risk-red);
+    }
+
+    .record-card-yellow {
+      border-left-color: var(--risk-yellow);
+    }
+
+    .record-card-yellow:hover {
+      border-left-color: var(--risk-yellow);
+    }
+
+    .record-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .record-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Uniform-Size Capsule Badges */
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .pill-date {
+      background: var(--pill-neutral-bg);
+      border-color: var(--pill-neutral-border);
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
       font-weight: 700;
-      text-align: left;
-      padding: 11px 10px;
-      border-bottom: 1px solid #293548;
     }
 
-    .reg-table td {
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--border);
+    .pill-source {
+      background: var(--bg-subtle);
+      border-color: var(--border-soft);
+      color: var(--pill-neutral-text);
+    }
+
+    .pill-cat-red {
+      background: var(--risk-red-bg);
+      border-color: var(--risk-red-border);
+      color: var(--risk-red-text);
+      font-weight: 700;
+    }
+
+    .pill-cat-yellow {
+      background: var(--risk-yellow-bg);
+      border-color: var(--risk-yellow-border);
+      color: var(--risk-yellow-text);
+      font-weight: 700;
+    }
+
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .pill-cat-red .pill-dot {
+      background: var(--risk-red);
+    }
+
+    .pill-cat-yellow .pill-dot {
+      background: var(--risk-yellow);
+    }
+
+    .record-crawl-time {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .record-title {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .record-summary {
+      margin: 0;
+      font-size: 0.87rem;
       color: var(--text-body);
-      vertical-align: top;
-      white-space: normal;
-      word-break: break-word;
-      line-height: 1.52;
+      line-height: 1.58;
     }
 
-    .reg-table tr:hover td {
-      background: #192236;
+    .record-action {
+      margin-top: 9px;
+      padding: 7px 11px;
+      border-radius: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--text-body);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      line-height: 1.5;
+    }
+
+    .record-action-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .record-action-text {
+      color: var(--text-body);
+    }
+
+    .record-footer-link {
+      margin-top: 8px;
+      font-size: 0.82rem;
     }
 
     .reg-link {
@@ -948,71 +1233,120 @@
       text-decoration: underline;
     }
 
-    .cat-badge-red {
-      display: inline-block;
-      background: rgba(255, 75, 125, 0.18);
-      color: var(--red-badge);
-      border: 1px solid var(--red);
-      padding: 3px 8px;
-      border-radius: 7px;
-      font-size: 0.78rem;
-      font-weight: 700;
+    .ext-arrow {
+      font-size: 0.82em;
+      opacity: 0.8;
     }
 
-    .cat-badge-yellow {
-      display: inline-block;
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--yellow-badge);
-      border: 1px solid var(--yellow);
-      padding: 3px 8px;
-      border-radius: 7px;
-      font-size: 0.78rem;
+    /* Info Box */
+    .info-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      border-radius: 10px;
+      padding: 12px 15px;
+      font-size: 0.88rem;
+    }
+
+    /* Reference Tables (Overview & Sources) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .reg-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      margin-top: 6px;
+    }
+
+    .reg-table th {
+      background: var(--bg-table-head);
+      color: var(--text-muted);
       font-weight: 700;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .reg-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-body);
+      vertical-align: top;
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.5;
+    }
+
+    .reg-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .reg-table tr:hover td {
+      background: var(--bg-table-hover);
     }
 
     .muted-time {
       color: var(--text-dim);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Accordion */
+    /* Month Archive Accordion */
     details.month-folder {
       background: var(--bg-card);
-      border: 1px solid var(--border-soft);
+      border: 1px solid var(--border);
       border-radius: 10px;
       margin-bottom: 10px;
       padding: 10px 14px;
+      box-shadow: var(--shadow-card);
     }
 
     details.month-folder summary {
       cursor: pointer;
       font-weight: 700;
-      color: #F8FAFC;
+      font-size: 0.9rem;
+      color: var(--text-primary);
       padding: 3px 0;
       list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     details.month-folder summary::-webkit-details-marker {
       display: none;
     }
 
+    details.month-folder .record-list {
+      margin-top: 10px;
+    }
+
     /* Collapsible Reference Accordions */
     details.ref-accordion {
       background: var(--bg-card);
-      border: 1px solid var(--border-soft);
+      border: 1px solid var(--border);
       border-radius: 12px;
       margin-bottom: 12px;
       overflow: hidden;
+      box-shadow: var(--shadow-card);
       transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     details.ref-accordion:hover {
-      border-color: rgba(56, 189, 248, 0.55);
+      border-color: var(--border-strong);
     }
 
     details.ref-accordion[open] {
-      border-color: rgba(0, 212, 255, 0.42);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      border-color: var(--accent-border);
     }
 
     details.ref-accordion > summary.ref-accordion-summary {
@@ -1020,12 +1354,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 18px;
+      padding: 13px 18px;
       cursor: pointer;
       list-style: none;
       user-select: none;
-      background: linear-gradient(90deg, #141B2D 0%, #172238 100%);
-      transition: background 0.18s ease, color 0.18s ease;
+      background: var(--bg-card);
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     details.ref-accordion > summary.ref-accordion-summary::-webkit-details-marker {
@@ -1038,23 +1372,23 @@
     }
 
     details.ref-accordion > summary.ref-accordion-summary:hover {
-      background: linear-gradient(90deg, #1A2740 0%, #203150 100%);
+      background: var(--bg-card-hover);
     }
 
     details.ref-accordion > summary.ref-accordion-summary:focus-visible {
-      outline: 2px solid var(--cyan);
+      outline: 2px solid var(--accent);
       outline-offset: -2px;
     }
 
     details.ref-accordion[open] > summary.ref-accordion-summary {
-      border-bottom: 1px solid var(--border-soft);
-      background: linear-gradient(90deg, #162238 0%, #1B2B46 100%);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
     }
 
     .ref-accordion-title {
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
-      color: #F8FAFC;
+      color: var(--text-primary);
       letter-spacing: 0.02em;
     }
 
@@ -1074,18 +1408,18 @@
     }
 
     .ref-accordion-toggle .toggle-arrow {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
       transition: color 0.18s ease;
     }
 
     details.ref-accordion > summary.ref-accordion-summary:hover .toggle-hint,
     details.ref-accordion > summary.ref-accordion-summary:hover .toggle-arrow {
-      color: #E2E8F0;
+      color: var(--text-primary);
     }
 
     details.ref-accordion[open] .ref-accordion-toggle .toggle-arrow {
-      color: var(--cyan);
+      color: var(--accent);
     }
 
     details.ref-accordion .toggle-hint-open,
@@ -1105,7 +1439,7 @@
 
     .ref-accordion-body {
       padding: 14px 18px 18px;
-      background: rgba(11, 17, 32, 0.35);
+      background: var(--bg-subtle);
     }
 
     .ref-accordion-body .reg-table {
@@ -1117,15 +1451,15 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 10px;
-      font-size: 0.88rem;
-      color: #CBD5E1;
+      font-size: 0.86rem;
+      color: var(--text-body);
       cursor: pointer;
     }
 
     .footer-note {
       margin-top: 28px;
       text-align: center;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-dim);
     }
 
@@ -1134,7 +1468,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: var(--bg-overlay);
       backdrop-filter: blur(4px);
       z-index: 300;
       align-items: center;
@@ -1149,16 +1483,16 @@
     .modal-dialog {
       width: 100%;
       max-width: 500px;
-      background: #141E33;
-      border: 1.5px solid rgba(0, 212, 255, 0.5);
-      border-radius: 16px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-elevated);
       overflow: hidden;
     }
 
     .modal-header {
-      padding: 18px 20px 14px;
-      border-bottom: 1px solid #243451;
+      padding: 16px 20px 13px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1167,49 +1501,49 @@
 
     .modal-title {
       margin: 0;
-      font-size: 1.12rem;
+      font-size: 1.06rem;
       font-weight: 800;
-      color: #FFFFFF;
+      color: var(--text-primary);
     }
 
     .modal-close {
       background: transparent;
-      border: 1px solid #334155;
-      color: #CBD5E1;
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
       border-radius: 8px;
-      width: 32px;
-      height: 32px;
-      font-size: 1rem;
+      width: 30px;
+      height: 30px;
+      font-size: 0.92rem;
       cursor: pointer;
     }
 
     .modal-close:hover {
-      border-color: var(--cyan);
-      color: #FFFFFF;
+      border-color: var(--accent);
+      color: var(--text-primary);
     }
 
     .modal-body {
-      padding: 18px 20px;
-      color: #CBD5E1;
-      font-size: 0.92rem;
+      padding: 16px 20px;
+      color: var(--text-body);
+      font-size: 0.9rem;
       line-height: 1.65;
     }
 
     .modal-tip-box {
-      background: rgba(0, 212, 255, 0.1);
-      border: 1px solid rgba(0, 212, 255, 0.35);
-      border-radius: 10px;
-      padding: 12px 14px;
-      color: #E0F2FE;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      padding: 11px 14px;
+      color: var(--accent-text);
       margin: 12px 0 14px;
-      font-size: 0.9rem;
+      font-size: 0.87rem;
     }
 
     .modal-steps {
       margin: 0;
       padding-left: 18px;
-      font-size: 0.86rem;
-      color: #94A3B8;
+      font-size: 0.85rem;
+      color: var(--text-muted);
     }
 
     .modal-steps li {
@@ -1217,8 +1551,8 @@
     }
 
     .modal-footer {
-      padding: 14px 20px 18px;
-      border-top: 1px solid #243451;
+      padding: 13px 20px 16px;
+      border-top: 1px solid var(--border);
       display: flex;
       justify-content: flex-end;
       gap: 10px;
@@ -1226,35 +1560,34 @@
     }
 
     .btn-modal-secondary {
-      background: #1E293B;
-      border: 1px solid #334155;
-      color: #CBD5E1;
-      border-radius: 10px;
-      padding: 9px 16px;
-      font-size: 0.88rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--text-body);
+      border-radius: 9px;
+      padding: 8px 15px;
+      font-size: 0.86rem;
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
     }
 
     .btn-modal-secondary:hover {
-      color: #FFFFFF;
-      border-color: #64748B;
+      color: var(--text-primary);
+      border-color: var(--border-strong);
     }
 
     .btn-modal-primary {
-      background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 55%, #06B6D4 100%);
-      border: 1px solid var(--cyan);
+      background: var(--accent-strong);
+      border: 1px solid var(--accent-strong);
       color: #FFFFFF;
-      border-radius: 10px;
-      padding: 9px 18px;
-      font-size: 0.9rem;
-      font-weight: 800;
+      border-radius: 9px;
+      padding: 8px 16px;
+      font-size: 0.86rem;
+      font-weight: 700;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 4px 14px rgba(0, 212, 255, 0.28);
     }
 
     .btn-modal-primary:hover {
@@ -1264,7 +1597,6 @@
     /* Responsive Breakpoints */
     @media (max-width: 1180px) {
       .cat-grid-8 { grid-template-columns: repeat(2, 1fr); }
-      .filter-grid { grid-template-columns: 1fr 1fr; }
     }
 
     @media (max-width: 960px) {
@@ -1280,7 +1612,7 @@
         top: 0;
         bottom: 0;
         transform: translateX(-100%);
-        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.55);
+        box-shadow: var(--shadow-elevated);
       }
       .sidebar.mobile-open {
         transform: translateX(0);
@@ -1301,9 +1633,18 @@
     @media (max-width: 680px) {
       .kpi-grid-2 { grid-template-columns: 1fr; }
       .cat-grid-8 { grid-template-columns: 1fr; }
-      .filter-grid { grid-template-columns: 1fr; }
-      .reg-table { table-layout: auto; min-width: 820px; }
-      .hero-title { font-size: 1.38rem; }
+      .toolbar-color,
+      .toolbar-cat,
+      .toolbar-days,
+      .toolbar-search {
+        flex: 1 1 100%;
+      }
+      .reg-table { table-layout: auto; min-width: 720px; }
+      .hero-title { font-size: 1.36rem; }
+      .record-action {
+        flex-direction: column;
+        gap: 3px;
+      }
     }
   </style>
 </head>
@@ -1322,7 +1663,7 @@
     <aside id="sidebar" class="sidebar" aria-label="監測機構導覽列">
       <div class="sidebar-header">
         <div>
-          <div class="sidebar-brand-title">🛰️ 監測控制中心</div>
+          <div class="sidebar-brand-title">監測控制中心</div>
           <div class="sidebar-brand-sub" id="sidebar-source-count">國際化學品法規巡查</div>
         </div>
         <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="關閉選單">✕</button>
@@ -1334,7 +1675,7 @@
       </div>
 
       <div class="sidebar-footer">
-        <button id="manual-crawl-btn" class="btn-crawl-cta" type="button">🔄 立即手動巡查</button>
+        <button id="manual-crawl-btn" class="btn-crawl-cta" type="button">立即手動巡查</button>
         <div class="status-pill">
           <span class="status-dot"></span>
           <span id="last-updated-label">資料載入中...</span>
@@ -1344,7 +1685,7 @@
 
     <!-- Main Content -->
     <main class="main-content">
-      <!-- Compact Header with Mini Badges -->
+      <!-- Compact Header with Theme Toggle & Downloads -->
       <div class="header-bar">
         <div>
           <div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>
@@ -1352,10 +1693,27 @@
           <p class="hero-sub">自動巡查公約、歐盟、美國、日本、澳洲、韓國官網變更，由 Gemini AI 判讀化學品管制動態</p>
         </div>
         <div class="header-actions">
-          <span id="mini-badge-pages" class="mini-badge">📄 監測頁面：<b>-</b></span>
-          <span id="mini-badge-atts" class="mini-badge">📎 追蹤附件：<b>-</b></span>
-          <a class="btn-download-pdf" id="download-pdf-btn" href="./reg_report.pdf" download="國際化學品法規監測摘要報表.pdf">📄 下載 PDF 摘要報表</a>
-          <a class="btn-download-csv" id="download-csv-btn" href="./archive.csv" download="reg_monitor_report.csv" title="下載原始 CSV 歸檔報表">📥 CSV</a>
+          <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
+          <span id="mini-badge-atts" class="mini-badge">附件 <b>-</b> 份</span>
+          <button id="theme-toggle-btn" class="btn-theme-toggle" type="button" aria-label="切換淺色／深色模式" title="切換淺色簡報模式／深色模式">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="theme-toggle-label">淺色簡報模式</span>
+          </button>
+          <a class="btn-download-pdf" id="download-pdf-btn" href="./reg_report.pdf" download="國際化學品法規監測摘要報表.pdf">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>下載 PDF 摘要報表</span>
+          </a>
+          <a class="btn-download-csv" id="download-csv-btn" href="./archive.csv" download="reg_monitor_report.csv" title="下載原始 CSV 歸檔報表">CSV</a>
         </div>
       </div>
 
@@ -1363,30 +1721,36 @@
       <div id="kpi-grid" class="kpi-grid-2"></div>
 
       <!-- 8 Category Cards -->
-      <h2 class="section-title" id="cat-section-title">📊 法規動態 8 大類別統計與定義</h2>
-      <p class="caption">視覺圖例：🔴 紅色卡片（5 項）強制性管制變動，需啟動研析 ｜ 🟡 黃色卡片（3 項）前期程序動態，持續追蹤</p>
+      <h2 class="section-title" id="cat-section-title">法規動態 8 大類別統計與定義</h2>
+      <p class="caption">
+        <span>視覺圖例：</span>
+        <span class="dot dot-red"></span>
+        <span>紅色警示（5 項）強制性管制變動，需啟動研析</span>
+        <span>｜</span>
+        <span class="dot dot-yellow"></span>
+        <span>黃色關注（3 項）前期程序動態，持續追蹤</span>
+      </p>
       <div id="cat-grid-8" class="cat-grid-8"></div>
 
       <hr class="divider" />
 
-      <!-- Records & Filters (Elevated Priority) -->
-      <h2 class="section-title" id="records-section-title">📋 法規變更與處置紀錄</h2>
+      <!-- Records & Compact Single-Row Filter Toolbar -->
+      <h2 class="section-title" id="records-section-title">法規變更與處置紀錄</h2>
       <div class="filter-panel">
-        <div class="filter-grid">
-          <div class="filter-group">
-            <label for="color-filter">1. 色系快篩</label>
-            <select id="color-filter" class="filter-control">
-              <option value="all">全部（紅＋黃）</option>
-              <option value="red">🔴 僅看紅色（5 項）</option>
-              <option value="yellow">🟡 僅看黃色（3 項）</option>
+        <div class="filter-toolbar" role="region" aria-label="法規紀錄篩選與搜尋工具列">
+          <div class="toolbar-item toolbar-color">
+            <select id="color-filter" class="filter-control" aria-label="色系快篩">
+              <option value="all">全部色系（紅＋黃）</option>
+              <option value="red">僅看紅色警示（5 項）</option>
+              <option value="yellow">僅看黃色關注（3 項）</option>
             </select>
           </div>
-          <div class="filter-group">
-            <label for="cat-dd-trigger">2. 指定類別標籤</label>
+
+          <div class="toolbar-item toolbar-cat">
             <div id="cat-multiselect" class="multiselect-wrap">
-              <button id="cat-dd-trigger" type="button" class="filter-control multiselect-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <button id="cat-dd-trigger" type="button" class="filter-control multiselect-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="指定類別標籤">
                 <span id="cat-dd-display" class="multiselect-display">
-                  <span class="multiselect-placeholder">全部類別</span>
+                  <span class="multiselect-placeholder">法規分類：全部類別</span>
                 </span>
                 <span class="multiselect-actions">
                   <span id="cat-dd-clear-inline" class="multiselect-inline-clear" title="一鍵清除" style="display:none;">✕</span>
@@ -1402,24 +1766,31 @@
               </div>
             </div>
           </div>
-          <div class="filter-group">
-            <label for="keyword-input">3. 關鍵字搜尋</label>
-            <input id="keyword-input" class="filter-control" type="text" placeholder="輸入例如：PFAS、REACH、化審法、IChEMS、화평법..." />
-          </div>
-          <div class="filter-group">
-            <label for="recent-days">4. 近期動態範圍</label>
-            <select id="recent-days" class="filter-control">
-              <option value="7" selected>近 7 天</option>
-              <option value="30">近 30 天</option>
-              <option value="90">近 90 天</option>
+
+          <div class="toolbar-item toolbar-days">
+            <select id="recent-days" class="filter-control" aria-label="近期動態範圍">
+              <option value="7" selected>範圍：近 7 天</option>
+              <option value="30">範圍：近 30 天</option>
+              <option value="90">範圍：近 90 天</option>
             </select>
+          </div>
+
+          <div class="toolbar-item toolbar-search">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="keyword-input" class="filter-control" type="text" aria-label="關鍵字即時搜尋" placeholder="搜尋標題、中文摘要或機構（如 PFAS、EPA）..." />
+              <button id="keyword-clear-btn" class="search-clear-btn" type="button" title="清除搜尋關鍵字" aria-label="清除搜尋關鍵字">✕</button>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="tabs-bar">
-        <button id="tab-recent-btn" class="tab-btn active" type="button">📌 近期動態</button>
-        <button id="tab-archive-btn" class="tab-btn" type="button">🗄️ 歷史封存庫</button>
+        <button id="tab-recent-btn" class="tab-btn active" type="button">近期動態</button>
+        <button id="tab-archive-btn" class="tab-btn" type="button">歷史封存庫</button>
       </div>
 
       <div id="tab-recent-panel"></div>
@@ -1428,7 +1799,7 @@
       <hr class="divider" />
 
       <!-- Red Alerts Focus List -->
-      <h2 class="section-title" id="alert-section-title">🚨 紅色警示重點追蹤清單</h2>
+      <h2 class="section-title" id="alert-section-title">紅色警示重點追蹤清單</h2>
       <div id="alert-list"></div>
 
       <hr class="divider" />
@@ -1463,13 +1834,13 @@
   <div id="crawl-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crawl-modal-title">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3 id="crawl-modal-title" class="modal-title">🔄 立即手動執行雲端巡查</h3>
+        <h3 id="crawl-modal-title" class="modal-title">立即手動執行雲端巡查</h3>
         <button id="crawl-modal-close" class="modal-close" type="button" aria-label="關閉彈窗">✕</button>
       </div>
       <div class="modal-body">
         <div>本線上儀表板為靜態網頁，實際爬蟲與 AI 判讀由 <b>GitHub Actions 雲端排程</b>自動執行。如需立即更新最新法規動態，請透過以下入口手動觸發：</div>
         <div class="modal-tip-box">
-          💡 點擊頁面右上角 <b>Run workflow</b> 即可在雲端立即重跑爬蟲，約 5 分鐘後重新整理本網頁即顯示最新結果。
+          點擊頁面右上角 <b>Run workflow</b> 即可在雲端立即重跑爬蟲，約 5 分鐘後重新整理本網頁即顯示最新結果。
         </div>
         <ol class="modal-steps">
           <li>點擊下方按鈕前往本專案 GitHub Actions 巡查頁面。</li>
@@ -1480,7 +1851,7 @@
       <div class="modal-footer">
         <button id="crawl-modal-cancel" class="btn-modal-secondary" type="button">稍後再說</button>
         <a id="crawl-modal-go" class="btn-modal-primary" href="https://github.com/ISSEYJIANG/reg-monitor/actions/workflows/reg_monitor.yml" target="_blank" rel="noopener noreferrer">
-          🚀 前往 GitHub Actions 巡查頁 ↗
+          前往 GitHub Actions 巡查頁 ↗
         </a>
       </div>
     </div>
@@ -1497,6 +1868,7 @@
       recentDays: 7,
       activeTab: "recent",
       showAllMonths: false,
+      theme: "dark",
     };
 
     function esc(val) {
@@ -1521,53 +1893,69 @@
       return `${y}-${m}-${day}`;
     }
 
-    function renderCategoryBadge(catName, color) {
-      if (color === "red") {
-        return `<span class="cat-badge-red">🔴 ${esc(catName)}</span>`;
+    function applyTheme(theme) {
+      const next = theme === "light" ? "light" : "dark";
+      state.theme = next;
+      document.documentElement.setAttribute("data-theme", next);
+
+      const sunIcon = document.getElementById("theme-icon-sun");
+      const moonIcon = document.getElementById("theme-icon-moon");
+      const labelEl = document.getElementById("theme-toggle-label");
+      const btnEl = document.getElementById("theme-toggle-btn");
+
+      if (next === "light") {
+        if (sunIcon) sunIcon.style.display = "none";
+        if (moonIcon) moonIcon.style.display = "inline";
+        if (labelEl) labelEl.textContent = "深色模式";
+        if (btnEl) btnEl.setAttribute("aria-pressed", "true");
+      } else {
+        if (sunIcon) sunIcon.style.display = "inline";
+        if (moonIcon) moonIcon.style.display = "none";
+        if (labelEl) labelEl.textContent = "淺色簡報模式";
+        if (btnEl) btnEl.setAttribute("aria-pressed", "false");
       }
-      return `<span class="cat-badge-yellow">🟡 ${esc(catName)}</span>`;
     }
 
-    function buildRecordsTableHtml(rows) {
-      const bodyHtml = rows.map((r) => `
-        <tr>
-          <td><b>${esc(r.page_updated || "未標註")}</b></td>
-          <td>${esc(r.source)}</td>
-          <td><a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} ↗</a></td>
-          <td>${renderCategoryBadge(r.sub_category, r.color)}</td>
-          <td>${esc(r.summary)}</td>
-          <td>${esc(r.action)}</td>
-          <td class="muted-time">${esc(r.crawl_time)}</td>
-        </tr>
-      `).join("");
+    function buildRecordCardHtml(r, opts = {}) {
+      const isRed = r.color === "red";
+      const showFooterLink = Boolean(opts.showFooterLink);
+      const actionLabel = opts.actionLabel || "建議處置";
+      const cardCls = isRed ? "record-card record-card-red" : "record-card record-card-yellow";
+      const catCls = isRed ? "meta-pill pill-cat-red" : "meta-pill pill-cat-yellow";
+      const pubDate = esc(r.page_updated || "未標註");
+      const crawlMeta = r.crawl_time ? `<span class="record-crawl-time">巡查：${esc(r.crawl_time)}</span>` : "";
 
       return `
-        <div class="table-wrap">
-          <table class="reg-table">
-            <colgroup>
-              <col style="width:9%;">
-              <col style="width:12%;">
-              <col style="width:18%;">
-              <col style="width:13%;">
-              <col style="width:26%;">
-              <col style="width:14%;">
-              <col style="width:8%;">
-            </colgroup>
-            <thead>
-              <tr>
-                <th>頁面更新時間</th>
-                <th>來源機構</th>
-                <th>頁面標題（點擊開啟）</th>
-                <th>法規動態類別</th>
-                <th>中文摘要</th>
-                <th>建議處置</th>
-                <th>巡查時間</th>
-              </tr>
-            </thead>
-            <tbody>${bodyHtml}</tbody>
-          </table>
-        </div>
+        <article class="${cardCls}">
+          <div class="record-meta-row">
+            <div class="record-badges">
+              <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
+              <span class="meta-pill pill-source" title="來源機構">${esc(r.source)}</span>
+              <span class="${catCls}" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
+            </div>
+            ${crawlMeta}
+          </div>
+          <h3 class="record-title">
+            <a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} <span class="ext-arrow">↗</span></a>
+          </h3>
+          <p class="record-summary">${esc(r.summary)}</p>
+          ${r.action ? `
+            <div class="record-action">
+              <span class="record-action-label">${esc(actionLabel)}</span>
+              <span class="record-action-text">${esc(r.action)}</span>
+            </div>
+          ` : ""}
+          ${showFooterLink ? `
+            <div class="record-footer-link">
+              <a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">前往官方原文頁面 ↗</a>
+            </div>
+          ` : ""}
+        </article>
       `;
+    }
+
+    function buildRecordsListHtml(rows) {
+      return `<div class="record-list">${rows.map((r) => buildRecordCardHtml(r)).join("")}</div>`;
     }
 
     function renderCatChips() {
@@ -1578,14 +1966,14 @@
 
       const selectedList = DATA.categories.filter((c) => state.selectedCats.has(c.name));
       if (!selectedList.length) {
-        displayEl.innerHTML = `<span class="multiselect-placeholder">全部類別</span>`;
+        displayEl.innerHTML = `<span class="multiselect-placeholder">法規分類：全部類別</span>`;
         clearInline.style.display = "none";
         countEl.textContent = "未選取（顯示全部類別）";
       } else {
         const maxVisible = selectedList.length <= 2 ? selectedList.length : 1;
         const pillsHtml = selectedList.slice(0, maxVisible).map((cat) => {
           const isRed = cat.color === "red";
-          return `<span class="dd-pill ${isRed ? "dd-pill-red" : "dd-pill-yellow"}">${isRed ? "🔴" : "🟡"} ${esc(cat.name)}</span>`;
+          return `<span class="dd-pill ${isRed ? "dd-pill-red" : "dd-pill-yellow"}"><span class="dot ${isRed ? "dot-red" : "dot-yellow"}"></span>${esc(cat.name)}</span>`;
         }).join("");
         const moreCount = selectedList.length - maxVisible;
         const moreHtml = moreCount > 0 ? `<span class="dd-pill-more">+${moreCount} 項</span>` : "";
@@ -1597,11 +1985,12 @@
       optionsEl.innerHTML = DATA.categories.map((cat) => {
         const isSel = state.selectedCats.has(cat.name);
         const cls = isSel ? (cat.color === "red" ? "checked-red" : "checked-yellow") : "";
-        const dot = cat.color === "red" ? "🔴" : "🟡";
+        const dotCls = cat.color === "red" ? "dot dot-red" : "dot dot-yellow";
         return `
           <button type="button" class="multiselect-option ${cls}" role="option" aria-selected="${isSel}" data-cat="${esc(cat.name)}">
             <span class="opt-box">${isSel ? "✓" : ""}</span>
-            <span>${dot} ${esc(cat.name)}</span>
+            <span class="${dotCls}"></span>
+            <span>${esc(cat.name)}</span>
           </button>
         `;
       }).join("");
@@ -1653,7 +2042,7 @@
       const items = [
         {
           key: GLOBAL_VIEW,
-          label: "🌍 全球總覽",
+          label: "全球總覽",
           count: DATA.records.length,
           hasRed: globalRed,
         },
@@ -1705,25 +2094,25 @@
 
       // Mini Badges in top header bar
       document.getElementById("mini-badge-pages").innerHTML =
-        `📄 監測 <b>${fmtNum(totalPages)}</b> 頁`;
+        `監測 <b>${fmtNum(totalPages)}</b> 頁`;
       document.getElementById("mini-badge-atts").innerHTML =
-        `📎 附件 <b>${fmtNum(totalAtts)}</b> 份`;
+        `附件 <b>${fmtNum(totalAtts)}</b> 份`;
 
       // Focused 2 KPI Cards
       document.getElementById("kpi-grid").innerHTML = `
         <div class="kpi-focus-card kpi-focus-red">
           <div>
-            <div class="kpi-label">🔴 紅色警示（強制變動）</div>
+            <div class="kpi-label"><span class="dot dot-red"></span>紅色警示（強制變動）</div>
             <div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>
           </div>
-          <div class="kpi-value" style="color:var(--red-light);">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>
+          <div class="kpi-value kpi-value-red">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>
         </div>
         <div class="kpi-focus-card kpi-focus-yellow">
           <div>
-            <div class="kpi-label">🟡 黃色關注（程序動態）</div>
+            <div class="kpi-label"><span class="dot dot-yellow"></span>黃色關注（程序動態）</div>
             <div class="kpi-sub">締約方會議預告、修法草案討論與官方公眾諮詢</div>
           </div>
-          <div class="kpi-value" style="color:var(--yellow-light);">${fmtNum(yellowCount)}<span class="kpi-unit">筆</span></div>
+          <div class="kpi-value kpi-value-yellow">${fmtNum(yellowCount)}<span class="kpi-unit">筆</span></div>
         </div>
       `;
 
@@ -1742,8 +2131,8 @@
             <td><b>${esc(s.name)}</b></td>
             <td>${fmtNum(s.page_count)}</td>
             <td>${fmtNum(s.attachment_count)}</td>
-            <td style="color:var(--red-light);font-weight:700;">${fmtNum(rCnt)}</td>
-            <td style="color:var(--yellow-light);font-weight:700;">${fmtNum(yCnt)}</td>
+            <td style="color:var(--risk-red-text);font-weight:700;">${fmtNum(rCnt)}</td>
+            <td style="color:var(--risk-yellow-text);font-weight:700;">${fmtNum(yCnt)}</td>
             <td class="muted-time">${esc(s.last_checked)}</td>
           </tr>
         `;
@@ -1776,8 +2165,8 @@
                     <th>來源機構</th>
                     <th>監測頁數</th>
                     <th>追蹤附件</th>
-                    <th>🔴 紅色警示</th>
-                    <th>🟡 黃色關注</th>
+                    <th>紅色警示</th>
+                    <th>黃色關注</th>
                     <th>最後巡查時間</th>
                   </tr>
                 </thead>
@@ -1792,7 +2181,7 @@
     function renderCategoryGrid() {
       const viewRecs = getViewRecords();
       document.getElementById("cat-section-title").textContent =
-        `📊 法規動態 8 大類別統計與定義（${state.selectedView}）`;
+        `法規動態 8 大類別統計與定義（${state.selectedView}）`;
 
       document.getElementById("cat-grid-8").innerHTML = DATA.categories.map((cat) => {
         const cnt = viewRecs.filter((r) => r.sub_category === cat.name).length;
@@ -1800,7 +2189,7 @@
         return `
           <div class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"}">
             <div class="cat-card-head">
-              <div class="cat-card-title">${isRed ? "🔴" : "🟡"} ${esc(cat.name)}</div>
+              <div class="cat-card-title"><span class="dot ${isRed ? "dot-red" : "dot-yellow"}"></span>${esc(cat.name)}</div>
               <div class="${isRed ? "cat-card-num-red" : "cat-card-num-yellow"}">${fmtNum(cnt)}<span class="cat-card-unit">筆</span></div>
             </div>
             <div class="cat-card-desc">${esc(cat.desc)}</div>
@@ -1813,7 +2202,7 @@
       const viewRecs = getViewRecords();
       const redRecs = viewRecs.filter((r) => r.color === "red");
       document.getElementById("alert-section-title").textContent =
-        `🚨 紅色警示重點追蹤清單（${state.selectedView}）`;
+        `紅色警示重點追蹤清單（${state.selectedView}）`;
 
       const listEl = document.getElementById("alert-list");
       if (!redRecs.length) {
@@ -1821,19 +2210,14 @@
         return;
       }
 
-      listEl.innerHTML = redRecs.map((r) => `
-        <div class="alert-card">
-          <div class="alert-title">🔴 [${esc(r.source)}] 【${esc(r.sub_category)}】 ${esc(r.title)}（更新：${esc(r.page_updated)}）</div>
-          <div class="alert-line"><b>重點摘要：</b>${esc(r.summary)}</div>
-          <div class="alert-line"><b>建議研析方向：</b>${esc(r.action)}</div>
-          <div><a class="alert-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">🔗 前往官方原文頁面 ↗</a></div>
-        </div>
-      `).join("");
+      listEl.innerHTML = `<div class="record-list">${redRecs.map((r) =>
+        buildRecordCardHtml(r, { actionLabel: "建議研析方向", showFooterLink: true })
+      ).join("")}</div>`;
     }
 
     function renderRecordsSection() {
       document.getElementById("records-section-title").textContent =
-        `📋 法規變更與處置紀錄（${state.selectedView}）`;
+        `法規變更與處置紀錄（${state.selectedView}）`;
 
       let filtered = getViewRecords().slice();
       if (state.colorFilter === "red") {
@@ -1863,17 +2247,17 @@
 
       const recentLabel = `近 ${state.recentDays} 天`;
       document.getElementById("tab-recent-btn").textContent =
-        `📌 近期動態（${recentLabel}：${fmtNum(recentRows.length)} 筆）`;
+        `近期動態（${recentLabel}：${fmtNum(recentRows.length)} 筆）`;
       document.getElementById("tab-archive-btn").textContent =
-        `🗄️ 歷史封存庫（超過 ${state.recentDays} 天：${fmtNum(historyRows.length)} 筆）`;
+        `歷史封存庫（超過 ${state.recentDays} 天：${fmtNum(historyRows.length)} 筆）`;
 
       const recentPanel = document.getElementById("tab-recent-panel");
       if (!recentRows.length) {
-        recentPanel.innerHTML = `<div class="info-box">在「${recentLabel}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。</div>`;
+        recentPanel.innerHTML = `<div class="info-box">在「${recentLabel}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「歷史封存庫」。</div>`;
       } else {
         recentPanel.innerHTML =
-          `<p class="caption">排序規則：🔴 紅色警示固定置頂，同色系內依更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</p>` +
-          buildRecordsTableHtml(recentRows);
+          `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示固定置頂，同色系內依更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</span></p>` +
+          buildRecordsListHtml(recentRows);
       }
 
       const archivePanel = document.getElementById("tab-archive-panel");
@@ -1902,8 +2286,14 @@
           const mYel = mRows.filter((r) => r.color === "yellow").length;
           archiveHtml += `
             <details class="month-folder" ${idx === 0 ? "open" : ""}>
-              <summary>📁 ${esc(mk)} 歸檔紀錄（共 ${fmtNum(mRows.length)} 筆｜🔴 ${fmtNum(mRed)} · 🟡 ${fmtNum(mYel)}）</summary>
-              ${buildRecordsTableHtml(mRows)}
+              <summary>
+                <span>${esc(mk)} 歸檔紀錄（共 ${fmtNum(mRows.length)} 筆）</span>
+                <span style="display:inline-flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-muted);font-weight:600;">
+                  <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-red"></span>${fmtNum(mRed)}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-yellow"></span>${fmtNum(mYel)}</span>
+                </span>
+              </summary>
+              ${buildRecordsListHtml(mRows)}
             </details>
           `;
         });
@@ -1962,7 +2352,20 @@
       renderSourcesTable();
     }
 
+    function syncSearchClearBtn() {
+      const clearBtn = document.getElementById("keyword-clear-btn");
+      if (clearBtn) {
+        clearBtn.classList.toggle("visible", state.keyword.length > 0);
+      }
+    }
+
     function bindEvents() {
+      // Theme toggle (default dark slate, one-click switch to light presentation mode)
+      document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+        const nextTheme = state.theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+      });
+
       // Mobile sidebar toggle
       document.getElementById("mobile-menu-btn").addEventListener("click", () => {
         setMobileSidebarOpen(true);
@@ -2031,10 +2434,20 @@
         }
       });
 
-      document.getElementById("keyword-input").addEventListener("input", (e) => {
+      const kwInput = document.getElementById("keyword-input");
+      kwInput.addEventListener("input", (e) => {
         state.keyword = e.target.value;
+        syncSearchClearBtn();
         renderRecordsSection();
       });
+      document.getElementById("keyword-clear-btn").addEventListener("click", () => {
+        state.keyword = "";
+        kwInput.value = "";
+        syncSearchClearBtn();
+        renderRecordsSection();
+        kwInput.focus();
+      });
+
       document.getElementById("recent-days").addEventListener("change", (e) => {
         state.recentDays = Number(e.target.value);
         renderRecordsSection();
@@ -2056,6 +2469,7 @@
     }
 
     async function init() {
+      applyTheme("dark");
       bindEvents();
       const cacheBust = Date.now();
       const pdfBtn = document.getElementById("download-pdf-btn");
