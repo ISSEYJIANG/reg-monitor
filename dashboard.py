@@ -260,6 +260,24 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     color: #64748B;
     font-size: 0.82rem;
 }
+/* 可折疊商務卡片橫條樣式 */
+[data-testid="stExpander"] details {
+    background: #141B2D;
+    border: 1px solid #2A3954;
+    border-radius: 12px;
+    transition: border-color 0.18s ease;
+}
+[data-testid="stExpander"] details:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+}
+[data-testid="stExpander"] summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+[data-testid="stExpander"] summary:hover {
+    background: #1A2740;
+    border-radius: 11px;
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -682,31 +700,31 @@ c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
 c3.metric("🔴 紅色警示（強制變動）", f"{red_count:,} 筆")
 c4.metric("🟡 黃色關注（程序動態）", f"{yellow_count:,} 筆")
 
-# --- 各國監測狀態總表（僅在「全球總覽」顯示） ---
+# --- 各國監測狀態總表（僅在「全球總覽」顯示，預設收合） ---
 if selected_view == GLOBAL_VIEW_KEY and source_names:
     st.divider()
-    st.subheader("🌍 各國／機構監測狀態總表")
-    overview_rows = []
-    for name in source_names:
-        pages_list = state_by_source.get(name, [])
-        sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
-        last_times = [p.get("last_checked", "") for p in pages_list if p.get("last_checked")]
-        last_checked = latest_taipei_str(last_times, default="尚未巡查")
-        att_total = sum(len(p.get("attachments") or []) for p in pages_list)
-        red_sub = int((sub_df["_color"] == "red").sum()) if not sub_df.empty else 0
-        yel_sub = int((sub_df["_color"] == "yellow").sum()) if not sub_df.empty else 0
-        overview_rows.append(
-            {
-                "來源機構": name,
-                "監測頁數": f"{len(pages_list):,}",
-                "追蹤附件": f"{att_total:,}",
-                "🔴 紅色警示": f"{red_sub:,}",
-                "🟡 黃色關注": f"{yel_sub:,}",
-                "最後巡查時間": last_checked,
-            }
-        )
-    overview_df = pd.DataFrame(overview_rows)
-    st.dataframe(overview_df, use_container_width=True, hide_index=True)
+    with st.expander("各國／機構監測狀態總表", expanded=False):
+        overview_rows = []
+        for name in source_names:
+            pages_list = state_by_source.get(name, [])
+            sub_df = df_all[df_all["來源機構"] == name] if not df_all.empty else pd.DataFrame()
+            last_times = [p.get("last_checked", "") for p in pages_list if p.get("last_checked")]
+            last_checked = latest_taipei_str(last_times, default="尚未巡查")
+            att_total = sum(len(p.get("attachments") or []) for p in pages_list)
+            red_sub = int((sub_df["_color"] == "red").sum()) if not sub_df.empty else 0
+            yel_sub = int((sub_df["_color"] == "yellow").sum()) if not sub_df.empty else 0
+            overview_rows.append(
+                {
+                    "來源機構": name,
+                    "監測頁數": f"{len(pages_list):,}",
+                    "追蹤附件": f"{att_total:,}",
+                    "🔴 紅色警示": f"{red_sub:,}",
+                    "🟡 黃色關注": f"{yel_sub:,}",
+                    "最後巡查時間": last_checked,
+                }
+            )
+        overview_df = pd.DataFrame(overview_rows)
+        st.dataframe(overview_df, use_container_width=True, hide_index=True)
 
 # --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分） ---
 st.divider()
@@ -856,57 +874,57 @@ else:
                 with st.expander(folder_title, expanded=(idx_m == 0)):
                     render_records_table(m_df)
 
-# --- 最下方：監測資料來源網址與個別定義說明 ---
+# --- 最下方：監測資料來源網址與個別定義說明（預設收合） ---
 st.divider()
-st.subheader("🌐 監測資料來源與範圍定義")
-st.caption(f"目前共納管 {len(sources_cfg):,} 個國際官方監測來源，以下列出各來源之監測入口網址、技術模式與個別業務定義：")
+with st.expander("監測資料來源與範圍定義", expanded=False):
+    st.caption(f"目前共納管 {len(sources_cfg):,} 個國際官方監測來源，以下列出各來源之監測入口網址、技術模式與個別業務定義：")
 
-if sources_cfg:
-    src_rows_html = []
-    for s in sources_cfg:
-        s_name = html.escape(str(s.get("name", "未命名來源")))
-        mode = str(s.get("mode", "crawl"))
-        target_url = str(
-            s.get("display_url")
-            or (s.get("sitemap_url") if mode == "sitemap" else s.get("start_url", ""))
-        )
-        safe_url = html.escape(target_url)
-        prefixes = s.get("allowed_prefixes") or []
-        prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-        if mode == "sitemap":
-            mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
-        elif mode == "board":
-            mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"
-        else:
-            mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
-        definition = SOURCE_DEFINITIONS.get(
-            str(s.get("name", "")),
-            "監測該官方機構發布之 PFAS、POPs、內分泌干擾物與化學品管制法規異動。",
-        )
-        src_rows_html.append(
-            f"<tr>"
-            f"<td><b>{s_name}</b></td>"
-            f"<td><a class='reg-link' href='{safe_url}' target='_blank'>{safe_url} ↗</a></td>"
-            f"<td>{html.escape(mode_desc)}</td>"
-            f"<td>{html.escape(definition)}</td>"
-            f"</tr>"
-        )
+    if sources_cfg:
+        src_rows_html = []
+        for s in sources_cfg:
+            s_name = html.escape(str(s.get("name", "未命名來源")))
+            mode = str(s.get("mode", "crawl"))
+            target_url = str(
+                s.get("display_url")
+                or (s.get("sitemap_url") if mode == "sitemap" else s.get("start_url", ""))
+            )
+            safe_url = html.escape(target_url)
+            prefixes = s.get("allowed_prefixes") or []
+            prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
+            if mode == "sitemap":
+                mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
+            elif mode == "board":
+                mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"
+            else:
+                mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
+            definition = SOURCE_DEFINITIONS.get(
+                str(s.get("name", "")),
+                "監測該官方機構發布之 PFAS、POPs、內分泌干擾物與化學品管制法規異動。",
+            )
+            src_rows_html.append(
+                f"<tr>"
+                f"<td><b>{s_name}</b></td>"
+                f"<td><a class='reg-link' href='{safe_url}' target='_blank'>{safe_url} ↗</a></td>"
+                f"<td>{html.escape(mode_desc)}</td>"
+                f"<td>{html.escape(definition)}</td>"
+                f"</tr>"
+            )
 
-    src_table_html = (
-        "<table class='reg-table'>"
-        "<colgroup>"
-        "<col style='width:16%;'>"
-        "<col style='width:28%;'>"
-        "<col style='width:20%;'>"
-        "<col style='width:36%;'>"
-        "</colgroup>"
-        "<thead><tr>"
-        "<th>來源機構</th>"
-        "<th>監測入口／Sitemap 網址</th>"
-        "<th>巡查模式與鎖定路徑</th>"
-        "<th>個別監測定義與範圍說明</th>"
-        "</tr></thead>"
-        f"<tbody>{''.join(src_rows_html)}</tbody>"
-        "</table>"
-    )
-    st.markdown(src_table_html, unsafe_allow_html=True)
+        src_table_html = (
+            "<table class='reg-table'>"
+            "<colgroup>"
+            "<col style='width:16%;'>"
+            "<col style='width:28%;'>"
+            "<col style='width:20%;'>"
+            "<col style='width:36%;'>"
+            "</colgroup>"
+            "<thead><tr>"
+            "<th>來源機構</th>"
+            "<th>監測入口／Sitemap 網址</th>"
+            "<th>巡查模式與鎖定路徑</th>"
+            "<th>個別監測定義與範圍說明</th>"
+            "</tr></thead>"
+            f"<tbody>{''.join(src_rows_html)}</tbody>"
+            "</table>"
+        )
+        st.markdown(src_table_html, unsafe_allow_html=True)
