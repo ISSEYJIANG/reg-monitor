@@ -1,7 +1,40 @@
 {
-  "generated_at": "2026-12-04 05:30",
-  "last_updated": "2026-12-04 05:30",
-  "last_run_log": "最後排程/執行完成時間：2026-12-04 05:30:34\n寫入基準頁面：141｜失敗：43｜新增有效動態：1",
+  "generated_at": "2026-12-04 14:31",
+  "last_updated": "2026-12-04 14:30",
+  "last_run_log": "最後排程/執行完成時間：2026-12-04 14:31:12\n寫入基準頁面：141｜失敗：43｜新增有效動態：0｜健康度異常：0｜數量驟減警告：2｜AI 完整率：100.0%",
+  "health_summary": {
+    "checked_at": "2026-12-04 14:23",
+    "has_audit_log": true,
+    "overall_status": "warning",
+    "error_count": 0,
+    "warning_count": 2,
+    "ok_count": 7,
+    "alerts": [
+      {
+        "source": "日本環境省 MOE",
+        "status": "warning",
+        "label": "數量驟減",
+        "note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版）"
+      },
+      {
+        "source": "日本經濟產業省 METI",
+        "status": "warning",
+        "label": "數量驟減",
+        "note": "抓取數量驟減 98%（本次 1 頁／上次 47 頁，疑似網站改版）；另偵測到 HTTP 403 遭官網防火牆阻擋"
+      }
+    ],
+    "ai_audit": {
+      "changed_pages_detected": 3,
+      "ai_attempted": 3,
+      "ai_succeeded": 3,
+      "ai_irrelevant_filtered": 0,
+      "ai_relevant_matched": 3,
+      "ai_archived": 0,
+      "ai_failed": 0,
+      "completion_rate": 100.0,
+      "failures": []
+    }
+  },
   "categories": [
     {
       "name": "管制加嚴",
@@ -54,7 +87,14 @@
       "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
       "page_count": 99,
       "attachment_count": 990,
-      "last_checked": "2026-12-04 05:25"
+      "last_checked": "2026-12-04 14:26",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 99,
+      "prev_success_count": 99,
+      "failure_count": 0
     },
     {
       "name": "歐盟執委會環境總署 EC",
@@ -65,7 +105,14 @@
       "display_url": "https://environment.ec.europa.eu/sitemap.xml",
       "page_count": 832,
       "attachment_count": 0,
-      "last_checked": "2026-12-03 16:17"
+      "last_checked": "2026-12-03 16:17",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 822,
+      "prev_success_count": 832,
+      "failure_count": 0
     },
     {
       "name": "美國 US EPA",
@@ -76,7 +123,14 @@
       "display_url": "https://www.epa.gov/sitemap.xml",
       "page_count": 29,
       "attachment_count": 54,
-      "last_checked": "2026-12-01 17:08"
+      "last_checked": "2026-12-01 17:08",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 20,
+      "prev_success_count": 29,
+      "failure_count": 0
     },
     {
       "name": "日本環境省 MOE",
@@ -87,7 +141,14 @@
       "display_url": "https://www.env.go.jp/press/chemi/index.html",
       "page_count": 10,
       "attachment_count": 6,
-      "last_checked": "2026-12-04 05:25"
+      "last_checked": "2026-12-04 14:26",
+      "health_status": "warning",
+      "health_label": "數量驟減",
+      "health_note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版）",
+      "http_status": 200,
+      "last_run_count": 1,
+      "prev_success_count": 10,
+      "failure_count": 0
     },
     {
       "name": "日本經濟產業省 METI",
@@ -98,7 +159,14 @@
       "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
       "page_count": 47,
       "attachment_count": 19,
-      "last_checked": "2026-12-04 05:25"
+      "last_checked": "2026-12-04 14:26",
+      "health_status": "warning",
+      "health_label": "數量驟減",
+      "health_note": "抓取數量驟減 98%（本次 1 頁／上次 47 頁，疑似網站改版）；另偵測到 HTTP 403 遭官網防火牆阻擋",
+      "http_status": 200,
+      "last_run_count": 1,
+      "prev_success_count": 47,
+      "failure_count": 43
     },
     {
       "name": "澳洲工業化學品署 AICIS",
@@ -109,7 +177,14 @@
       "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
       "page_count": 286,
       "attachment_count": 4,
-      "last_checked": "2026-12-03 09:56"
+      "last_checked": "2026-12-03 09:56",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 286,
+      "prev_success_count": 286,
+      "failure_count": 0
     },
     {
       "name": "澳洲環境部 IChEMS",
@@ -120,7 +195,14 @@
       "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
       "page_count": 10,
       "attachment_count": 53,
-      "last_checked": "2026-12-04 05:29"
+      "last_checked": "2026-12-04 14:30",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 10,
+      "prev_success_count": 10,
+      "failure_count": 0
     },
     {
       "name": "韓國化學物質安全院 NICS",
@@ -131,7 +213,14 @@
       "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
       "page_count": 15,
       "attachment_count": 35,
-      "last_checked": "2026-12-04 05:29"
+      "last_checked": "2026-12-04 14:30",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 15,
+      "prev_success_count": 15,
+      "failure_count": 0
     },
     {
       "name": "韓國 K-REACH 資訊系統",
@@ -142,25 +231,17 @@
       "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
       "page_count": 15,
       "attachment_count": 20,
-      "last_checked": "2026-12-04 05:30"
+      "last_checked": "2026-12-04 14:30",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 15,
+      "prev_success_count": 15,
+      "failure_count": 0
     }
   ],
   "records": [
-    {
-      "page_updated": "未標註",
-      "source": "日本經濟產業省 METI",
-      "title": "化学物質の審査及び製造等の規制に関する法律（化審法） （METI/経済産業省）",
-      "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
-      "change_type": "新增頁面、新增附件(14)",
-      "level": "重大",
-      "sub_category": "PFAS管制清單更新",
-      "summary": "日本經濟產業省METI更新化審法資訊，包含內閣會議決定修正化審法實施令，並公布多項PFAS（如PFOS、PFOA、PFHxS及其相關物質）作為第一種特定化學物質的管制細節，涉及產品標示、消防器材技術標準及進口通關程序等修訂，顯示管制加嚴。",
-      "action": "建議啟動後續研析：深入了解化審法實施令修正內容、PFAS（PFOS、PFOA、PFHxS等）作為第一種特定化學物質的具體管制範圍、產品標示要求、消防器材技術標準變動，以及對相關化學品進出口的影響。",
-      "crawl_time": "2026-12-01 16:06",
-      "eff_date": "2026-12-01",
-      "month_key": "2026-12",
-      "color": "red"
-    },
     {
       "page_updated": "2026-11-30",
       "source": "澳洲工業化學品署 AICIS",
@@ -208,6 +289,21 @@
     },
     {
       "page_updated": "未標註",
+      "source": "日本經濟產業省 METI",
+      "title": "化学物質の審査及び製造等の規制に関する法律（化審法） （METI/経済産業省）",
+      "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
+      "change_type": "新增頁面、新增附件(14)",
+      "level": "重大",
+      "sub_category": "PFAS管制清單更新",
+      "summary": "日本經濟產業省METI更新化審法資訊，包含內閣會議決定修正化審法實施令，並公布多項PFAS（如PFOS、PFOA、PFHxS及其相關物質）作為第一種特定化學物質的管制細節，涉及產品標示、消防器材技術標準及進口通關程序等修訂，顯示管制加嚴。",
+      "action": "建議啟動後續研析：深入了解化審法實施令修正內容、PFAS（PFOS、PFOA、PFHxS等）作為第一種特定化學物質的具體管制範圍、產品標示要求、消防器材技術標準變動，以及對相關化學品進出口的影響。",
+      "crawl_time": "2026-12-01 16:06",
+      "eff_date": "2026-12-01",
+      "month_key": "2026-12",
+      "color": "red"
+    },
+    {
+      "page_updated": "未標註",
       "source": "斯德哥爾摩公約",
       "title": "Recommendations",
       "url": "https://chm.pops.int/TheConvention/POPsReviewCommittee/Recommendations/tabid/243/Default.aspx",
@@ -218,21 +314,6 @@
       "action": "建議持續追蹤 POPRC 審查委員會後續對候選化學品的評估進度與最終建議報告。",
       "crawl_time": "2026-12-04 05:30",
       "eff_date": "2026-12-04",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "Follow-up to COP12",
-      "url": "https://chm.pops.int/Implementation/HarmonizedSystemcodes/Callforinformation/FollowuptoCOP12/tabid/10750/Default.aspx",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "公眾諮詢",
-      "summary": "斯德哥爾摩公約發布關於 COP12 後續行動（Follow-up to COP12）的資訊徵集與相關決議，涉及持久性有機污染物（POPs）的後續執行與管理追蹤。",
-      "action": "建議持續關注斯德哥爾摩公約後續針對 COP12 決議所發布的具體資訊徵集內容、相關指引文件及期程，以掌握國際 POPs 管制動態。",
-      "crawl_time": "2026-12-03 09:57",
-      "eff_date": "2026-12-03",
       "month_key": "2026-12",
       "color": "yellow"
     },
@@ -283,21 +364,6 @@
     },
     {
       "page_updated": "未標註",
-      "source": "日本經濟產業省 METI",
-      "title": "化審法とは（METI/経済産業省）",
-      "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/about_index.html",
-      "change_type": "新增頁面、新增附件(1)",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "日本經濟產業省 (METI) 新增化學物質審查及製造等規制法（化審法）介紹頁面，闡述該法旨在預防化學物質污染，並透過新化學物質事前審查、上市後管理及依物質特性（如分解性、蓄積性、毒性）進行規制，包括指定「第一種特定化學物質」等措施。",
-      "action": "持續觀察即可",
-      "crawl_time": "2026-12-01 17:09",
-      "eff_date": "2026-12-01",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "未標註",
       "source": "斯德哥爾摩公約",
       "title": "Overview",
       "url": "https://chm.pops.int/TheConvention/ComplianceCommittee/Meetings/CC3/Overview/tabid/10631/Default.aspx",
@@ -328,6 +394,21 @@
     },
     {
       "page_updated": "未標註",
+      "source": "日本經濟產業省 METI",
+      "title": "化審法とは（METI/経済産業省）",
+      "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/about_index.html",
+      "change_type": "新增頁面、新增附件(1)",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "日本經濟產業省 (METI) 新增化學物質審查及製造等規制法（化審法）介紹頁面，闡述該法旨在預防化學物質污染，並透過新化學物質事前審查、上市後管理及依物質特性（如分解性、蓄積性、毒性）進行規制，包括指定「第一種特定化學物質」等措施。",
+      "action": "持續觀察即可",
+      "crawl_time": "2026-12-01 17:09",
+      "eff_date": "2026-12-01",
+      "month_key": "2026-12",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "未標註",
       "source": "斯德哥爾摩公約",
       "title": "Stockholm Convention - Home page",
       "url": "https://chm.pops.int/",
@@ -338,6 +419,111 @@
       "action": "持續觀察即可",
       "crawl_time": "2026-12-01 15:15",
       "eff_date": "2026-12-01",
+      "month_key": "2026-12",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2026-10-30",
+      "source": "美國 US EPA",
+      "title": "Increasing Our Understanding of the Health Risks from PFAS and How to Address Them | US EPA",
+      "url": "https://www.epa.gov/pfas/increasing-our-understanding-health-risks-pfas-and-how-address-them",
+      "change_type": "新增頁面",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "美國EPA新增頁面，闡述其透過科學研究，增進對PFAS健康風險的理解與應對策略。內容聚焦於PFAS的環境偵測、測量方法開發及毒性評估，為未來管制奠定基礎。",
+      "action": "持續觀察即可",
+      "crawl_time": "2026-12-01 17:09",
+      "eff_date": "2026-10-30",
+      "month_key": "2026-10",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2026-10-30",
+      "source": "美國 US EPA",
+      "title": "Our Current Understanding of the Human Health and Environmental Risks of PFAS | US EPA",
+      "url": "https://www.epa.gov/pfas/our-current-understanding-human-health-and-environmental-risks-pfas",
+      "change_type": "新增頁面",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "美國環保署(US EPA)發布新頁面，闡述全氟及多氟烷基物質(PFAS)對人類健康與環境的風險。內容涵蓋PFAS特性、存在地點及EPA的應對措施。",
+      "action": "持續觀察即可",
+      "crawl_time": "2026-12-01 17:09",
+      "eff_date": "2026-10-30",
+      "month_key": "2026-10",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2026-01-08",
+      "source": "美國 US EPA",
+      "title": "Press Releases Related to PFAS | US EPA",
+      "url": "https://www.epa.gov/pfas/press-releases-related-pfas",
+      "change_type": "新增頁面",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "美國環保署（US EPA）新增一個專門頁面，彙整所有與全氟及多氟烷基物質（PFAS）相關的新聞稿。此頁面將作為PFAS相關資訊的集中發布平台，顯示EPA對PFAS議題的持續關注。",
+      "action": "持續觀察即可",
+      "crawl_time": "2026-12-01 16:06",
+      "eff_date": "2026-01-08",
+      "month_key": "2026-01",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2025-07-23",
+      "source": "澳洲環境部 IChEMS",
+      "title": "Industry guidance on complying with the IChEMS - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/compliance",
+      "change_type": "新增頁面",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "澳洲環境部發布工業化學品環境管理標準（IChEMS）合規產業指引，說明企業如何透過行政與分析措施證明符合標準，並提及持久性有機污染物（POPs）標準與歐盟 POPs 法規保持一致。",
+      "action": "建議持續追蹤澳洲 IChEMS 法規框架的立法進展，並評估企業供應鏈中高關注化學品與 POPs 的合規管理與記錄保存機制。",
+      "crawl_time": "2026-12-03 09:57",
+      "eff_date": "2025-07-23",
+      "month_key": "2025-07",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2024-12-05",
+      "source": "澳洲環境部 IChEMS",
+      "title": "The IChEMS Minimum Standards - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-minimum-standards",
+      "change_type": "新增頁面、新增附件(1)",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "澳洲環境部更新IChEMS最低標準（The IChEMS Minimum Standards），涵蓋工業化學品環境管理的六大基準要求，包含資訊與認知、風險管理規劃、減害控制、安全儲存、事故有效應對及環保廢棄物管理等。",
+      "action": "建議追蹤澳洲各州與領地環境主管機關針對IChEMS最低標準所發布的進一步實務指引及合規要求，評估供應鏈化學品管理政策是否符合當地環境風險管理規範。",
+      "crawl_time": "2026-12-03 09:57",
+      "eff_date": "2024-12-05",
+      "month_key": "2024-12",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2023-09-27",
+      "source": "澳洲環境部 IChEMS",
+      "title": "Australia’s industrial chemicals roadmap - Better environmental management of chemicals - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/roadmap",
+      "change_type": "新增頁面、新增附件(1)",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "澳洲環境部發布工業化學品路線圖（IChEMS roadmap），旨在透過跨政府合作與國家改革，改善工業化學品之環境管理，減少對生態與人類健康的風險。",
+      "action": "建議持續追蹤澳洲 IChEMS 關於優先關注化學品（如 PFAS、汞、戴奧辛等）後續排入附表管理的具體期程與合規義務。",
+      "crawl_time": "2026-12-03 09:57",
+      "eff_date": "2023-09-27",
+      "month_key": "2023-09",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "未標註",
+      "source": "斯德哥爾摩公約",
+      "title": "Follow-up to COP12",
+      "url": "https://chm.pops.int/Implementation/HarmonizedSystemcodes/Callforinformation/FollowuptoCOP12/tabid/10750/Default.aspx",
+      "change_type": "內容更新",
+      "level": "重要",
+      "sub_category": "公眾諮詢",
+      "summary": "斯德哥爾摩公約發布關於 COP12 後續行動（Follow-up to COP12）的資訊徵集與相關決議，涉及持久性有機污染物（POPs）的後續執行與管理追蹤。",
+      "action": "建議持續關注斯德哥爾摩公約後續針對 COP12 決議所發布的具體資訊徵集內容、相關指引文件及期程，以掌握國際 POPs 管制動態。",
+      "crawl_time": "2026-12-03 09:57",
+      "eff_date": "2026-12-03",
       "month_key": "2026-12",
       "color": "yellow"
     },
@@ -417,36 +603,6 @@
       "color": "yellow"
     },
     {
-      "page_updated": "2026-10-30",
-      "source": "美國 US EPA",
-      "title": "Increasing Our Understanding of the Health Risks from PFAS and How to Address Them | US EPA",
-      "url": "https://www.epa.gov/pfas/increasing-our-understanding-health-risks-pfas-and-how-address-them",
-      "change_type": "新增頁面",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "美國EPA新增頁面，闡述其透過科學研究，增進對PFAS健康風險的理解與應對策略。內容聚焦於PFAS的環境偵測、測量方法開發及毒性評估，為未來管制奠定基礎。",
-      "action": "持續觀察即可",
-      "crawl_time": "2026-12-01 17:09",
-      "eff_date": "2026-10-30",
-      "month_key": "2026-10",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "2026-10-30",
-      "source": "美國 US EPA",
-      "title": "Our Current Understanding of the Human Health and Environmental Risks of PFAS | US EPA",
-      "url": "https://www.epa.gov/pfas/our-current-understanding-human-health-and-environmental-risks-pfas",
-      "change_type": "新增頁面",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "美國環保署(US EPA)發布新頁面，闡述全氟及多氟烷基物質(PFAS)對人類健康與環境的風險。內容涵蓋PFAS特性、存在地點及EPA的應對措施。",
-      "action": "持續觀察即可",
-      "crawl_time": "2026-12-01 17:09",
-      "eff_date": "2026-10-30",
-      "month_key": "2026-10",
-      "color": "yellow"
-    },
-    {
       "page_updated": "2026-10-21",
       "source": "澳洲工業化學品署 AICIS",
       "title": "PFAS introduction and use in Australia: draft evaluation statement open for comments until 2 December 2026 | Australian Industrial Chemicals Introduction Scheme (AICIS)",
@@ -474,66 +630,6 @@
       "crawl_time": "2026-12-03 09:57",
       "eff_date": "2026-10-16",
       "month_key": "2026-10",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "2026-01-08",
-      "source": "美國 US EPA",
-      "title": "Press Releases Related to PFAS | US EPA",
-      "url": "https://www.epa.gov/pfas/press-releases-related-pfas",
-      "change_type": "新增頁面",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "美國環保署（US EPA）新增一個專門頁面，彙整所有與全氟及多氟烷基物質（PFAS）相關的新聞稿。此頁面將作為PFAS相關資訊的集中發布平台，顯示EPA對PFAS議題的持續關注。",
-      "action": "持續觀察即可",
-      "crawl_time": "2026-12-01 16:06",
-      "eff_date": "2026-01-08",
-      "month_key": "2026-01",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "2025-07-23",
-      "source": "澳洲環境部 IChEMS",
-      "title": "Industry guidance on complying with the IChEMS - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/compliance",
-      "change_type": "新增頁面",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "澳洲環境部發布工業化學品環境管理標準（IChEMS）合規產業指引，說明企業如何透過行政與分析措施證明符合標準，並提及持久性有機污染物（POPs）標準與歐盟 POPs 法規保持一致。",
-      "action": "建議持續追蹤澳洲 IChEMS 法規框架的立法進展，並評估企業供應鏈中高關注化學品與 POPs 的合規管理與記錄保存機制。",
-      "crawl_time": "2026-12-03 09:57",
-      "eff_date": "2025-07-23",
-      "month_key": "2025-07",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "2024-12-05",
-      "source": "澳洲環境部 IChEMS",
-      "title": "The IChEMS Minimum Standards - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-minimum-standards",
-      "change_type": "新增頁面、新增附件(1)",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "澳洲環境部更新IChEMS最低標準（The IChEMS Minimum Standards），涵蓋工業化學品環境管理的六大基準要求，包含資訊與認知、風險管理規劃、減害控制、安全儲存、事故有效應對及環保廢棄物管理等。",
-      "action": "建議追蹤澳洲各州與領地環境主管機關針對IChEMS最低標準所發布的進一步實務指引及合規要求，評估供應鏈化學品管理政策是否符合當地環境風險管理規範。",
-      "crawl_time": "2026-12-03 09:57",
-      "eff_date": "2024-12-05",
-      "month_key": "2024-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "2023-09-27",
-      "source": "澳洲環境部 IChEMS",
-      "title": "Australia’s industrial chemicals roadmap - Better environmental management of chemicals - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/roadmap",
-      "change_type": "新增頁面、新增附件(1)",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "澳洲環境部發布工業化學品路線圖（IChEMS roadmap），旨在透過跨政府合作與國家改革，改善工業化學品之環境管理，減少對生態與人類健康的風險。",
-      "action": "建議持續追蹤澳洲 IChEMS 關於優先關注化學品（如 PFAS、汞、戴奧辛等）後續排入附表管理的具體期程與合規義務。",
-      "crawl_time": "2026-12-03 09:57",
-      "eff_date": "2023-09-27",
-      "month_key": "2023-09",
       "color": "yellow"
     }
   ]
