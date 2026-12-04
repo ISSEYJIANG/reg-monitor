@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-04 14:23",
+  "checked_at": "2026-12-04 15:20",
   "sources": {
     "斯德哥爾摩公約": {
       "source": "斯德哥爾摩公約",
@@ -13,7 +13,7 @@
       "last_success_count": 99,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "歐盟執委會環境總署 EC": {
       "source": "歐盟執委會環境總署 EC",
@@ -23,114 +23,175 @@
       "note": "正常（HTTP 200）",
       "http_status": 200,
       "observed_count": 822,
-      "prev_success_count": 832,
+      "prev_success_count": 822,
       "last_success_count": 822,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "美國 US EPA": {
       "source": "美國 US EPA",
       "mode": "sitemap",
-      "status": "ok",
-      "label": "正常",
-      "note": "正常（HTTP 200）",
+      "status": "error",
+      "label": "連線異常",
+      "note": "抓取異常（ParseError）（本次僅抓到 0 頁／上次 20 頁，已保留既有基準）",
       "http_status": 200,
-      "observed_count": 20,
-      "prev_success_count": 29,
+      "observed_count": 0,
+      "prev_success_count": 20,
       "last_success_count": 20,
-      "failure_count": 0,
-      "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "failure_count": 37,
+      "errors": [
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=1",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=2",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=3",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=4",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=5",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=6",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=7",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=8",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=9",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        },
+        {
+          "url": "https://www.epa.gov/sitemap.xml?page=10",
+          "http_status": null,
+          "error_type": "unknown_error",
+          "reason": "抓取異常（ParseError）"
+        }
+      ],
+      "checked_at": "2026-12-04 15:20"
     },
     "日本環境省 MOE": {
       "source": "日本環境省 MOE",
       "mode": "crawl",
       "status": "warning",
       "label": "數量驟減",
-      "note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版）",
+      "note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版，已保留既有基準）",
       "http_status": 200,
       "observed_count": 1,
       "prev_success_count": 10,
       "last_success_count": 10,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "日本經濟產業省 METI": {
       "source": "日本經濟產業省 METI",
       "mode": "crawl",
       "status": "warning",
       "label": "數量驟減",
-      "note": "抓取數量驟減 98%（本次 1 頁／上次 47 頁，疑似網站改版）；另偵測到 HTTP 403 遭官網防火牆阻擋",
+      "note": "抓取數量驟減 87%（本次 6 頁／上次 47 頁，疑似網站改版，已保留既有基準）；另偵測到 頁面內容過短或遭防爬蟲驗證阻擋",
       "http_status": 200,
-      "observed_count": 1,
+      "observed_count": 6,
       "prev_success_count": 47,
       "last_success_count": 47,
-      "failure_count": 43,
+      "failure_count": 41,
       "errors": [
         {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/.first-tab",
-          "http_status": 403,
-          "error_type": "http_403",
-          "reason": "HTTP 403 遭官網防火牆阻擋"
-        },
-        {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/.second-tab",
-          "http_status": 403,
-          "error_type": "http_403",
-          "reason": "HTTP 403 遭官網防火牆阻擋"
-        },
-        {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/.third-tab",
-          "http_status": 403,
-          "error_type": "http_403",
-          "reason": "HTTP 403 遭官網防火牆阻擋"
-        },
-        {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/.fourth-tab",
-          "http_status": 403,
-          "error_type": "http_403",
-          "reason": "HTTP 403 遭官網防火牆阻擋"
-        },
-        {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/.fifth-tab",
-          "http_status": 403,
-          "error_type": "http_403",
-          "reason": "HTTP 403 遭官網防火牆阻擋"
-        },
-        {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/about_index.html",
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_index.html",
           "http_status": 202,
           "error_type": "unreadable_content",
           "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
         },
         {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/laws.html",
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_tsujo.html",
           "http_status": 202,
           "error_type": "unreadable_content",
           "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
         },
         {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/substance_list.html",
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_teiseisan_todokede.html",
           "http_status": 202,
           "error_type": "unreadable_content",
           "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
         },
         {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/information/bulletin.html",
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_teiseisan.html",
           "http_status": 202,
           "error_type": "unreadable_content",
           "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
         },
         {
-          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/flow.html",
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_shoryo_index.html",
+          "http_status": 202,
+          "error_type": "unreadable_content",
+          "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
+        },
+        {
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_chukan.html",
+          "http_status": 202,
+          "error_type": "unreadable_content",
+          "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
+        },
+        {
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/shinki_polymer.html",
+          "http_status": 202,
+          "error_type": "unreadable_content",
+          "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
+        },
+        {
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/general-chemical.html",
+          "http_status": 202,
+          "error_type": "unreadable_content",
+          "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
+        },
+        {
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/todoke/class2specified.html",
+          "http_status": 202,
+          "error_type": "unreadable_content",
+          "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
+        },
+        {
+          "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/class1specified_history.html",
           "http_status": 202,
           "error_type": "unreadable_content",
           "reason": "頁面內容過短或遭防爬蟲驗證阻擋"
         }
       ],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "澳洲工業化學品署 AICIS": {
       "source": "澳洲工業化學品署 AICIS",
@@ -144,7 +205,7 @@
       "last_success_count": 286,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "澳洲環境部 IChEMS": {
       "source": "澳洲環境部 IChEMS",
@@ -158,7 +219,7 @@
       "last_success_count": 10,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "韓國化學物質安全院 NICS": {
       "source": "韓國化學物質安全院 NICS",
@@ -172,7 +233,7 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     },
     "韓國 K-REACH 資訊系統": {
       "source": "韓國 K-REACH 資訊系統",
@@ -186,7 +247,7 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-04 14:23"
+      "checked_at": "2026-12-04 15:20"
     }
   },
   "ai_audit": {

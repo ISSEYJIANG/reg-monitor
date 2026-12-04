@@ -1,26 +1,32 @@
 {
-  "generated_at": "2026-12-04 14:31",
-  "last_updated": "2026-12-04 14:30",
-  "last_run_log": "最後排程/執行完成時間：2026-12-04 14:31:12\n寫入基準頁面：141｜失敗：43｜新增有效動態：0｜健康度異常：0｜數量驟減警告：2｜AI 完整率：100.0%",
+  "generated_at": "2026-12-04 15:31",
+  "last_updated": "2026-12-04 15:31",
+  "last_run_log": "最後排程/執行完成時間：2026-12-04 15:31:31\n寫入基準頁面：139｜失敗：41｜新增有效動態：0｜健康度異常：1｜數量驟減警告：2｜AI 完整率：100.0%",
   "health_summary": {
-    "checked_at": "2026-12-04 14:23",
+    "checked_at": "2026-12-04 15:20",
     "has_audit_log": true,
-    "overall_status": "warning",
-    "error_count": 0,
+    "overall_status": "error",
+    "error_count": 1,
     "warning_count": 2,
-    "ok_count": 7,
+    "ok_count": 6,
     "alerts": [
+      {
+        "source": "美國 US EPA",
+        "status": "error",
+        "label": "連線異常",
+        "note": "抓取異常（ParseError）（本次僅抓到 0 頁／上次 20 頁，已保留既有基準）"
+      },
       {
         "source": "日本環境省 MOE",
         "status": "warning",
         "label": "數量驟減",
-        "note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版）"
+        "note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版，已保留既有基準）"
       },
       {
         "source": "日本經濟產業省 METI",
         "status": "warning",
         "label": "數量驟減",
-        "note": "抓取數量驟減 98%（本次 1 頁／上次 47 頁，疑似網站改版）；另偵測到 HTTP 403 遭官網防火牆阻擋"
+        "note": "抓取數量驟減 87%（本次 6 頁／上次 47 頁，疑似網站改版，已保留既有基準）；另偵測到 頁面內容過短或遭防爬蟲驗證阻擋"
       }
     ],
     "ai_audit": {
@@ -87,7 +93,7 @@
       "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
       "page_count": 99,
       "attachment_count": 990,
-      "last_checked": "2026-12-04 14:26",
+      "last_checked": "2026-12-04 15:24",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -111,7 +117,7 @@
       "health_note": "正常（HTTP 200）",
       "http_status": 200,
       "last_run_count": 822,
-      "prev_success_count": 832,
+      "prev_success_count": 822,
       "failure_count": 0
     },
     {
@@ -124,13 +130,13 @@
       "page_count": 29,
       "attachment_count": 54,
       "last_checked": "2026-12-01 17:08",
-      "health_status": "ok",
-      "health_label": "正常",
-      "health_note": "正常（HTTP 200）",
+      "health_status": "error",
+      "health_label": "連線異常",
+      "health_note": "抓取異常（ParseError）（本次僅抓到 0 頁／上次 20 頁，已保留既有基準）",
       "http_status": 200,
-      "last_run_count": 20,
-      "prev_success_count": 29,
-      "failure_count": 0
+      "last_run_count": 0,
+      "prev_success_count": 20,
+      "failure_count": 37
     },
     {
       "name": "日本環境省 MOE",
@@ -144,7 +150,7 @@
       "last_checked": "2026-12-04 14:26",
       "health_status": "warning",
       "health_label": "數量驟減",
-      "health_note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版）",
+      "health_note": "抓取數量驟減 90%（本次 1 頁／上次 10 頁，疑似網站改版，已保留既有基準）",
       "http_status": 200,
       "last_run_count": 1,
       "prev_success_count": 10,
@@ -162,11 +168,11 @@
       "last_checked": "2026-12-04 14:26",
       "health_status": "warning",
       "health_label": "數量驟減",
-      "health_note": "抓取數量驟減 98%（本次 1 頁／上次 47 頁，疑似網站改版）；另偵測到 HTTP 403 遭官網防火牆阻擋",
+      "health_note": "抓取數量驟減 87%（本次 6 頁／上次 47 頁，疑似網站改版，已保留既有基準）；另偵測到 頁面內容過短或遭防爬蟲驗證阻擋",
       "http_status": 200,
-      "last_run_count": 1,
+      "last_run_count": 6,
       "prev_success_count": 47,
-      "failure_count": 43
+      "failure_count": 41
     },
     {
       "name": "澳洲工業化學品署 AICIS",
@@ -195,7 +201,7 @@
       "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
       "page_count": 10,
       "attachment_count": 53,
-      "last_checked": "2026-12-04 14:30",
+      "last_checked": "2026-12-04 15:29",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -213,7 +219,7 @@
       "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
       "page_count": 15,
       "attachment_count": 35,
-      "last_checked": "2026-12-04 14:30",
+      "last_checked": "2026-12-04 15:30",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -231,7 +237,7 @@
       "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
       "page_count": 15,
       "attachment_count": 20,
-      "last_checked": "2026-12-04 14:30",
+      "last_checked": "2026-12-04 15:31",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
