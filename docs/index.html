@@ -521,6 +521,34 @@
       letter-spacing: 0.01em;
     }
 
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-header-row .section-title {
+      margin: 0;
+    }
+
+    .section-scope-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
     .caption {
       color: var(--text-muted);
       font-size: 0.83rem;
@@ -1798,8 +1826,11 @@
 
       <hr class="divider" />
 
-      <!-- Red Alerts Focus List -->
-      <h2 class="section-title" id="alert-section-title">紅色警示重點追蹤清單</h2>
+      <!-- Red Alerts Focus List (Synced with Filter Toolbar & Sidebar View) -->
+      <div class="section-header-row">
+        <h2 class="section-title" id="alert-section-title">紅色警示重點追蹤清單（共 0 筆）</h2>
+        <span class="section-scope-tag" id="alert-scope-tag"></span>
+      </div>
       <div id="alert-list"></div>
 
       <hr class="divider" />
@@ -2005,7 +2036,7 @@
             state.selectedCats.add(c);
           }
           renderCatChips();
-          renderRecordsSection();
+          renderFilteredSections();
         });
       });
     }
@@ -2198,27 +2229,7 @@
       }).join("");
     }
 
-    function renderAlerts() {
-      const viewRecs = getViewRecords();
-      const redRecs = viewRecs.filter((r) => r.color === "red");
-      document.getElementById("alert-section-title").textContent =
-        `紅色警示重點追蹤清單（${state.selectedView}）`;
-
-      const listEl = document.getElementById("alert-list");
-      if (!redRecs.length) {
-        listEl.innerHTML = `<div class="info-box">「${esc(state.selectedView)}」目前暫無紅色警示項目，系統持續監測中。</div>`;
-        return;
-      }
-
-      listEl.innerHTML = `<div class="record-list">${redRecs.map((r) =>
-        buildRecordCardHtml(r, { actionLabel: "建議研析方向", showFooterLink: true })
-      ).join("")}</div>`;
-    }
-
-    function renderRecordsSection() {
-      document.getElementById("records-section-title").textContent =
-        `法規變更與處置紀錄（${state.selectedView}）`;
-
+    function getFilteredData() {
       let filtered = getViewRecords().slice();
       if (state.colorFilter === "red") {
         filtered = filtered.filter((r) => r.color === "red");
@@ -2244,6 +2255,43 @@
       const cutoff = getCutoffStr(state.recentDays);
       const recentRows = filtered.filter((r) => !r.eff_date || r.eff_date >= cutoff);
       const historyRows = filtered.filter((r) => r.eff_date && r.eff_date < cutoff);
+      const activeRows = state.activeTab === "archive"
+        ? (state.showAllMonths ? filtered : historyRows)
+        : recentRows;
+      const activeRedRows = activeRows.filter((r) => r.color === "red");
+
+      return { filtered, recentRows, historyRows, activeRows, activeRedRows };
+    }
+
+    function renderAlerts(filteredData) {
+      const { activeRedRows } = filteredData || getFilteredData();
+      document.getElementById("alert-section-title").textContent =
+        `紅色警示重點追蹤清單（共 ${fmtNum(activeRedRows.length)} 筆）`;
+
+      const scopeTag = document.getElementById("alert-scope-tag");
+      if (scopeTag) {
+        const rangeLabel = state.activeTab === "archive"
+          ? (state.showAllMonths ? "全期歸檔" : `超過 ${state.recentDays} 天封存`)
+          : `近 ${state.recentDays} 天`;
+        scopeTag.textContent = `${state.selectedView}｜${rangeLabel}`;
+      }
+
+      const listEl = document.getElementById("alert-list");
+      if (!activeRedRows.length) {
+        listEl.innerHTML = `<div class="info-box">目前篩選條件下無符合的紅色警示項目。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div class="record-list">${activeRedRows.map((r) =>
+        buildRecordCardHtml(r, { actionLabel: "建議研析方向", showFooterLink: true })
+      ).join("")}</div>`;
+    }
+
+    function renderRecordsSection(filteredData) {
+      document.getElementById("records-section-title").textContent =
+        `法規變更與處置紀錄（${state.selectedView}）`;
+
+      const { filtered, recentRows, historyRows } = filteredData || getFilteredData();
 
       const recentLabel = `近 ${state.recentDays} 天`;
       document.getElementById("tab-recent-btn").textContent =
@@ -2304,9 +2352,15 @@
       if (cb) {
         cb.addEventListener("change", (e) => {
           state.showAllMonths = e.target.checked;
-          renderRecordsSection();
+          renderFilteredSections();
         });
       }
+    }
+
+    function renderFilteredSections() {
+      const filteredData = getFilteredData();
+      renderRecordsSection(filteredData);
+      renderAlerts(filteredData);
     }
 
     function renderSourcesTable() {
@@ -2347,8 +2401,7 @@
       renderSidebarNav();
       renderKpisAndOverview();
       renderCategoryGrid();
-      renderRecordsSection();
-      renderAlerts();
+      renderFilteredSections();
       renderSourcesTable();
     }
 
@@ -2400,7 +2453,7 @@
       // Filters
       document.getElementById("color-filter").addEventListener("change", (e) => {
         state.colorFilter = e.target.value;
-        renderRecordsSection();
+        renderFilteredSections();
       });
 
       const msWrap = document.getElementById("cat-multiselect");
@@ -2409,7 +2462,7 @@
           e.stopPropagation();
           state.selectedCats.clear();
           renderCatChips();
-          renderRecordsSection();
+          renderFilteredSections();
           return;
         }
         e.stopPropagation();
@@ -2419,7 +2472,7 @@
         e.stopPropagation();
         state.selectedCats.clear();
         renderCatChips();
-        renderRecordsSection();
+        renderFilteredSections();
       });
       document.addEventListener("click", (e) => {
         if (!msWrap.contains(e.target)) {
@@ -2438,19 +2491,19 @@
       kwInput.addEventListener("input", (e) => {
         state.keyword = e.target.value;
         syncSearchClearBtn();
-        renderRecordsSection();
+        renderFilteredSections();
       });
       document.getElementById("keyword-clear-btn").addEventListener("click", () => {
         state.keyword = "";
         kwInput.value = "";
         syncSearchClearBtn();
-        renderRecordsSection();
+        renderFilteredSections();
         kwInput.focus();
       });
 
       document.getElementById("recent-days").addEventListener("change", (e) => {
         state.recentDays = Number(e.target.value);
-        renderRecordsSection();
+        renderFilteredSections();
       });
       document.getElementById("tab-recent-btn").addEventListener("click", () => {
         state.activeTab = "recent";
@@ -2458,6 +2511,7 @@
         document.getElementById("tab-archive-btn").classList.remove("active");
         document.getElementById("tab-recent-panel").style.display = "";
         document.getElementById("tab-archive-panel").style.display = "none";
+        renderAlerts();
       });
       document.getElementById("tab-archive-btn").addEventListener("click", () => {
         state.activeTab = "archive";
@@ -2465,6 +2519,7 @@
         document.getElementById("tab-recent-btn").classList.remove("active");
         document.getElementById("tab-archive-panel").style.display = "";
         document.getElementById("tab-recent-panel").style.display = "none";
+        renderAlerts();
       });
     }
 

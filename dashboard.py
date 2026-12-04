@@ -751,30 +751,11 @@ st.markdown(f'<div class="cat-grid-8">{"".join(cards_html)}</div>', unsafe_allow
 
 st.divider()
 
-# --- 紅色警示追蹤清單 ---
-st.subheader(f"🚨 紅色警示重點追蹤清單（{selected_view}）")
-red_df = df[df["_color"] == "red"] if not df.empty else pd.DataFrame()
-
-if red_df.empty:
-    st.info(f"「{selected_view}」目前暫無紅色警示項目，系統持續監測中。")
-else:
-    for _, row in red_df.iterrows():
-        st.markdown(
-            f"""
-<div class="alert-card">
-<div class="alert-title">🔴 [{html.escape(str(row['來源機構']))}] 【{html.escape(str(row['細分類']))}】 {html.escape(str(row['頁面標題']))}（更新：{html.escape(str(row['頁面更新時間']))}）</div>
-<div><b>重點摘要：</b>{html.escape(str(row['中文摘要']))}</div>
-<div style="margin-top:0.35rem;"><b>建議研析方向：</b>{html.escape(str(row['建議處置']))}</div>
-<div style="margin-top:0.4rem;"><a href="{html.escape(str(row['網址']))}" target="_blank" style="color:#00D4FF;">🔗 前往官方原文頁面</a></div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-st.divider()
-
 # --- 法規變更紀錄（近期動態 vs. 歷史封存庫分流，紅色警示固定排最前面） ---
 st.subheader(f"📋 法規變更與處置紀錄（{selected_view}）")
+
+red_alert_df = pd.DataFrame()
+active_range_label = "近 7 天"
 
 if df.empty:
     st.warning(f"「{selected_view}」目前尚無有效法規動態紀錄。")
@@ -808,6 +789,7 @@ else:
             options=["近 7 天", "近 30 天", "近 90 天"],
             index=0,
         )
+    active_range_label = recent_days_label
 
     days_map = {"近 7 天": 7, "近 30 天": 30, "近 90 天": 90}
     cutoff_str = (now_taipei() - timedelta(days=days_map[recent_days_label])).strftime("%Y-%m-%d")
@@ -829,12 +811,14 @@ else:
             | filtered["細分類"].str.contains(kw, case=False, na=False)
             | filtered["中文摘要"].str.contains(kw, case=False, na=False)
             | filtered["建議處置"].str.contains(kw, case=False, na=False)
+            | filtered["來源機構"].str.contains(kw, case=False, na=False)
         )
         filtered = filtered[mask]
 
     is_recent = (filtered["_eff_date"] == "") | (filtered["_eff_date"] >= cutoff_str)
     recent_df = filtered[is_recent]
     history_df = filtered[~is_recent]
+    red_alert_df = recent_df[recent_df["_color"] == "red"]
 
     tab_recent, tab_archive = st.tabs(
         [
@@ -873,6 +857,28 @@ else:
                 )
                 with st.expander(folder_title, expanded=(idx_m == 0)):
                     render_records_table(m_df)
+
+st.divider()
+
+# --- 紅色警示追蹤清單（與上方篩選工具列及視角完全連動） ---
+st.subheader(f"紅色警示重點追蹤清單（共 {len(red_alert_df):,} 筆）")
+st.caption(f"連動篩選範圍：{selected_view}｜{active_range_label}")
+
+if red_alert_df.empty:
+    st.info("目前篩選條件下無符合的紅色警示項目。")
+else:
+    for _, row in red_alert_df.iterrows():
+        st.markdown(
+            f"""
+<div class="alert-card">
+<div class="alert-title">🔴 [{html.escape(str(row['來源機構']))}] 【{html.escape(str(row['細分類']))}】 {html.escape(str(row['頁面標題']))}（更新：{html.escape(str(row['頁面更新時間']))}）</div>
+<div><b>重點摘要：</b>{html.escape(str(row['中文摘要']))}</div>
+<div style="margin-top:0.35rem;"><b>建議研析方向：</b>{html.escape(str(row['建議處置']))}</div>
+<div style="margin-top:0.4rem;"><a href="{html.escape(str(row['網址']))}" target="_blank" style="color:#00D4FF;">🔗 前往官方原文頁面</a></div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
 
 # --- 最下方：監測資料來源網址與個別定義說明（預設收合） ---
 st.divider()
