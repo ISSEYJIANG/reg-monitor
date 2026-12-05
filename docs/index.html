@@ -1768,6 +1768,20 @@
       font-size: 0.82rem;
     }
 
+    .kpi-scope-chip {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--pill-neutral-bg);
+      border: 1px solid var(--pill-neutral-border);
+      color: var(--text-muted);
+      vertical-align: middle;
+    }
+
     /* Compact Single-Line Yellow Accordion Rows (Information De-noising) */
     .yellow-section-bar {
       display: flex;
@@ -2796,6 +2810,7 @@
               <option value="7" selected>範圍：近 7 天</option>
               <option value="30">範圍：近 30 天</option>
               <option value="90">範圍：近 90 天</option>
+              <option value="all">範圍：全部時間</option>
             </select>
           </div>
 
@@ -2901,7 +2916,7 @@
       colorFilter: "all",
       selectedCats: new Set(),
       keyword: "",
-      recentDays: 7,
+      recentDays: "7",
       activeTab: "recent",
       showAllMonths: false,
       theme: "dark",
@@ -3236,6 +3251,39 @@
       return DATA.records.filter((r) => activeNames.has(r.source));
     }
 
+    function splitByTimeRange(rows) {
+      if (state.recentDays === "all") {
+        return { recentRows: rows.slice(), historyRows: [] };
+      }
+      const cutoff = getCutoffStr(Number(state.recentDays));
+      const recentRows = rows.filter((r) => !r.eff_date || r.eff_date >= cutoff);
+      const historyRows = rows.filter((r) => r.eff_date && r.eff_date < cutoff);
+      return { recentRows, historyRows };
+    }
+
+    function getActivePeriodContext() {
+      const viewRecs = getViewRecords();
+      const { recentRows, historyRows } = splitByTimeRange(viewRecs);
+      const isAllTime = state.recentDays === "all";
+      let activePeriodRecs;
+      let periodLabel;
+
+      if (state.activeTab === "archive") {
+        if (isAllTime || state.showAllMonths) {
+          activePeriodRecs = viewRecs;
+          periodLabel = "全部時間";
+        } else {
+          activePeriodRecs = historyRows;
+          periodLabel = `超過 ${state.recentDays} 天封存`;
+        }
+      } else {
+        activePeriodRecs = recentRows;
+        periodLabel = isAllTime ? "全部時間" : `近 ${state.recentDays} 天`;
+      }
+
+      return { viewRecs, recentRows, historyRows, activePeriodRecs, periodLabel };
+    }
+
     function applySidebarCollapsed(isCollapsed) {
       state.sidebarCollapsed = Boolean(isCollapsed);
       const shell = document.getElementById("app-shell");
@@ -3285,7 +3333,7 @@
       expandedParts.push(`
         <button type="button" class="nav-item-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="${esc(GLOBAL_VIEW)}">
           <span class="nav-item-name">全球總覽</span>
-          <span class="nav-badge" title="有效動態筆數">${fmtNum(DATA.records.length)}</span>
+          <span class="nav-badge" title="全時段收錄總筆數">${fmtNum(DATA.records.length)}</span>
         </button>
       `);
 
@@ -3328,7 +3376,7 @@
             <div class="nav-group-row ${regActive ? "active" : ""}">
               <button type="button" class="nav-group-main" data-region-select="${esc(reg.name)}" data-view="${esc(regKey)}" title="點擊篩選【${esc(reg.name)}】（再次點擊可折疊／展開子機構清單）">
                 <span>【${esc(reg.name)}】</span>
-                <span class="nav-badge" title="板塊有效動態筆數">${fmtNum(regCount)}</span>
+                <span class="nav-badge" title="板塊全時段收錄總筆數">${fmtNum(regCount)}</span>
               </button>
               <button type="button" class="nav-group-toggle" data-toggle-region="${esc(reg.name)}" aria-expanded="${String(!isFolded)}" title="${isFolded ? "展開" : "折疊"}【${esc(reg.name)}】子機構清單">
                 ${isFolded ? "▶" : "▼"}
@@ -3507,21 +3555,21 @@
 
     function renderKpisAndOverview() {
       renderHealthBanner();
-      const viewRecs = getViewRecords();
+      const { activePeriodRecs, periodLabel } = getActivePeriodContext();
       const activeSources = getActiveSources();
 
       const totalPages = activeSources.reduce((acc, s) => acc + s.page_count, 0);
       const totalAtts = activeSources.reduce((acc, s) => acc + s.attachment_count, 0);
-      const redCount = viewRecs.filter((r) => r.color === "red").length;
-      const yellowCount = viewRecs.filter((r) => r.color === "yellow").length;
+      const redCount = activePeriodRecs.filter((r) => r.color === "red").length;
+      const yellowCount = activePeriodRecs.filter((r) => r.color === "yellow").length;
 
-      // Sync risk-level dropdown option counts with current view's actual record counts
+      // Sync risk-level dropdown option counts with current view + active time range
       const colorSelect = document.getElementById("color-filter");
       if (colorSelect) {
         const optAll = colorSelect.querySelector('option[value="all"]');
         const optRed = colorSelect.querySelector('option[value="red"]');
         const optYellow = colorSelect.querySelector('option[value="yellow"]');
-        if (optAll) optAll.textContent = `全部色系（共 ${fmtNum(viewRecs.length)} 筆）`;
+        if (optAll) optAll.textContent = `全部色系（共 ${fmtNum(activePeriodRecs.length)} 筆）`;
         if (optRed) optRed.textContent = `僅看紅色警示（${fmtNum(redCount)} 筆）`;
         if (optYellow) optYellow.textContent = `僅看黃色關注（${fmtNum(yellowCount)} 筆）`;
       }
@@ -3532,18 +3580,18 @@
       document.getElementById("mini-badge-atts").innerHTML =
         `附件 <b>${fmtNum(totalAtts)}</b> 份`;
 
-      // Focused 2 KPI Cards
+      // Focused 2 KPI Cards (Strictly synced with selected view + active time range)
       document.getElementById("kpi-grid").innerHTML = `
         <div class="kpi-focus-card kpi-focus-red">
           <div>
-            <div class="kpi-label"><span class="dot dot-red"></span>紅色警示（管制動態）</div>
+            <div class="kpi-label"><span class="dot dot-red"></span>紅色警示（管制動態）<span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
             <div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>
           </div>
           <div class="kpi-value kpi-value-red">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>
         </div>
         <div class="kpi-focus-card kpi-focus-yellow">
           <div>
-            <div class="kpi-label"><span class="dot dot-yellow"></span>黃色關注（程序動態）</div>
+            <div class="kpi-label"><span class="dot dot-yellow"></span>黃色關注（程序動態）<span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
             <div class="kpi-sub">締約方會議預告、修法草案討論與官方公眾諮詢</div>
           </div>
           <div class="kpi-value kpi-value-yellow">${fmtNum(yellowCount)}<span class="kpi-unit">筆</span></div>
@@ -3675,12 +3723,12 @@
     }
 
     function renderCategoryGrid() {
-      const viewRecs = getViewRecords();
+      const { activePeriodRecs, periodLabel } = getActivePeriodContext();
       document.getElementById("cat-section-title").textContent =
-        `法規動態 8 大類別統計與定義（${getViewDisplayLabel()}）`;
+        `法規動態 8 大類別統計與定義（${getViewDisplayLabel()}｜${periodLabel}）`;
 
       document.getElementById("cat-grid-8").innerHTML = DATA.categories.map((cat) => {
-        const cnt = viewRecs.filter((r) => r.sub_category === cat.name).length;
+        const cnt = activePeriodRecs.filter((r) => r.sub_category === cat.name).length;
         const isRed = cat.color === "red";
         return `
           <div class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"}">
@@ -3719,11 +3767,12 @@
 
       filtered = sortRecordsThreeTier(filtered);
 
-      const cutoff = getCutoffStr(state.recentDays);
-      const recentRows = sortRecordsThreeTier(filtered.filter((r) => !r.eff_date || r.eff_date >= cutoff));
-      const historyRows = sortRecordsThreeTier(filtered.filter((r) => r.eff_date && r.eff_date < cutoff));
+      const split = splitByTimeRange(filtered);
+      const recentRows = sortRecordsThreeTier(split.recentRows);
+      const historyRows = sortRecordsThreeTier(split.historyRows);
+      const isAllTime = state.recentDays === "all";
       const activeRows = state.activeTab === "archive"
-        ? (state.showAllMonths ? filtered : historyRows)
+        ? ((isAllTime || state.showAllMonths) ? filtered : historyRows)
         : recentRows;
       const activeRedRows = sortRecordsThreeTier(activeRows.filter((r) => r.color === "red"));
 
@@ -3732,15 +3781,13 @@
 
     function renderAlerts(filteredData) {
       const { activeRedRows } = filteredData || getFilteredData();
+      const { periodLabel } = getActivePeriodContext();
       document.getElementById("alert-section-title").textContent =
         `紅色警示重點追蹤清單（共 ${fmtNum(activeRedRows.length)} 筆）`;
 
       const scopeTag = document.getElementById("alert-scope-tag");
       if (scopeTag) {
-        const rangeLabel = state.activeTab === "archive"
-          ? (state.showAllMonths ? "全期歸檔" : `超過 ${state.recentDays} 天封存`)
-          : `近 ${state.recentDays} 天`;
-        scopeTag.textContent = `${getViewDisplayLabel()}｜${rangeLabel}`;
+        scopeTag.textContent = `${getViewDisplayLabel()}｜${periodLabel}`;
       }
 
       const listEl = document.getElementById("alert-list");
@@ -3755,16 +3802,18 @@
     }
 
     function renderRecordsSection(filteredData) {
+      const { periodLabel } = getActivePeriodContext();
       document.getElementById("records-section-title").textContent =
-        `法規變更與處置紀錄（${getViewDisplayLabel()}）`;
+        `法規變更與處置紀錄（${getViewDisplayLabel()}｜${periodLabel}）`;
 
       const { filtered, recentRows, historyRows } = filteredData || getFilteredData();
-
-      const recentLabel = `近 ${state.recentDays} 天`;
+      const isAllTime = state.recentDays === "all";
+      const recentLabel = isAllTime ? "全部時間" : `近 ${state.recentDays} 天`;
       document.getElementById("tab-recent-btn").textContent =
         `近期動態（${recentLabel}：${fmtNum(recentRows.length)} 筆）`;
-      document.getElementById("tab-archive-btn").textContent =
-        `歷史封存庫（超過 ${state.recentDays} 天：${fmtNum(historyRows.length)} 筆）`;
+      document.getElementById("tab-archive-btn").textContent = isAllTime
+        ? `歷史封存庫（依月份檢視：${fmtNum(filtered.length)} 筆）`
+        : `歷史封存庫（超過 ${state.recentDays} 天：${fmtNum(historyRows.length)} 筆）`;
 
       const recentPanel = document.getElementById("tab-recent-panel");
       if (!recentRows.length) {
@@ -3777,8 +3826,10 @@
       }
 
       const archivePanel = document.getElementById("tab-archive-panel");
-      const targetRows = state.showAllMonths ? filtered : historyRows;
-      let archiveHtml = `
+      const targetRows = (isAllTime || state.showAllMonths) ? filtered : historyRows;
+      let archiveHtml = isAllTime
+        ? ""
+        : `
         <label class="checkbox-row">
           <input type="checkbox" id="show-all-months-cb" ${state.showAllMonths ? "checked" : ""} />
           <span>連同${recentLabel}資料一併依月份檢視</span>
@@ -3786,7 +3837,9 @@
       `;
 
       if (!targetRows.length) {
-        archiveHtml += `<div class="info-box">目前尚無超過 ${state.recentDays} 天的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。</div>`;
+        archiveHtml += isAllTime
+          ? `<div class="info-box">目前篩選條件下無歸檔紀錄。</div>`
+          : `<div class="info-box">目前尚無超過 ${state.recentDays} 天的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。</div>`;
       } else {
         const grouped = new Map();
         for (const r of targetRows) {
@@ -3821,6 +3874,8 @@
       if (cb) {
         cb.addEventListener("change", (e) => {
           state.showAllMonths = e.target.checked;
+          renderKpisAndOverview();
+          renderCategoryGrid();
           renderFilteredSections();
         });
       }
@@ -3979,7 +4034,9 @@
       });
 
       document.getElementById("recent-days").addEventListener("change", (e) => {
-        state.recentDays = Number(e.target.value);
+        state.recentDays = e.target.value;
+        renderKpisAndOverview();
+        renderCategoryGrid();
         renderFilteredSections();
       });
       document.getElementById("tab-recent-btn").addEventListener("click", () => {
@@ -3988,7 +4045,9 @@
         document.getElementById("tab-archive-btn").classList.remove("active");
         document.getElementById("tab-recent-panel").style.display = "";
         document.getElementById("tab-archive-panel").style.display = "none";
-        renderAlerts();
+        renderKpisAndOverview();
+        renderCategoryGrid();
+        renderFilteredSections();
       });
       document.getElementById("tab-archive-btn").addEventListener("click", () => {
         state.activeTab = "archive";
@@ -3996,7 +4055,9 @@
         document.getElementById("tab-recent-btn").classList.remove("active");
         document.getElementById("tab-archive-panel").style.display = "";
         document.getElementById("tab-recent-panel").style.display = "none";
-        renderAlerts();
+        renderKpisAndOverview();
+        renderCategoryGrid();
+        renderFilteredSections();
       });
     }
 
