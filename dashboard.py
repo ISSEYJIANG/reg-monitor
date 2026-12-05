@@ -574,8 +574,13 @@ def render_category_badge(cat_name: str) -> str:
     return f'<span class="cat-badge-yellow">🟡 {safe_cat}</span>'
 
 
-def render_records_table(target_df: pd.DataFrame, expand_all_yellow: bool = False) -> None:
-    items_html = []
+def render_records_table(
+    target_df: pd.DataFrame,
+    expand_all_yellow: bool = False,
+    key_prefix: str = "recent",
+) -> None:
+    red_items_html: list[str] = []
+    yellow_items_html: list[str] = []
     open_attr = " open" if expand_all_yellow else ""
     for seq_idx, (_, r) in enumerate(target_df.iterrows(), start=1):
         p_upd = html.escape(str(r["頁面更新時間"] or "未標註"))
@@ -594,7 +599,7 @@ def render_records_table(target_df: pd.DataFrame, expand_all_yellow: bool = Fals
                 if action
                 else ""
             )
-            items_html.append(
+            red_items_html.append(
                 f"<div class='red-record-card'>"
                 f"<div class='red-record-meta'>"
                 f"<div class='red-record-badges'>"
@@ -612,7 +617,7 @@ def render_records_table(target_df: pd.DataFrame, expand_all_yellow: bool = Fals
             )
         else:
             # 黃色關注（程序動態）：單行精簡折疊列，完全不顯示建議處置框
-            items_html.append(
+            yellow_items_html.append(
                 f"<details class='yellow-compact-item'{open_attr}>"
                 f"<summary>"
                 f"<span class='seq-badge'>#{seq_idx}</span>"
@@ -629,7 +634,25 @@ def render_records_table(target_df: pd.DataFrame, expand_all_yellow: bool = Fals
                 f"</details>"
             )
 
-    st.markdown(f"<div class='record-stack'>{''.join(items_html)}</div>", unsafe_allow_html=True)
+    if red_items_html:
+        st.markdown(f"<div class='record-stack'>{''.join(red_items_html)}</div>", unsafe_allow_html=True)
+
+    if yellow_items_html:
+        yel_bar_l, yel_bar_r = st.columns([4.2, 1.3])
+        with yel_bar_l:
+            st.markdown(
+                f"<div style='display:flex;align-items:center;gap:8px;padding:10px 4px 2px;color:#CBD5E1;font-size:0.86rem;font-weight:700;'>"
+                f"<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#F59E0B;'></span>"
+                f"<span>黃色關注動態（共 {len(yellow_items_html):,} 筆）</span>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+        with yel_bar_r:
+            yel_btn_lbl = "收合全部黃燈摘要" if expand_all_yellow else "展開全部黃燈摘要"
+            if st.button(f"🟡 {yel_btn_lbl}", key=f"toggle_all_yellow_{key_prefix}", use_container_width=True):
+                st.session_state["expand_all_yellow"] = not st.session_state["expand_all_yellow"]
+                st.rerun()
+        st.markdown(f"<div class='record-stack'>{''.join(yellow_items_html)}</div>", unsafe_allow_html=True)
 
 
 sources_cfg = load_sources()
@@ -1064,15 +1087,7 @@ st.divider()
 if "expand_all_yellow" not in st.session_state:
     st.session_state["expand_all_yellow"] = False
 
-rec_head_l, rec_head_r = st.columns([4, 1.3])
-with rec_head_l:
-    st.subheader(f"📋 法規變更與處置紀錄（{selected_view}）")
-with rec_head_r:
-    st.write("")
-    yel_btn_lbl = "收合全部黃燈摘要" if st.session_state["expand_all_yellow"] else "展開全部黃燈摘要"
-    if st.button(f"🟡 {yel_btn_lbl}", key="toggle_all_yellow_btn", use_container_width=True):
-        st.session_state["expand_all_yellow"] = not st.session_state["expand_all_yellow"]
-        st.rerun()
+st.subheader(f"📋 法規變更與處置紀錄（{selected_view}）")
 
 red_alert_df = pd.DataFrame()
 active_range_label = "近 7 天"
@@ -1164,7 +1179,11 @@ else:
             st.caption(
                 f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 {len(recent_df):,} 筆）"
             )
-            render_records_table(recent_df, expand_all_yellow=st.session_state["expand_all_yellow"])
+            render_records_table(
+                recent_df,
+                expand_all_yellow=st.session_state["expand_all_yellow"],
+                key_prefix="recent",
+            )
 
     with tab_archive:
         show_all_months = st.checkbox(f"連同{recent_days_label}資料一併依月份檢視", value=False)
@@ -1188,7 +1207,11 @@ else:
                     f"🔴 {m_red:,} · 🟡 {m_yel:,}）"
                 )
                 with st.expander(folder_title, expanded=(idx_m == 0)):
-                    render_records_table(m_df, expand_all_yellow=st.session_state["expand_all_yellow"])
+                    render_records_table(
+                        m_df,
+                        expand_all_yellow=st.session_state["expand_all_yellow"],
+                        key_prefix=f"arch_{idx_m}_{m_key}",
+                    )
 
 st.divider()
 

@@ -1769,6 +1769,34 @@
     }
 
     /* Compact Single-Line Yellow Accordion Rows (Information De-noising) */
+    .yellow-section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      margin-bottom: 2px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .yellow-section-bar:first-child {
+      margin-top: 0;
+    }
+
+    .yellow-section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
     .btn-yellow-toggle {
       display: inline-flex;
       align-items: center;
@@ -2607,6 +2635,15 @@
       border-top-color: #E2E8F0;
     }
 
+    html[data-theme="light"] .yellow-section-bar {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+
+    html[data-theme="light"] .yellow-section-label {
+      color: #334155;
+    }
+
     html[data-theme="light"] .btn-yellow-toggle {
       background: #FFFFFF;
       border-color: #CBD5E1;
@@ -2723,13 +2760,7 @@
       <hr class="divider" />
 
       <!-- Records & Compact Single-Row Filter Toolbar -->
-      <div class="section-header-row">
-        <h2 class="section-title" id="records-section-title">法規變更與處置紀錄</h2>
-        <button id="toggle-all-yellow-btn" class="btn-yellow-toggle" type="button" aria-pressed="false" style="display:none;">
-          <span class="dot dot-yellow"></span>
-          <span id="toggle-all-yellow-label">展開全部黃燈摘要</span>
-        </button>
-      </div>
+      <h2 class="section-title" id="records-section-title">法規變更與處置紀錄</h2>
       <div class="filter-panel">
         <div class="filter-toolbar" role="region" aria-label="法規紀錄篩選與搜尋工具列">
           <div class="toolbar-item toolbar-color">
@@ -2963,17 +2994,21 @@
       return Boolean(state.expandAllYellow);
     }
 
-    function syncYellowToggleBtn(yellowCount) {
-      const btn = document.getElementById("toggle-all-yellow-btn");
-      const label = document.getElementById("toggle-all-yellow-label");
-      if (!btn || !label) return;
-      if (!yellowCount) {
-        btn.style.display = "none";
-        return;
-      }
-      btn.style.display = "inline-flex";
-      btn.setAttribute("aria-pressed", String(state.expandAllYellow));
-      label.textContent = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
+    function toggleAllYellowRows() {
+      state.expandAllYellow = !state.expandAllYellow;
+      state.yellowOverrides.clear();
+      document.querySelectorAll(".yellow-compact-item").forEach((itemEl) => {
+        itemEl.classList.toggle("expanded", state.expandAllYellow);
+        const rowEl = itemEl.querySelector(".yellow-compact-row");
+        if (rowEl) rowEl.setAttribute("aria-expanded", String(state.expandAllYellow));
+      });
+      document.querySelectorAll(".js-toggle-all-yellow").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(state.expandAllYellow));
+        const label = btn.querySelector(".js-toggle-all-yellow-label");
+        if (label) {
+          label.textContent = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
+        }
+      });
     }
 
     function buildRecordCardHtml(r, opts = {}) {
@@ -3071,11 +3106,40 @@
           }
         });
       });
+      container.querySelectorAll(".js-toggle-all-yellow").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          toggleAllYellowRows();
+        });
+      });
     }
 
     function buildRecordsListHtml(rows) {
       const sortedRows = sortRecordsThreeTier(rows);
-      return `<div class="record-list">${sortedRows.map((r, idx) => buildRecordCardHtml(r, { seq: idx + 1 })).join("")}</div>`;
+      const yellowCount = sortedRows.filter((r) => r.color !== "red").length;
+      const toggleLabel = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
+      const parts = [];
+      let insertedYellowBar = false;
+
+      sortedRows.forEach((r, idx) => {
+        if (r.color !== "red" && !insertedYellowBar && yellowCount > 0) {
+          insertedYellowBar = true;
+          parts.push(`
+            <div class="yellow-section-bar" role="region" aria-label="黃色關注動態區段控制列">
+              <span class="yellow-section-label">
+                <span class="dot dot-yellow"></span>
+                <span>黃色關注動態（共 ${fmtNum(yellowCount)} 筆）</span>
+              </span>
+              <button type="button" class="btn-yellow-toggle js-toggle-all-yellow" aria-pressed="${String(state.expandAllYellow)}">
+                <span class="dot dot-yellow"></span>
+                <span class="js-toggle-all-yellow-label">${toggleLabel}</span>
+              </button>
+            </div>
+          `);
+        }
+        parts.push(buildRecordCardHtml(r, { seq: idx + 1 }));
+      });
+
+      return `<div class="record-list">${parts.join("")}</div>`;
     }
 
     function renderCatChips() {
@@ -3695,9 +3759,7 @@
       document.getElementById("records-section-title").textContent =
         `法規變更與處置紀錄（${getViewDisplayLabel()}）`;
 
-      const { filtered, recentRows, historyRows, activeRows } = filteredData || getFilteredData();
-      const yellowVisibleCount = activeRows.filter((r) => r.color !== "red").length;
-      syncYellowToggleBtn(yellowVisibleCount);
+      const { filtered, recentRows, historyRows } = filteredData || getFilteredData();
 
       const recentLabel = `近 ${state.recentDays} 天`;
       document.getElementById("tab-recent-btn").textContent =
@@ -3921,34 +3983,13 @@
         state.recentDays = Number(e.target.value);
         renderFilteredSections();
       });
-      // Toggle all yellow compact rows expand/collapse
-      const toggleYellowBtn = document.getElementById("toggle-all-yellow-btn");
-      if (toggleYellowBtn) {
-        toggleYellowBtn.addEventListener("click", () => {
-          state.expandAllYellow = !state.expandAllYellow;
-          state.yellowOverrides.clear();
-          document.querySelectorAll(".yellow-compact-item").forEach((itemEl) => {
-            itemEl.classList.toggle("expanded", state.expandAllYellow);
-            const rowEl = itemEl.querySelector(".yellow-compact-row");
-            if (rowEl) rowEl.setAttribute("aria-expanded", String(state.expandAllYellow));
-          });
-          const label = document.getElementById("toggle-all-yellow-label");
-          if (label) {
-            label.textContent = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
-          }
-          toggleYellowBtn.setAttribute("aria-pressed", String(state.expandAllYellow));
-        });
-      }
-
       document.getElementById("tab-recent-btn").addEventListener("click", () => {
         state.activeTab = "recent";
         document.getElementById("tab-recent-btn").classList.add("active");
         document.getElementById("tab-archive-btn").classList.remove("active");
         document.getElementById("tab-recent-panel").style.display = "";
         document.getElementById("tab-archive-panel").style.display = "none";
-        const fd = getFilteredData();
-        syncYellowToggleBtn(fd.activeRows.filter((r) => r.color !== "red").length);
-        renderAlerts(fd);
+        renderAlerts();
       });
       document.getElementById("tab-archive-btn").addEventListener("click", () => {
         state.activeTab = "archive";
@@ -3956,9 +3997,7 @@
         document.getElementById("tab-recent-btn").classList.remove("active");
         document.getElementById("tab-archive-panel").style.display = "";
         document.getElementById("tab-recent-panel").style.display = "none";
-        const fd = getFilteredData();
-        syncYellowToggleBtn(fd.activeRows.filter((r) => r.color !== "red").length);
-        renderAlerts(fd);
+        renderAlerts();
       });
     }
 
