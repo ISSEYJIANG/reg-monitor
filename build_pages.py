@@ -80,7 +80,7 @@ CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_ME
 CAT_ORDER_MAP: dict[str, int] = {name: idx for idx, (name, _, _) in enumerate(CATEGORIES_META)}
 ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
 
-REGION_ORDER: list[str] = ["美國", "韓國", "澳洲", "日本", "歐盟", "國際公約"]
+REGION_ORDER: list[str] = ["國際公約", "美國", "韓國", "澳洲", "日本", "歐盟"]
 
 SOURCE_REGIONS: dict[str, str] = {
     "美國 US EPA": "美國",
@@ -900,6 +900,9 @@ def build() -> None:
                 **health_info,
             }
         )
+
+    region_rank = {r: idx for idx, r in enumerate(REGION_ORDER)}
+    sources_out.sort(key=lambda s: region_rank.get(s["region"], len(REGION_ORDER)))
 
     region_names: list[str] = []
     for r_name in REGION_ORDER:

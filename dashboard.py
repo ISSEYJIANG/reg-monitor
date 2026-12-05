@@ -516,10 +516,36 @@ host_to_name = {s["allowed_host"].lower(): s["name"] for s in sources_cfg if "al
 state = load_site_state()
 df_all = load_archive(state)
 
+cfg_by_name = {s["name"]: s for s in sources_cfg if "name" in s}
 source_names: list[str] = [s["name"] for s in sources_cfg if "name" in s]
 for src_in_csv in df_all["來源機構"].unique().tolist():
     if src_in_csv and src_in_csv not in source_names:
         source_names.append(src_in_csv)
+
+source_region_map: dict[str, str] = {
+    name: str((cfg_by_name.get(name) or {}).get("region") or SOURCE_REGIONS.get(name, "其他"))
+    for name in source_names
+}
+_region_rank = {r: idx for idx, r in enumerate(REGION_ORDER)}
+source_names.sort(key=lambda n: _region_rank.get(source_region_map.get(n, "其他"), len(REGION_ORDER)))
+sources_cfg.sort(
+    key=lambda s: _region_rank.get(
+        str(s.get("region") or SOURCE_REGIONS.get(str(s.get("name", "")), "其他")),
+        len(REGION_ORDER),
+    )
+)
+
+region_names: list[str] = [r for r in REGION_ORDER if any(source_region_map[n] == r for n in source_names)]
+for n in source_names:
+    if source_region_map[n] not in region_names:
+        region_names.append(source_region_map[n])
+
+GLOBAL_VIEW_KEY = "全球總覽"
+region_options = [GLOBAL_VIEW_KEY] + region_names
+if "selected_region" not in st.session_state or st.session_state["selected_region"] not in region_options:
+    st.session_state["selected_region"] = GLOBAL_VIEW_KEY
+if "selected_view" not in st.session_state:
+    st.session_state["selected_view"] = GLOBAL_VIEW_KEY
 
 state_by_source: dict[str, list[dict]] = {name: [] for name in source_names}
 for url, info in state.items():
@@ -528,7 +554,6 @@ for url, info in state.items():
     sname = resolve_page_source(url, info, host_to_name)
     state_by_source.setdefault(sname, []).append(info)
 
-cfg_by_name = {s["name"]: s for s in sources_cfg if "name" in s}
 raw_health = load_crawl_health()
 health_sources_raw = raw_health.get("sources") if isinstance(raw_health.get("sources"), dict) else {}
 source_health_map: dict[str, dict] = {
@@ -542,11 +567,52 @@ health_summary = build_health_summary(
     now_taipei().strftime("%Y-%m-%d %H:%M"),
 )
 
-# --- 左側控制面板 ---
+# --- 左側控制面板（支援原生整欄收合／展開與各板塊折疊導覽） ---
 with st.sidebar:
     st.markdown("### 🛰️ 監測控制中心")
-    st.caption(f"已納管來源：{len(source_names):,} 個國際官方機構")
+    st.caption(f"已納管來源：{len(source_names):,} 個國際官方機構（{len(region_names):,} 大板塊）")
     st.caption("核心主題：PFAS、POPs、汞（水俣）、內分泌干擾物、REACH / TSCA / K-REACH / 化審法")
+    st.divider()
+
+    st.markdown("**機構／國家視角**")
+    if st.button(
+        f"全球總覽（{len(df_all):,} 筆）",
+        key="sb_nav_global",
+        use_container_width=True,
+        type="primary" if st.session_state["selected_view"] == GLOBAL_VIEW_KEY else "secondary",
+    ):
+        st.session_state["selected_region"] = GLOBAL_VIEW_KEY
+        st.session_state["selected_view"] = GLOBAL_VIEW_KEY
+        st.rerun()
+
+    for r_name in region_names:
+        r_srcs = [n for n in source_names if source_region_map[n] == r_name]
+        r_rec_cnt = int(df_all["來源機構"].isin(r_srcs).sum()) if not df_all.empty else 0
+        with st.expander(f"【{r_name}】（{r_rec_cnt:,} 筆）", expanded=True):
+            reg_view_key = f"region:{r_name}"
+            if st.button(
+                f"全部【{r_name}】（{len(r_srcs):,} 機構）",
+                key=f"sb_reg_{r_name}",
+                use_container_width=True,
+                type="primary" if st.session_state["selected_view"] == reg_view_key else "secondary",
+            ):
+                st.session_state["selected_region"] = r_name
+                st.session_state["selected_view"] = reg_view_key
+                st.rerun()
+            for s_name in r_srcs:
+                s_rec_cnt = int((df_all["來源機構"] == s_name).sum()) if not df_all.empty else 0
+                h_st = source_health_map.get(s_name, {}).get("health_status", "ok")
+                dot = "🔵" if h_st in ("manual_review", "manual") else ("🔴" if h_st == "error" else ("🟠" if h_st == "warning" else "🟢"))
+                if st.button(
+                    f"{dot} {SOURCE_SHORT_NAMES.get(s_name, s_name)} ({s_rec_cnt:,})",
+                    key=f"sb_src_{s_name}",
+                    use_container_width=True,
+                    type="primary" if st.session_state["selected_view"] == s_name else "secondary",
+                ):
+                    st.session_state["selected_region"] = r_name
+                    st.session_state["selected_view"] = s_name
+                    st.rerun()
+
     st.divider()
 
     if st.button("🚀 立即執行一次巡查", use_container_width=True, type="primary"):
@@ -632,7 +698,7 @@ with st.sidebar:
 st.markdown('<div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero-title">國際法規與趨勢監測儀表板</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">自動巡查美國、韓國、澳洲、日本、歐盟與國際公約（水俣／斯德哥爾摩）官網變更，由 Gemini AI 判讀 PFAS / POPs / 汞 / 內分泌干擾物 / REACH / TSCA 與各國化學品管制動態</div>',
+    '<div class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩）、美國、韓國、澳洲、日本與歐盟官網變更，由 Gemini AI 判讀 PFAS / POPs / 汞 / 內分泌干擾物 / REACH / TSCA 與各國化學品管制動態</div>',
     unsafe_allow_html=True,
 )
 
@@ -658,20 +724,6 @@ if health_alerts or ai_failed_cnt > 0:
     )
 
 # --- 頂部區域板塊與機構視角切換卡片 ---
-GLOBAL_VIEW_KEY = "全球總覽"
-source_region_map: dict[str, str] = {
-    name: str((cfg_by_name.get(name) or {}).get("region") or SOURCE_REGIONS.get(name, "其他"))
-    for name in source_names
-}
-region_names: list[str] = [r for r in REGION_ORDER if any(source_region_map[n] == r for n in source_names)]
-for n in source_names:
-    if source_region_map[n] not in region_names:
-        region_names.append(source_region_map[n])
-
-region_options = [GLOBAL_VIEW_KEY] + region_names
-if "selected_region" not in st.session_state or st.session_state["selected_region"] not in region_options:
-    st.session_state["selected_region"] = GLOBAL_VIEW_KEY
-
 st.caption("1. 點擊下方板塊快速切換檢視區域（目前亮框為作用中板塊）：")
 reg_cols = st.columns(len(region_options))
 for r_idx, reg_opt in enumerate(region_options):

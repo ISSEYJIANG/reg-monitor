@@ -1,5 +1,25 @@
 [
   {
+    "name": "水俣公約 Minamata Convention",
+    "region": "國際公約",
+    "mode": "sitemap",
+    "sitemap_url": "https://minamataconvention.org/sitemap.xml",
+    "display_url": "https://minamataconvention.org/en/news",
+    "allowed_host": "minamataconvention.org",
+    "allowed_prefixes": ["/en/news/", "/en/meetings/"],
+    "max_pages": 15
+  },
+  {
+    "name": "斯德哥爾摩公約",
+    "region": "國際公約",
+    "mode": "crawl",
+    "start_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
+    "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
+    "allowed_host": "chm.pops.int",
+    "allowed_prefixes": [],
+    "max_pages": 100
+  },
+  {
     "name": "美國 US EPA",
     "region": "美國",
     "mode": "sitemap",
@@ -257,25 +277,5 @@
     ],
     "url_suffix": "_en",
     "max_pages": 15
-  },
-  {
-    "name": "水俣公約 Minamata Convention",
-    "region": "國際公約",
-    "mode": "sitemap",
-    "sitemap_url": "https://minamataconvention.org/sitemap.xml",
-    "display_url": "https://minamataconvention.org/en/news",
-    "allowed_host": "minamataconvention.org",
-    "allowed_prefixes": ["/en/news/", "/en/meetings/"],
-    "max_pages": 15
-  },
-  {
-    "name": "斯德哥爾摩公約",
-    "region": "國際公約",
-    "mode": "crawl",
-    "start_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
-    "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
-    "allowed_host": "chm.pops.int",
-    "allowed_prefixes": [],
-    "max_pages": 100
   }
 ]

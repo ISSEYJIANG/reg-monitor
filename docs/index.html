@@ -58,6 +58,7 @@
       --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.25);
       --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.5);
       --sidebar-w: 264px;
+      --sidebar-collapsed-w: 68px;
     }
 
     /* =========================================
@@ -162,16 +163,38 @@
       display: flex;
       flex-direction: column;
       z-index: 200;
-      transition: transform 0.24s ease, background-color 0.2s ease, border-color 0.2s ease;
+      transition: width 0.22s ease, transform 0.24s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .sidebar-header {
-      padding: 20px 18px 14px;
+      padding: 18px 16px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      min-height: 68px;
+    }
+
+    .sidebar-brand-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .sidebar-brand-mini {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      font-size: 0.72rem;
+      font-weight: 800;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.04em;
+      margin: 0 auto;
     }
 
     .sidebar-brand-title {
@@ -179,12 +202,18 @@
       font-weight: 800;
       color: var(--text-primary);
       letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .sidebar-brand-sub {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .sidebar-close-btn {
@@ -203,6 +232,15 @@
       padding: 12px 12px 8px;
       flex: 1;
       overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .sidebar-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 4px 10px;
     }
 
     .sidebar-section-label {
@@ -210,8 +248,33 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       color: var(--text-dim);
-      padding: 0 8px 8px;
+      padding-left: 4px;
       text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .sidebar-collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar-collapse-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent);
+      color: var(--text-primary);
     }
 
     .sidebar-nav-list {
@@ -220,42 +283,247 @@
       gap: 4px;
     }
 
-    .nav-group-header {
-      width: 100%;
-      margin-top: 10px;
-      padding: 6px 10px;
-      border-radius: 8px;
+    .nav-expanded-view {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-collapsed-rail {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .nav-rail-btn {
+      width: 50px;
+      padding: 7px 4px 6px;
+      border-radius: 10px;
       border: 1px solid transparent;
       background: var(--bg-subtle);
-      color: var(--text-muted);
-      font-size: 0.76rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
+      color: var(--text-body);
       font-family: inherit;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      justify-content: center;
+      gap: 4px;
       transition: all 0.15s ease;
     }
 
-    .nav-group-header:hover {
+    .nav-rail-btn:hover {
       background: var(--bg-card-hover);
-      color: var(--text-primary);
       border-color: var(--border-soft);
+      color: var(--text-primary);
     }
 
-    .nav-group-header.active {
+    .nav-rail-btn.active {
       background: var(--accent-soft);
       border-color: var(--accent-border);
       color: var(--accent-text);
       box-shadow: inset 3px 0 0 var(--accent);
     }
 
+    .nav-rail-abbr {
+      font-size: 0.76rem;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-rail-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 3px;
+      max-width: 40px;
+    }
+
+    .nav-rail-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+    }
+
+    .nav-group {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-group-row {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .nav-group-row:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-soft);
+    }
+
+    .nav-group-row.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .nav-group-main {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 6px 6px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.77rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .nav-group-row:hover .nav-group-main {
+      color: var(--text-primary);
+    }
+
+    .nav-group-row.active .nav-group-main {
+      color: var(--accent-text);
+    }
+
+    .nav-group-toggle {
+      width: 26px;
+      height: 26px;
+      margin-right: 4px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.66rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-group-toggle:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .nav-group-items {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 2px;
+    }
+
+    .nav-group-items.collapsed {
+      display: none;
+    }
+
     .nav-item-btn.nav-sub-item {
       padding: 7px 10px 7px 14px;
       font-size: 0.83rem;
+    }
+
+    /* Desktop Collapsed Sidebar State */
+    .app-shell.sidebar-collapsed .sidebar {
+      width: var(--sidebar-collapsed-w);
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-header {
+      padding: 14px 8px;
+      justify-content: center;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-brand-wrap {
+      display: none;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-brand-mini {
+      display: inline-flex;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-nav-section {
+      padding: 10px 6px 8px;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-section-head {
+      justify-content: center;
+      padding: 0 0 10px;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-section-label {
+      display: none;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-collapse-btn {
+      width: 50px;
+      padding: 5px 4px;
+      font-size: 0.7rem;
+    }
+
+    .app-shell.sidebar-collapsed .nav-expanded-view {
+      display: none;
+    }
+
+    .app-shell.sidebar-collapsed .nav-collapsed-rail {
+      display: flex;
+    }
+
+    .app-shell.sidebar-collapsed .sidebar-footer {
+      padding: 10px 8px 14px;
+      align-items: center;
+    }
+
+    .app-shell.sidebar-collapsed .btn-crawl-cta {
+      width: 44px;
+      height: 36px;
+      padding: 0;
+      font-size: 1rem;
+    }
+
+    .app-shell.sidebar-collapsed .btn-crawl-cta .crawl-cta-text {
+      display: none;
+    }
+
+    .app-shell.sidebar-collapsed .btn-crawl-cta .crawl-cta-icon {
+      display: inline;
+    }
+
+    .app-shell.sidebar-collapsed .status-pill {
+      width: 44px;
+      height: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .app-shell.sidebar-collapsed #last-updated-label {
+      display: none;
+    }
+
+    .app-shell.sidebar-collapsed .main-content {
+      max-width: none;
+      padding: 22px 34px 48px;
+    }
+
+    .crawl-cta-icon {
+      display: none;
     }
 
     .nav-item-left {
@@ -1888,8 +2156,48 @@
         left: 0;
         top: 0;
         bottom: 0;
+        width: var(--sidebar-w) !important;
         transform: translateX(-100%);
         box-shadow: var(--shadow-elevated);
+      }
+      .sidebar-collapse-btn {
+        display: none !important;
+      }
+      .app-shell.sidebar-collapsed .sidebar-brand-wrap {
+        display: block;
+      }
+      .app-shell.sidebar-collapsed .sidebar-brand-mini {
+        display: none;
+      }
+      .app-shell.sidebar-collapsed .sidebar-section-label {
+        display: block;
+      }
+      .app-shell.sidebar-collapsed .nav-expanded-view {
+        display: flex;
+      }
+      .app-shell.sidebar-collapsed .nav-collapsed-rail {
+        display: none;
+      }
+      .app-shell.sidebar-collapsed .btn-crawl-cta {
+        width: 100%;
+        height: auto;
+        padding: 9px 14px;
+        font-size: 0.88rem;
+      }
+      .app-shell.sidebar-collapsed .btn-crawl-cta .crawl-cta-text {
+        display: inline;
+      }
+      .app-shell.sidebar-collapsed .btn-crawl-cta .crawl-cta-icon {
+        display: none;
+      }
+      .app-shell.sidebar-collapsed .status-pill {
+        width: 100%;
+        height: auto;
+        padding: 8px 11px;
+        justify-content: flex-start;
+      }
+      .app-shell.sidebar-collapsed #last-updated-label {
+        display: inline;
       }
       .sidebar.mobile-open {
         transform: translateX(0);
@@ -2106,6 +2414,31 @@
       color: #334155 !important;
       font-weight: 600 !important;
     }
+
+    html[data-theme="light"] .sidebar-collapse-btn,
+    html[data-theme="light"] .nav-group-row,
+    html[data-theme="light"] .nav-rail-btn {
+      border-color: #CBD5E1;
+      background: #F1F5F9;
+    }
+
+    html[data-theme="light"] .sidebar-collapse-btn,
+    html[data-theme="light"] .nav-group-main,
+    html[data-theme="light"] .nav-group-toggle,
+    html[data-theme="light"] .nav-rail-btn {
+      color: #1E293B;
+    }
+
+    html[data-theme="light"] .nav-group-row.active,
+    html[data-theme="light"] .nav-rail-btn.active {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: rgba(2, 132, 199, 0.45);
+    }
+
+    html[data-theme="light"] .nav-group-row.active .nav-group-main,
+    html[data-theme="light"] .nav-rail-btn.active {
+      color: #0369A1;
+    }
   </style>
 </head>
 <body>
@@ -2118,25 +2451,32 @@
   <!-- Sidebar Backdrop for Mobile -->
   <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
-  <div class="app-shell">
+  <div id="app-shell" class="app-shell">
     <!-- Left Sidebar -->
     <aside id="sidebar" class="sidebar" aria-label="監測機構導覽列">
       <div class="sidebar-header">
-        <div>
+        <div class="sidebar-brand-wrap">
           <div class="sidebar-brand-title">監測控制中心</div>
           <div class="sidebar-brand-sub" id="sidebar-source-count">國際化學品法規巡查</div>
         </div>
+        <div class="sidebar-brand-mini" title="監測控制中心">監測</div>
         <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="關閉選單">✕</button>
       </div>
 
       <div class="sidebar-nav-section">
-        <div class="sidebar-section-label">機構／國家視角</div>
+        <div class="sidebar-section-head">
+          <div class="sidebar-section-label">機構／國家視角</div>
+          <button id="sidebar-collapse-btn" class="sidebar-collapse-btn" type="button" aria-expanded="true" title="收合左側導覽欄">◀ 收合</button>
+        </div>
         <nav id="sidebar-nav-list" class="sidebar-nav-list"></nav>
       </div>
 
       <div class="sidebar-footer">
-        <button id="manual-crawl-btn" class="btn-crawl-cta" type="button">立即手動巡查</button>
-        <div class="status-pill">
+        <button id="manual-crawl-btn" class="btn-crawl-cta" type="button" title="立即手動巡查">
+          <span class="crawl-cta-text">立即手動巡查</span>
+          <span class="crawl-cta-icon" aria-hidden="true">⟳</span>
+        </button>
+        <div id="status-pill" class="status-pill" title="巡查狀態">
           <span class="status-dot"></span>
           <span id="last-updated-label">資料載入中...</span>
         </div>
@@ -2150,7 +2490,7 @@
         <div>
           <div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>
           <h1 class="hero-title">國際法規與趨勢監測儀表板</h1>
-          <p class="hero-sub">自動巡查美國、韓國、澳洲、日本、歐盟與國際公約（水俣／斯德哥爾摩）官方網站變更，由 Gemini AI 判讀化學品管制動態</p>
+          <p class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩）、美國、韓國、澳洲、日本與歐盟官方網站變更，由 Gemini AI 判讀化學品管制動態</p>
         </div>
         <div class="header-actions">
           <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
@@ -2326,6 +2666,14 @@
   <script>
     const GLOBAL_VIEW = "全球總覽";
     const REGION_VIEW_PREFIX = "region:";
+    const REGION_SHORT_LABELS = {
+      "國際公約": "公約",
+      "美國": "美國",
+      "韓國": "韓國",
+      "澳洲": "澳洲",
+      "日本": "日本",
+      "歐盟": "歐盟",
+    };
     let DATA = null;
     const state = {
       selectedView: GLOBAL_VIEW,
@@ -2336,6 +2684,8 @@
       activeTab: "recent",
       showAllMonths: false,
       theme: "dark",
+      sidebarCollapsed: false,
+      collapsedRegions: new Set(),
     };
 
     function esc(val) {
@@ -2551,6 +2901,20 @@
       return DATA.records.filter((r) => activeNames.has(r.source));
     }
 
+    function applySidebarCollapsed(isCollapsed) {
+      state.sidebarCollapsed = Boolean(isCollapsed);
+      const shell = document.getElementById("app-shell");
+      const btn = document.getElementById("sidebar-collapse-btn");
+      if (shell) {
+        shell.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+      }
+      if (btn) {
+        btn.textContent = state.sidebarCollapsed ? "展開 ▶" : "◀ 收合";
+        btn.setAttribute("aria-expanded", String(!state.sidebarCollapsed));
+        btn.title = state.sidebarCollapsed ? "展開左側導覽欄" : "收合左側導覽欄";
+      }
+    }
+
     function renderSidebarNav() {
       const nav = document.getElementById("sidebar-nav-list");
       const regions = Array.isArray(DATA.regions) && DATA.regions.length
@@ -2574,11 +2938,27 @@
         recCountBySource.set(r.source, (recCountBySource.get(r.source) || 0) + 1);
       }
 
-      const parts = [];
-      parts.push(`
+      const healthDotCls = (s) => {
+        const h = resolveDisplayHealth(s);
+        if (h.status === "error") return "health-dot-err";
+        if (h.status === "warning") return "health-dot-warn";
+        if (h.status === "manual_review" || h.status === "manual") return "health-dot-manual";
+        return "health-dot-ok";
+      };
+
+      const expandedParts = [];
+      expandedParts.push(`
         <button type="button" class="nav-item-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="${esc(GLOBAL_VIEW)}">
           <span class="nav-item-name">全球總覽</span>
           <span class="nav-badge" title="有效動態筆數">${fmtNum(DATA.records.length)}</span>
+        </button>
+      `);
+
+      const railParts = [];
+      railParts.push(`
+        <button type="button" class="nav-rail-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="全球總覽（共 ${fmtNum(DATA.records.length)} 筆）">
+          <span class="nav-rail-abbr">全球</span>
+          <span class="nav-badge" style="min-width:20px;height:17px;font-size:0.68rem;padding:0 5px;">${fmtNum(DATA.records.length)}</span>
         </button>
       `);
 
@@ -2586,22 +2966,18 @@
         const regKey = `${REGION_VIEW_PREFIX}${reg.name}`;
         const regCount = reg.sources.reduce((acc, sn) => acc + (recCountBySource.get(sn) || 0), 0);
         const regActive = state.selectedView === regKey;
-        parts.push(`
-          <button type="button" class="nav-group-header ${regActive ? "active" : ""}" data-view="${esc(regKey)}" title="檢視【${esc(reg.name)}】全部監測來源">
-            <span>【${esc(reg.name)}】</span>
-            <span class="nav-badge" title="板塊有效動態筆數">${fmtNum(regCount)}</span>
-          </button>
-        `);
-        for (const sName of reg.sources) {
+        const regContainsActive = regActive || reg.sources.includes(state.selectedView);
+        const isFolded = state.collapsedRegions.has(reg.name);
+        const regShort = REGION_SHORT_LABELS[reg.name] || reg.name.slice(0, 2);
+
+        const subItemsHtml = reg.sources.map((sName) => {
           const s = sourceMap.get(sName);
-          if (!s) continue;
+          if (!s) return "";
           const cnt = recCountBySource.get(s.name) || 0;
           const isActive = state.selectedView === s.name;
           const h = resolveDisplayHealth(s);
-          const dotCls = h.status === "error"
-            ? "health-dot-err"
-            : (h.status === "warning" ? "health-dot-warn" : ((h.status === "manual_review" || h.status === "manual") ? "health-dot-manual" : "health-dot-ok"));
-          parts.push(`
+          const dotCls = healthDotCls(s);
+          return `
             <button type="button" class="nav-item-btn nav-sub-item ${isActive ? "active" : ""}" data-view="${esc(s.name)}" title="${esc(s.name)}（${esc(h.label)}）">
               <span class="nav-item-left">
                 <span class="nav-health-dot ${dotCls}" title="${esc(h.label)}"></span>
@@ -2609,19 +2985,79 @@
               </span>
               <span class="nav-badge" title="有效動態筆數">${fmtNum(cnt)}</span>
             </button>
-          `);
-        }
+          `;
+        }).join("");
+
+        expandedParts.push(`
+          <div class="nav-group">
+            <div class="nav-group-row ${regActive ? "active" : ""}">
+              <button type="button" class="nav-group-main" data-region-select="${esc(reg.name)}" data-view="${esc(regKey)}" title="點擊篩選【${esc(reg.name)}】（再次點擊可折疊／展開子機構清單）">
+                <span>【${esc(reg.name)}】</span>
+                <span class="nav-badge" title="板塊有效動態筆數">${fmtNum(regCount)}</span>
+              </button>
+              <button type="button" class="nav-group-toggle" data-toggle-region="${esc(reg.name)}" aria-expanded="${String(!isFolded)}" title="${isFolded ? "展開" : "折疊"}【${esc(reg.name)}】子機構清單">
+                ${isFolded ? "▶" : "▼"}
+              </button>
+            </div>
+            <div class="nav-group-items ${isFolded ? "collapsed" : ""}">
+              ${subItemsHtml}
+            </div>
+          </div>
+        `);
+
+        const railDotsHtml = reg.sources.map((sName) => {
+          const s = sourceMap.get(sName);
+          if (!s) return "";
+          return `<span class="nav-rail-dot ${healthDotCls(s)}"></span>`;
+        }).join("");
+
+        railParts.push(`
+          <button type="button" class="nav-rail-btn ${regContainsActive ? "active" : ""}" data-view="${esc(regKey)}" title="【${esc(reg.name)}】${fmtNum(reg.sources.length)} 機構｜${fmtNum(regCount)} 筆動態（點擊篩選）">
+            <span class="nav-rail-abbr">${esc(regShort)}</span>
+            <span class="nav-rail-dots" aria-hidden="true">${railDotsHtml}</span>
+          </button>
+        `);
       }
 
-      nav.innerHTML = parts.join("");
+      nav.innerHTML = `
+        <div class="nav-expanded-view">${expandedParts.join("")}</div>
+        <div class="nav-collapsed-rail">${railParts.join("")}</div>
+      `;
 
       const activeSourceObj = sourceMap.get(state.selectedView);
       document.getElementById("mobile-view-chip").textContent =
         activeSourceObj ? activeSourceObj.short_name : getViewDisplayLabel();
 
+      nav.querySelectorAll("[data-toggle-region]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const regName = btn.getAttribute("data-toggle-region");
+          if (state.collapsedRegions.has(regName)) {
+            state.collapsedRegions.delete(regName);
+          } else {
+            state.collapsedRegions.add(regName);
+          }
+          renderSidebarNav();
+        });
+      });
+
       nav.querySelectorAll("[data-view]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.selectedView = btn.getAttribute("data-view");
+          const targetView = btn.getAttribute("data-view");
+          const regName = btn.getAttribute("data-region-select");
+          if (regName) {
+            if (state.selectedView === targetView) {
+              if (state.collapsedRegions.has(regName)) {
+                state.collapsedRegions.delete(regName);
+              } else {
+                state.collapsedRegions.add(regName);
+              }
+              renderSidebarNav();
+              return;
+            }
+            state.collapsedRegions.delete(regName);
+          }
+          state.selectedView = targetView;
           setMobileSidebarOpen(false);
           renderAll();
         });
@@ -3115,6 +3551,14 @@
         applyTheme(nextTheme);
       });
 
+      // Desktop sidebar collapse/expand toggle
+      const collapseBtn = document.getElementById("sidebar-collapse-btn");
+      if (collapseBtn) {
+        collapseBtn.addEventListener("click", () => {
+          applySidebarCollapsed(!state.sidebarCollapsed);
+        });
+      }
+
       // Mobile sidebar toggle
       document.getElementById("mobile-menu-btn").addEventListener("click", () => {
         setMobileSidebarOpen(true);
@@ -3232,7 +3676,14 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         DATA = await res.json();
         const statusEl = document.getElementById("last-updated-label");
-        statusEl.textContent = `最後巡查：${DATA.last_updated || DATA.generated_at}`;
+        const statusText = `最後巡查：${DATA.last_updated || DATA.generated_at}`;
+        statusEl.textContent = statusText;
+        const statusPill = document.getElementById("status-pill");
+        if (statusPill) {
+          statusPill.title = DATA.generated_at
+            ? `${statusText}｜報表建置：${DATA.generated_at}`
+            : statusText;
+        }
         if (DATA.generated_at) {
           statusEl.title = `報表建置時間（台北時間）：${DATA.generated_at}`;
         }
