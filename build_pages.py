@@ -802,7 +802,7 @@ def build() -> None:
                     "level": lv,
                     "sub_category": sub_cat,
                     "summary": summary,
-                    "action": str(r.get("建議處置", "")).strip(),
+                    "action": str(r.get("建議處置", "")).strip() if color == "red" else "",
                     "crawl_time": crawl_time,
                     "eff_date": eff_date,
                     "month_key": month_key,

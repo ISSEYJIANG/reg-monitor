@@ -1768,6 +1768,157 @@
       font-size: 0.82rem;
     }
 
+    /* Compact Single-Line Yellow Accordion Rows (Information De-noising) */
+    .btn-yellow-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-body);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow-card);
+      transition: all 0.16s ease;
+    }
+
+    .btn-yellow-toggle:hover {
+      border-color: var(--risk-yellow);
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-yellow-toggle[aria-pressed="true"] {
+      background: var(--risk-yellow-bg);
+      border-color: var(--risk-yellow-border);
+      color: var(--risk-yellow-text);
+    }
+
+    .yellow-compact-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--risk-yellow);
+      border-radius: 9px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .yellow-compact-item:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--risk-yellow-border);
+      border-left-color: var(--risk-yellow);
+    }
+
+    .yellow-compact-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      user-select: none;
+      min-height: 42px;
+    }
+
+    .yellow-compact-row .meta-pill {
+      flex-shrink: 0;
+    }
+
+    .yellow-src-pill {
+      max-width: 175px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-block;
+      line-height: 22px;
+    }
+
+    .yellow-title-wrap {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .yellow-title-link {
+      font-weight: 700;
+    }
+
+    .yellow-chevron {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .yellow-compact-item:hover .yellow-chevron {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .yellow-compact-item.expanded .yellow-chevron {
+      transform: rotate(180deg);
+      color: var(--risk-yellow-text);
+    }
+
+    .yellow-compact-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.2s ease;
+    }
+
+    .yellow-compact-item.expanded .yellow-compact-body {
+      grid-template-rows: 1fr;
+    }
+
+    .yellow-compact-body-inner {
+      overflow: hidden;
+    }
+
+    .yellow-summary-box {
+      padding: 9px 14px 11px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .yellow-summary-box .record-summary {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 860px) {
+      .yellow-compact-row {
+        flex-wrap: wrap;
+        row-gap: 6px;
+      }
+      .yellow-title-wrap {
+        flex: 1 1 calc(100% - 34px);
+        white-space: normal;
+      }
+      .yellow-summary-box {
+        flex-direction: column;
+        gap: 4px;
+      }
+    }
+
     .reg-link {
       color: var(--link);
       text-decoration: none;
@@ -2439,6 +2590,40 @@
     html[data-theme="light"] .nav-rail-btn.active {
       color: #0369A1;
     }
+
+    html[data-theme="light"] .yellow-compact-item {
+      background: #FFFFFF;
+      border-color: #E2E8F0;
+      border-left-color: #EAB308 !important;
+    }
+
+    html[data-theme="light"] .yellow-compact-item:hover {
+      background: #FEFCE8;
+      border-color: #EAB308;
+    }
+
+    html[data-theme="light"] .yellow-summary-box {
+      background: #F8FAFC;
+      border-top-color: #E2E8F0;
+    }
+
+    html[data-theme="light"] .btn-yellow-toggle {
+      background: #FFFFFF;
+      border-color: #CBD5E1;
+      color: #1E293B;
+    }
+
+    html[data-theme="light"] .btn-yellow-toggle:hover {
+      background: #FEFCE8;
+      border-color: #EAB308;
+      color: #854D0E;
+    }
+
+    html[data-theme="light"] .btn-yellow-toggle[aria-pressed="true"] {
+      background: #FEF08A;
+      border-color: #EAB308;
+      color: #854D0E;
+    }
   </style>
 </head>
 <body>
@@ -2538,7 +2723,13 @@
       <hr class="divider" />
 
       <!-- Records & Compact Single-Row Filter Toolbar -->
-      <h2 class="section-title" id="records-section-title">法規變更與處置紀錄</h2>
+      <div class="section-header-row">
+        <h2 class="section-title" id="records-section-title">法規變更與處置紀錄</h2>
+        <button id="toggle-all-yellow-btn" class="btn-yellow-toggle" type="button" aria-pressed="false" style="display:none;">
+          <span class="dot dot-yellow"></span>
+          <span id="toggle-all-yellow-label">展開全部黃燈摘要</span>
+        </button>
+      </div>
       <div class="filter-panel">
         <div class="filter-toolbar" role="region" aria-label="法規紀錄篩選與搜尋工具列">
           <div class="toolbar-item toolbar-color">
@@ -2686,6 +2877,8 @@
       theme: "dark",
       sidebarCollapsed: false,
       collapsedRegions: new Set(),
+      expandAllYellow: false,
+      yellowOverrides: new Map(),
     };
 
     function esc(val) {
@@ -2759,6 +2952,30 @@
       });
     }
 
+    function getYellowRowKey(r) {
+      return `${r.source || ""}|${r.url || ""}|${r.page_updated || ""}|${r.title || ""}`;
+    }
+
+    function isYellowRowExpanded(rowKey) {
+      if (state.yellowOverrides.has(rowKey)) {
+        return Boolean(state.yellowOverrides.get(rowKey));
+      }
+      return Boolean(state.expandAllYellow);
+    }
+
+    function syncYellowToggleBtn(yellowCount) {
+      const btn = document.getElementById("toggle-all-yellow-btn");
+      const label = document.getElementById("toggle-all-yellow-label");
+      if (!btn || !label) return;
+      if (!yellowCount) {
+        btn.style.display = "none";
+        return;
+      }
+      btn.style.display = "inline-flex";
+      btn.setAttribute("aria-pressed", String(state.expandAllYellow));
+      label.textContent = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
+    }
+
     function buildRecordCardHtml(r, opts = {}) {
       const isRed = r.color === "red";
       const showFooterLink = Boolean(opts.showFooterLink);
@@ -2766,19 +2983,46 @@
       const seqBadge = opts.seq != null
         ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
         : "";
-      const cardCls = isRed ? "record-card record-card-red" : "record-card record-card-yellow";
-      const catCls = isRed ? "meta-pill pill-cat-red" : "meta-pill pill-cat-yellow";
       const pubDate = esc(r.page_updated || "未標註");
       const crawlMeta = r.crawl_time ? `<span class="record-crawl-time">巡查：${esc(r.crawl_time)}</span>` : "";
 
+      // 黃色關注（程序動態）：單行緊湊折疊列表，完全不顯示建議處置框
+      if (!isRed) {
+        const rowKey = getYellowRowKey(r);
+        const isOpen = isYellowRowExpanded(rowKey);
+        return `
+          <article class="yellow-compact-item ${isOpen ? "expanded" : ""}" data-yellow-key="${esc(rowKey)}">
+            <div class="yellow-compact-row" role="button" tabindex="0" aria-expanded="${String(isOpen)}">
+              ${seqBadge}
+              <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
+              <span class="meta-pill pill-source yellow-src-pill" title="來源機構：${esc(r.source)}">${esc(r.source)}</span>
+              <span class="meta-pill pill-cat-yellow" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
+              <span class="yellow-title-wrap">
+                <a class="reg-link yellow-title-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(r.title)}">${esc(r.title)} <span class="ext-arrow">↗</span></a>
+              </span>
+              <span class="yellow-chevron" aria-hidden="true" title="點擊展開或收合摘要">▼</span>
+            </div>
+            <div class="yellow-compact-body">
+              <div class="yellow-compact-body-inner">
+                <div class="yellow-summary-box">
+                  <p class="record-summary">${esc(r.summary)}</p>
+                  ${crawlMeta}
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      // 紅色警示（管制動態）：維持完整展開卡片樣式（含標題、完整摘要與建議處置框）
       return `
-        <article class="${cardCls}">
+        <article class="record-card record-card-red">
           <div class="record-meta-row">
             <div class="record-badges">
               ${seqBadge}
               <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
               <span class="meta-pill pill-source" title="來源機構">${esc(r.source)}</span>
-              <span class="${catCls}" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
+              <span class="meta-pill pill-cat-red" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
             </div>
             ${crawlMeta}
           </div>
@@ -2799,6 +3043,34 @@
           ` : ""}
         </article>
       `;
+    }
+
+    function bindYellowRowEvents(container) {
+      if (!container) return;
+      container.querySelectorAll(".yellow-compact-row").forEach((rowEl) => {
+        const toggleRow = () => {
+          const itemEl = rowEl.closest(".yellow-compact-item");
+          if (!itemEl) return;
+          const rowKey = itemEl.getAttribute("data-yellow-key") || "";
+          const nextOpen = !itemEl.classList.contains("expanded");
+          itemEl.classList.toggle("expanded", nextOpen);
+          rowEl.setAttribute("aria-expanded", String(nextOpen));
+          if (rowKey) {
+            state.yellowOverrides.set(rowKey, nextOpen);
+          }
+        };
+        rowEl.addEventListener("click", (e) => {
+          if (e.target.closest("a")) return;
+          toggleRow();
+        });
+        rowEl.addEventListener("keydown", (e) => {
+          if (e.target.closest("a")) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleRow();
+          }
+        });
+      });
     }
 
     function buildRecordsListHtml(rows) {
@@ -3423,7 +3695,9 @@
       document.getElementById("records-section-title").textContent =
         `法規變更與處置紀錄（${getViewDisplayLabel()}）`;
 
-      const { filtered, recentRows, historyRows } = filteredData || getFilteredData();
+      const { filtered, recentRows, historyRows, activeRows } = filteredData || getFilteredData();
+      const yellowVisibleCount = activeRows.filter((r) => r.color !== "red").length;
+      syncYellowToggleBtn(yellowVisibleCount);
 
       const recentLabel = `近 ${state.recentDays} 天`;
       document.getElementById("tab-recent-btn").textContent =
@@ -3436,8 +3710,9 @@
         recentPanel.innerHTML = `<div class="info-box">在「${recentLabel}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「歷史封存庫」。</div>`;
       } else {
         recentPanel.innerHTML =
-          `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</span></p>` +
+          `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</span></p>` +
           buildRecordsListHtml(recentRows);
+        bindYellowRowEvents(recentPanel);
       }
 
       const archivePanel = document.getElementById("tab-archive-panel");
@@ -3480,6 +3755,7 @@
       }
 
       archivePanel.innerHTML = archiveHtml;
+      bindYellowRowEvents(archivePanel);
       const cb = document.getElementById("show-all-months-cb");
       if (cb) {
         cb.addEventListener("change", (e) => {
@@ -3645,13 +3921,34 @@
         state.recentDays = Number(e.target.value);
         renderFilteredSections();
       });
+      // Toggle all yellow compact rows expand/collapse
+      const toggleYellowBtn = document.getElementById("toggle-all-yellow-btn");
+      if (toggleYellowBtn) {
+        toggleYellowBtn.addEventListener("click", () => {
+          state.expandAllYellow = !state.expandAllYellow;
+          state.yellowOverrides.clear();
+          document.querySelectorAll(".yellow-compact-item").forEach((itemEl) => {
+            itemEl.classList.toggle("expanded", state.expandAllYellow);
+            const rowEl = itemEl.querySelector(".yellow-compact-row");
+            if (rowEl) rowEl.setAttribute("aria-expanded", String(state.expandAllYellow));
+          });
+          const label = document.getElementById("toggle-all-yellow-label");
+          if (label) {
+            label.textContent = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
+          }
+          toggleYellowBtn.setAttribute("aria-pressed", String(state.expandAllYellow));
+        });
+      }
+
       document.getElementById("tab-recent-btn").addEventListener("click", () => {
         state.activeTab = "recent";
         document.getElementById("tab-recent-btn").classList.add("active");
         document.getElementById("tab-archive-btn").classList.remove("active");
         document.getElementById("tab-recent-panel").style.display = "";
         document.getElementById("tab-archive-panel").style.display = "none";
-        renderAlerts();
+        const fd = getFilteredData();
+        syncYellowToggleBtn(fd.activeRows.filter((r) => r.color !== "red").length);
+        renderAlerts(fd);
       });
       document.getElementById("tab-archive-btn").addEventListener("click", () => {
         state.activeTab = "archive";
@@ -3659,7 +3956,9 @@
         document.getElementById("tab-recent-btn").classList.remove("active");
         document.getElementById("tab-archive-panel").style.display = "";
         document.getElementById("tab-recent-panel").style.display = "none";
-        renderAlerts();
+        const fd = getFilteredData();
+        syncYellowToggleBtn(fd.activeRows.filter((r) => r.color !== "red").length);
+        renderAlerts(fd);
       });
     }
 
@@ -3675,6 +3974,10 @@
         const res = await fetch(`./dashboard_data.json?t=${cacheBust}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         DATA = await res.json();
+        const initRegions = Array.isArray(DATA.regions) && DATA.regions.length
+          ? DATA.regions.map((r) => r.name)
+          : [...new Set((DATA.sources || []).map((s) => s.region || "其他"))];
+        state.collapsedRegions = new Set(initRegions);
         const statusEl = document.getElementById("last-updated-label");
         const statusText = `最後巡查：${DATA.last_updated || DATA.generated_at}`;
         statusEl.textContent = statusText;

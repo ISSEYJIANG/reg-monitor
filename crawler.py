@@ -1965,8 +1965,8 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 - "page_date": 字串，從網頁內文、標題或網址找出的官方發布或更新日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
 - "level": 字串，只能是 "重大"、"重要"、"無關" 三選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 時，必須完全符合上述對應的 8 個子項名稱之一；若 level 為 "無關" 則填 ""。
-- "summary": 字串，100 字以內的繁體中文重點摘要。
-- "action_suggestion": 字串，若 level 為 "重大"，請提出具體的「建議啟動後續研析」方向；若為 "重要"，請填寫建議追蹤時程或觀察重點；若為 "無關" 則填 ""。
+- "summary": 字串，繁體中文重點摘要。若 level 為 "重大"（紅色警示／管制動態），請提供 100 字以內完整摘要；若 level 為 "重要"（黃色關注／程序動態），必須嚴格控制在 35 個中文字以內的精準事實陳述（直接點明主題、法規／會議名稱與關鍵日期，避免贅詞）。
+- "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請提出具體的「建議啟動後續研析」方向；若 level 為 "重要"（黃色關注／程序動態）或 "無關"，一律直接輸出空字串 ""（不需撰寫客套追蹤建議）。
 """
 
     for attempt in range(1, 4):
@@ -2003,13 +2003,20 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 final_level = "無關"
                 final_sub = ""
 
+            raw_summary = normalize_text(str(result.get("summary") or "")) or "（AI 未提供摘要）"
+            raw_action = normalize_text(str(result.get("action_suggestion") or ""))
+            if final_level == "重大":
+                final_action = raw_action or "建議啟動後續研析"
+            else:
+                final_action = ""
+
             return {
                 "zh_title": normalize_text(str(result.get("zh_title") or "")),
                 "page_date": extract_iso_date(result.get("page_date") or ""),
                 "level": final_level,
                 "sub_category": final_sub,
-                "summary": str(result.get("summary", "（AI 未提供摘要）")),
-                "action_suggestion": str(result.get("action_suggestion", "持續觀察即可")),
+                "summary": raw_summary,
+                "action_suggestion": final_action,
             }
         except Exception as exc:
             err_msg = str(exc)

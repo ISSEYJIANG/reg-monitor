@@ -327,6 +327,121 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
 .health-note-manual { color: #E2E8F0; font-size: 0.84rem; }
 .health-note-warn { color: #FBBF24; font-size: 0.84rem; font-weight: 600; }
 .health-note-err { color: #FCA5A5; font-size: 0.84rem; font-weight: 600; }
+/* 紅燈完整卡片與黃燈單行折疊降噪樣式 */
+.record-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+.red-record-card {
+    background: #141B2D;
+    border: 1px solid rgba(255, 75, 125, 0.42);
+    border-left: 4px solid #FF4B7D;
+    border-radius: 10px;
+    padding: 12px 15px;
+}
+.red-record-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.red-record-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.meta-pill-dark {
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: #1E293B;
+    border: 1px solid #334155;
+    color: #E2E8F0;
+    white-space: nowrap;
+}
+.red-record-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.red-record-summary {
+    color: #E2E8F0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+.red-record-action {
+    margin-top: 8px;
+    padding: 7px 11px;
+    border-radius: 7px;
+    background: #0F172A;
+    border: 1px solid #293548;
+    font-size: 0.84rem;
+    color: #CBD5E1;
+}
+details.yellow-compact-item {
+    background: #141B2D;
+    border: 1px solid #24324B;
+    border-left: 3px solid #F59E0B;
+    border-radius: 9px;
+    overflow: hidden;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+details.yellow-compact-item:hover {
+    background: #1A253B;
+    border-color: rgba(245, 158, 11, 0.55);
+}
+details.yellow-compact-item summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    min-height: 40px;
+}
+details.yellow-compact-item summary::-webkit-details-marker {
+    display: none;
+}
+.yellow-title-cell {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+.yellow-arrow {
+    color: #94A3B8;
+    font-size: 0.72rem;
+    flex-shrink: 0;
+    transition: transform 0.18s ease, color 0.15s ease;
+}
+details.yellow-compact-item[open] .yellow-arrow {
+    transform: rotate(180deg);
+    color: #FCD34D;
+}
+.yellow-summary-body {
+    padding: 9px 14px 10px 16px;
+    border-top: 1px solid #24324B;
+    background: #0F172A;
+    color: #E2E8F0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -459,8 +574,9 @@ def render_category_badge(cat_name: str) -> str:
     return f'<span class="cat-badge-yellow">🟡 {safe_cat}</span>'
 
 
-def render_records_table(target_df: pd.DataFrame) -> None:
-    rows_html = []
+def render_records_table(target_df: pd.DataFrame, expand_all_yellow: bool = False) -> None:
+    items_html = []
+    open_attr = " open" if expand_all_yellow else ""
     for seq_idx, (_, r) in enumerate(target_df.iterrows(), start=1):
         p_upd = html.escape(str(r["頁面更新時間"] or "未標註"))
         src = html.escape(str(r["來源機構"]))
@@ -470,45 +586,50 @@ def render_records_table(target_df: pd.DataFrame) -> None:
         summary = html.escape(str(r["中文摘要"]))
         action = html.escape(str(r["建議處置"]))
         c_time = html.escape(str(r["巡查時間"]))
-        rows_html.append(
-            f"<tr>"
-            f"<td><span class='seq-badge'>#{seq_idx}</span></td>"
-            f"<td><b>{p_upd}</b></td>"
-            f"<td>{src}</td>"
-            f"<td><a class='reg-link' href='{url}' target='_blank'>{title} ↗</a></td>"
-            f"<td>{cat_badge}</td>"
-            f"<td>{summary}</td>"
-            f"<td>{action}</td>"
-            f"<td class='muted-time'>{c_time}</td>"
-            f"</tr>"
-        )
+        is_red = str(r.get("_color", "")) == "red"
 
-    table_html = (
-        "<table class='reg-table'>"
-        "<colgroup>"
-        "<col style='width:5%;'>"
-        "<col style='width:9%;'>"
-        "<col style='width:11%;'>"
-        "<col style='width:17%;'>"
-        "<col style='width:12%;'>"
-        "<col style='width:25%;'>"
-        "<col style='width:13%;'>"
-        "<col style='width:8%;'>"
-        "</colgroup>"
-        "<thead><tr>"
-        "<th>序號</th>"
-        "<th>頁面更新時間</th>"
-        "<th>來源機構</th>"
-        "<th>頁面標題（點擊開啟）</th>"
-        "<th>法規動態類別</th>"
-        "<th>中文摘要</th>"
-        "<th>建議處置</th>"
-        "<th>巡查時間</th>"
-        "</tr></thead>"
-        f"<tbody>{''.join(rows_html)}</tbody>"
-        "</table>"
-    )
-    st.markdown(table_html, unsafe_allow_html=True)
+        if is_red:
+            action_html = (
+                f"<div class='red-record-action'><b>建議處置：</b>{action}</div>"
+                if action
+                else ""
+            )
+            items_html.append(
+                f"<div class='red-record-card'>"
+                f"<div class='red-record-meta'>"
+                f"<div class='red-record-badges'>"
+                f"<span class='seq-badge'>#{seq_idx}</span>"
+                f"<span class='meta-pill-dark'>{p_upd}</span>"
+                f"<span class='meta-pill-dark'>{src}</span>"
+                f"{cat_badge}"
+                f"</div>"
+                f"<span class='muted-time'>巡查：{c_time}</span>"
+                f"</div>"
+                f"<div class='red-record-title'><a class='reg-link' href='{url}' target='_blank'>{title} ↗</a></div>"
+                f"<div class='red-record-summary'>{summary}</div>"
+                f"{action_html}"
+                f"</div>"
+            )
+        else:
+            # 黃色關注（程序動態）：單行精簡折疊列，完全不顯示建議處置框
+            items_html.append(
+                f"<details class='yellow-compact-item'{open_attr}>"
+                f"<summary>"
+                f"<span class='seq-badge'>#{seq_idx}</span>"
+                f"<span class='meta-pill-dark'>{p_upd}</span>"
+                f"<span class='meta-pill-dark'>{src}</span>"
+                f"{cat_badge}"
+                f"<span class='yellow-title-cell'><a class='reg-link' href='{url}' target='_blank'>{title} ↗</a></span>"
+                f"<span class='yellow-arrow'>▼</span>"
+                f"</summary>"
+                f"<div class='yellow-summary-body'>"
+                f"<span>{summary}</span>"
+                f"<span class='muted-time' style='white-space:nowrap;'>巡查：{c_time}</span>"
+                f"</div>"
+                f"</details>"
+            )
+
+    st.markdown(f"<div class='record-stack'>{''.join(items_html)}</div>", unsafe_allow_html=True)
 
 
 sources_cfg = load_sources()
@@ -588,7 +709,7 @@ with st.sidebar:
     for r_name in region_names:
         r_srcs = [n for n in source_names if source_region_map[n] == r_name]
         r_rec_cnt = int(df_all["來源機構"].isin(r_srcs).sum()) if not df_all.empty else 0
-        with st.expander(f"【{r_name}】（{r_rec_cnt:,} 筆）", expanded=True):
+        with st.expander(f"【{r_name}】（{r_rec_cnt:,} 筆）", expanded=(st.session_state["selected_region"] == r_name)):
             reg_view_key = f"region:{r_name}"
             if st.button(
                 f"全部【{r_name}】（{len(r_srcs):,} 機構）",
@@ -939,8 +1060,19 @@ st.markdown(f'<div class="cat-grid-8">{"".join(cards_html)}</div>', unsafe_allow
 
 st.divider()
 
-# --- 法規變更紀錄（近期動態 vs. 歷史封存庫分流，紅色警示固定排最前面） ---
-st.subheader(f"📋 法規變更與處置紀錄（{selected_view}）")
+# --- 法規變更紀錄（紅燈完整展開、黃燈單行降噪折疊，紅色警示固定排最前面） ---
+if "expand_all_yellow" not in st.session_state:
+    st.session_state["expand_all_yellow"] = False
+
+rec_head_l, rec_head_r = st.columns([4, 1.3])
+with rec_head_l:
+    st.subheader(f"📋 法規變更與處置紀錄（{selected_view}）")
+with rec_head_r:
+    st.write("")
+    yel_btn_lbl = "收合全部黃燈摘要" if st.session_state["expand_all_yellow"] else "展開全部黃燈摘要"
+    if st.button(f"🟡 {yel_btn_lbl}", key="toggle_all_yellow_btn", use_container_width=True):
+        st.session_state["expand_all_yellow"] = not st.session_state["expand_all_yellow"]
+        st.rerun()
 
 red_alert_df = pd.DataFrame()
 active_range_label = "近 7 天"
@@ -1030,9 +1162,9 @@ else:
             st.info(f"在「{recent_days_label}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。")
         else:
             st.caption(
-                f"排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 {len(recent_df):,} 筆）"
+                f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 {len(recent_df):,} 筆）"
             )
-            render_records_table(recent_df)
+            render_records_table(recent_df, expand_all_yellow=st.session_state["expand_all_yellow"])
 
     with tab_archive:
         show_all_months = st.checkbox(f"連同{recent_days_label}資料一併依月份檢視", value=False)
@@ -1056,7 +1188,7 @@ else:
                     f"🔴 {m_red:,} · 🟡 {m_yel:,}）"
                 )
                 with st.expander(folder_title, expanded=(idx_m == 0)):
-                    render_records_table(m_df)
+                    render_records_table(m_df, expand_all_yellow=st.session_state["expand_all_yellow"])
 
 st.divider()
 
