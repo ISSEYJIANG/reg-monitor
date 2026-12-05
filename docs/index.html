@@ -1812,6 +1812,7 @@
     }
 
     /* Compact Single-Line Yellow Accordion Rows (Information De-noising) */
+    .red-section-bar,
     .yellow-section-bar {
       display: flex;
       align-items: center;
@@ -1824,10 +1825,12 @@
       background: transparent;
     }
 
+    .red-section-bar:first-child,
     .yellow-section-bar:first-child {
       margin-top: 4px;
     }
 
+    .red-section-label,
     .yellow-section-label {
       display: inline-flex;
       align-items: center;
@@ -2702,11 +2705,13 @@
       border-top-color: #E2E8F0;
     }
 
+    html[data-theme="light"] .red-section-bar,
     html[data-theme="light"] .yellow-section-bar {
       background: transparent;
       border: none;
     }
 
+    html[data-theme="light"] .red-section-label,
     html[data-theme="light"] .yellow-section-label {
       color: #0F172A;
     }
@@ -3158,15 +3163,30 @@
       });
     }
 
-    function buildRecordsListHtml(rows) {
+    function buildRecordsListHtml(rows, counts = {}) {
       const sortedRows = sortRecordsThreeTier(rows);
-      const yellowCount = sortedRows.filter((r) => r.color !== "red").length;
+      const visibleRedCount = sortedRows.filter((r) => r.color === "red").length;
+      const visibleYellowCount = sortedRows.filter((r) => r.color !== "red").length;
+      const redCount = counts.totalRedCount != null ? counts.totalRedCount : visibleRedCount;
+      const yellowCount = counts.totalYellowCount != null ? counts.totalYellowCount : visibleYellowCount;
       const toggleLabel = state.expandAllYellow ? "收合全部黃燈摘要" : "展開全部黃燈摘要";
       const parts = [];
+      let insertedRedBar = false;
       let insertedYellowBar = false;
 
       sortedRows.forEach((r, idx) => {
-        if (r.color !== "red" && !insertedYellowBar && yellowCount > 0) {
+        if (r.color === "red" && !insertedRedBar && visibleRedCount > 0) {
+          insertedRedBar = true;
+          parts.push(`
+            <div class="red-section-bar" role="region" aria-label="紅色警示動態分組標題">
+              <span class="red-section-label">
+                <span class="dot dot-red"></span>
+                <span>紅色警示動態（共 ${fmtNum(redCount)} 筆）</span>
+              </span>
+            </div>
+          `);
+        }
+        if (r.color !== "red" && !insertedYellowBar && visibleYellowCount > 0) {
           insertedYellowBar = true;
           parts.push(`
             <div class="yellow-section-bar" role="region" aria-label="黃色關注動態區段控制列">
@@ -3863,14 +3883,10 @@
       const shouldPaginate = state.timeRange === "all" && activeRows.length > ARCHIVE_PAGE_SIZE;
       const visibleRows = shouldPaginate ? activeRows.slice(0, state.archiveLimit) : activeRows;
       const remainingCount = shouldPaginate ? Math.max(0, activeRows.length - visibleRows.length) : 0;
+      const totalRedCount = activeRows.filter((r) => r.color === "red").length;
+      const totalYellowCount = activeRows.filter((r) => r.color !== "red").length;
 
-      const countHint = remainingCount > 0
-        ? `目前顯示前 ${fmtNum(visibleRows.length)} / 共 ${fmtNum(activeRows.length)} 筆`
-        : `共 ${fmtNum(activeRows.length)} 筆`;
-
-      let panelHtml =
-        `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（${countHint}）</span></p>` +
-        buildRecordsListHtml(visibleRows);
+      let panelHtml = buildRecordsListHtml(visibleRows, { totalRedCount, totalYellowCount });
 
       if (remainingCount > 0) {
         panelHtml += `

@@ -565,6 +565,8 @@ def render_records_table(
     target_df: pd.DataFrame,
     expand_all_yellow: bool = False,
     key_prefix: str = "recent",
+    total_red_count: int | None = None,
+    total_yellow_count: int | None = None,
 ) -> None:
     red_items_html: list[str] = []
     yellow_items_html: list[str] = []
@@ -622,15 +624,25 @@ def render_records_table(
             )
 
     if red_items_html:
+        disp_red_cnt = total_red_count if total_red_count is not None else len(red_items_html)
+        st.markdown(
+            f"<div style='display:flex;align-items:center;gap:9px;margin:4px 0 10px;padding:0 2px;border:none;background:transparent;color:#F8FAFC;font-size:16.5px;font-weight:600;line-height:1.35;'>"
+            f"<span style='display:inline-block;width:9px;height:9px;border-radius:50%;background:#FF4B7D;'></span>"
+            f"<span>紅色警示動態（共 {disp_red_cnt:,} 筆）</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
         st.markdown(f"<div class='record-stack'>{''.join(red_items_html)}</div>", unsafe_allow_html=True)
 
     if yellow_items_html:
+        disp_yel_cnt = total_yellow_count if total_yellow_count is not None else len(yellow_items_html)
+        yel_top_margin = "20px" if red_items_html else "4px"
         yel_bar_l, yel_bar_r = st.columns([4.2, 1.3])
         with yel_bar_l:
             st.markdown(
-                f"<div style='display:flex;align-items:center;gap:9px;margin:20px 0 10px;padding:0 2px;border:none;background:transparent;color:#F8FAFC;font-size:16.5px;font-weight:600;line-height:1.35;'>"
+                f"<div style='display:flex;align-items:center;gap:9px;margin:{yel_top_margin} 0 10px;padding:0 2px;border:none;background:transparent;color:#F8FAFC;font-size:16.5px;font-weight:600;line-height:1.35;'>"
                 f"<span style='display:inline-block;width:9px;height:9px;border-radius:50%;background:#F59E0B;'></span>"
-                f"<span>黃色關注動態（共 {len(yellow_items_html):,} 筆）</span>"
+                f"<span>黃色關注動態（共 {disp_yel_cnt:,} 筆）</span>"
                 f"</div>",
                 unsafe_allow_html=True,
             )
@@ -1131,19 +1143,15 @@ else:
         arch_limit = int(st.session_state.get("archive_limit", 20))
         visible_df = active_rows_df.iloc[:arch_limit] if should_paginate else active_rows_df
         remaining_cnt = max(0, len(active_rows_df) - len(visible_df)) if should_paginate else 0
+        total_red_cnt = int((active_rows_df["_color"] == "red").sum())
+        total_yel_cnt = int((active_rows_df["_color"] != "red").sum())
 
-        count_hint = (
-            f"目前顯示前 {len(visible_df):,} / 共 {len(active_rows_df):,} 筆"
-            if remaining_cnt > 0
-            else f"共 {len(active_rows_df):,} 筆"
-        )
-        st.caption(
-            f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（{count_hint}）"
-        )
         render_records_table(
             visible_df,
             expand_all_yellow=st.session_state["expand_all_yellow"],
             key_prefix=f"range_{selected_range_key}",
+            total_red_count=total_red_cnt,
+            total_yellow_count=total_yel_cnt,
         )
         if remaining_cnt > 0:
             _, btn_mid, _ = st.columns([2, 2, 2])
