@@ -171,19 +171,6 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     border-top: 1px solid #222F46;
     padding-top: 8px;
 }
-.alert-card {
-    background: linear-gradient(135deg, #1E1B2E 0%, #2B1628 100%);
-    border: 1px solid #FF4B7D;
-    border-radius: 12px;
-    padding: 1rem 1.2rem;
-    margin-bottom: 0.8rem;
-}
-.alert-title {
-    color: #FF6B93;
-    font-weight: 700;
-    font-size: 1.05rem;
-    margin-bottom: 0.4rem;
-}
 /* 自適應自動換行紀錄表（零水平捲軸） */
 .reg-table {
     width: 100%;
@@ -1027,9 +1014,215 @@ else:
     c3.metric(f"🔴 紅色警示（{active_range_label}）", f"{red_count:,} 筆")
     c4.metric(f"🟡 黃色關注（{active_range_label}）", f"{yellow_count:,} 筆")
 
-# --- 各國監測狀態總表（在「全球總覽」與「區域板塊」視角顯示，預設收合，可由上方藍燈快捷鍵展開） ---
+# --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分，與目前時間範圍完全同步） ---
+st.divider()
+st.subheader(f"📊 法規動態 8 大類別統計與定義（{selected_view}｜{active_range_label}）")
+st.caption("視覺圖例：🔴 紅色卡片（5 項）代表管制動態，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤")
+
+cards_html = []
+for cat_name, color_key, desc in CATEGORIES_META:
+    cnt = int((active_period_df["細分類"] == cat_name).sum()) if not active_period_df.empty else 0
+    card_cls = "cat-card-red" if color_key == "red" else "cat-card-yellow"
+    num_cls = "cat-card-num-red" if color_key == "red" else "cat-card-num-yellow"
+    dot = "🔴" if color_key == "red" else "🟡"
+    cards_html.append(
+        f'<div class="cat-card {card_cls}">'
+        f'<div>'
+        f'<div class="cat-card-top"><span class="cat-card-title">{dot} {html.escape(cat_name)}</span></div>'
+        f'<div class="{num_cls}">{cnt:,}<span class="cat-card-unit">筆</span></div>'
+        f'</div>'
+        f'<div class="cat-card-desc">{html.escape(desc)}</div>'
+        f'</div>'
+    )
+
+st.markdown(f'<div class="cat-grid-8">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+
+st.divider()
+
+# --- 法規變更紀錄（紅燈完整展開、黃燈單行降噪折疊，紅色警示固定排最前面） ---
+if "expand_all_yellow" not in st.session_state:
+    st.session_state["expand_all_yellow"] = False
+
+st.subheader(f"📋 法規變更與處置紀錄（{selected_view}｜{active_range_label}）")
+
+if df.empty:
+    st.warning(f"「{selected_view}」目前尚無有效法規動態紀錄。")
+else:
+    labeled_cat_options = [
+        f"{'🔴' if color == 'red' else '🟡'} {name}" for name, color, _ in CATEGORIES_META
+    ]
+    label_to_raw_cat = {
+        f"{'🔴' if color == 'red' else '🟡'} {name}": name for name, color, _ in CATEGORIES_META
+    }
+
+    view_total_cnt = len(active_period_df)
+    view_red_cnt = int((active_period_df["_color"] == "red").sum()) if not active_period_df.empty else 0
+    view_yellow_cnt = int((active_period_df["_color"] == "yellow").sum()) if not active_period_df.empty else 0
+    color_labels = {
+        "all": f"全部色系（共 {view_total_cnt:,} 筆）",
+        "red": f"🔴 僅看紅色警示（{view_red_cnt:,} 筆）",
+        "yellow": f"🟡 僅看黃色關注（{view_yellow_cnt:,} 筆）",
+    }
+
+    f1, f2, f3, f4 = st.columns([1.2, 2.4, 1.6, 1.1])
+    with f1:
+        color_filter = st.selectbox(
+            "1. 色系快篩",
+            options=["all", "red", "yellow"],
+            format_func=lambda k: color_labels[k],
+            index=0,
+        )
+    with f2:
+        selected_cat_labels = st.multiselect(
+            "2. 指定類別標籤（留空＝顯示全部）",
+            options=labeled_cat_options,
+            default=[],
+            placeholder="點選一或多個類別縮小範圍...",
+        )
+    with f3:
+        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、EUR-Lex、化審法、IChEMS、화평법...")
+    with f4:
+        recent_days_label = st.selectbox(
+            "4. 近期動態範圍",
+            options=["近 7 天", "近 30 天", "近 90 天", "全部時間"],
+            key="recent_days_label",
+        )
+
+    days_val = DAYS_MAP[recent_days_label]
+
+    filtered = df.copy()
+    if color_filter == "red":
+        filtered = filtered[filtered["_color"] == "red"]
+    elif color_filter == "yellow":
+        filtered = filtered[filtered["_color"] == "yellow"]
+
+    if selected_cat_labels:
+        chosen_raw = [label_to_raw_cat[lbl] for lbl in selected_cat_labels]
+        filtered = filtered[filtered["細分類"].isin(chosen_raw)]
+
+    if keyword.strip():
+        kw = keyword.strip()
+        mask = (
+            filtered["頁面標題"].str.contains(kw, case=False, na=False)
+            | filtered["細分類"].str.contains(kw, case=False, na=False)
+            | filtered["中文摘要"].str.contains(kw, case=False, na=False)
+            | filtered["建議處置"].str.contains(kw, case=False, na=False)
+            | filtered["來源機構"].str.contains(kw, case=False, na=False)
+        )
+        filtered = filtered[mask]
+
+    if days_val is None:
+        recent_df = filtered.copy()
+        history_df = filtered.iloc[0:0].copy()
+    else:
+        cutoff_str = (now_taipei() - timedelta(days=days_val)).strftime("%Y-%m-%d")
+        is_recent = (filtered["_eff_date"] == "") | (filtered["_eff_date"] >= cutoff_str)
+        recent_df = filtered[is_recent]
+        history_df = filtered[~is_recent]
+
+    tab_labels = {
+        "recent": f"📌 近期動態（{recent_days_label}：{len(recent_df):,} 筆）",
+        "archive": (
+            f"🗄️ 歷史封存庫（依月份檢視：{len(filtered):,} 筆）"
+            if days_val is None
+            else f"🗄️ 歷史封存庫（超過{recent_days_label.replace('近 ', '')}：{len(history_df):,} 筆）"
+        ),
+    }
+    records_tab_mode = st.radio(
+        "檢視模式",
+        options=["recent", "archive"],
+        format_func=lambda k: tab_labels[k],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="records_tab_mode",
+    )
+
+    if records_tab_mode == "recent":
+        if recent_df.empty:
+            st.info(f"在「{recent_days_label}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。")
+        else:
+            st.caption(
+                f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 {len(recent_df):,} 筆）"
+            )
+            render_records_table(
+                recent_df,
+                expand_all_yellow=st.session_state["expand_all_yellow"],
+                key_prefix="recent",
+            )
+    else:
+        if days_val is None:
+            archive_target = filtered
+        else:
+            show_all_months = st.checkbox(
+                f"連同{recent_days_label}資料一併依月份檢視",
+                key="show_all_months",
+            )
+            archive_target = filtered if show_all_months else history_df
+
+        _arch_sig = (
+            selected_view_key,
+            color_filter,
+            tuple(selected_cat_labels),
+            keyword.strip(),
+            recent_days_label,
+            bool(st.session_state.get("show_all_months", False)),
+        )
+        if st.session_state.get("archive_filter_sig") != _arch_sig:
+            st.session_state["archive_filter_sig"] = _arch_sig
+            st.session_state["archive_limit"] = 20
+
+        if archive_target.empty:
+            st.info(
+                f"目前尚無超過 {recent_days_label.replace('近 ', '')} 的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。"
+            )
+        else:
+            all_months_desc = sorted(archive_target["_month_key"].unique().tolist(), reverse=True)
+            ordered_parts = [
+                archive_target[archive_target["_month_key"] == mk] for mk in all_months_desc
+            ]
+            ordered_archive_df = pd.concat(ordered_parts, ignore_index=True) if ordered_parts else archive_target
+            arch_limit = int(st.session_state.get("archive_limit", 20))
+            visible_archive_df = ordered_archive_df.iloc[:arch_limit]
+            remaining_cnt = max(0, len(ordered_archive_df) - len(visible_archive_df))
+
+            months = sorted(visible_archive_df["_month_key"].unique().tolist(), reverse=True)
+            page_hint = (
+                f"目前顯示最新 {len(visible_archive_df):,} / 共 {len(ordered_archive_df):,} 筆"
+                if remaining_cnt > 0
+                else f"共 {len(ordered_archive_df):,} 筆，分屬 {len(months):,} 個月份資料夾"
+            )
+            st.caption(
+                f"排序規則：依月份由新到舊，同月內紅色警示置頂 → 黃色關注單行精簡（{page_hint}）"
+            )
+            for idx_m, m_key in enumerate(months):
+                m_df = visible_archive_df[visible_archive_df["_month_key"] == m_key]
+                m_red = int((m_df["_color"] == "red").sum())
+                m_yel = int((m_df["_color"] == "yellow").sum())
+                folder_title = (
+                    f"📁 {m_key} 歸檔紀錄（顯示 {len(m_df):,} 筆｜"
+                    f"🔴 {m_red:,} · 🟡 {m_yel:,}）"
+                )
+                with st.expander(folder_title, expanded=True):
+                    render_records_table(
+                        m_df,
+                        expand_all_yellow=st.session_state["expand_all_yellow"],
+                        key_prefix=f"arch_{idx_m}_{m_key}",
+                    )
+            if remaining_cnt > 0:
+                _, btn_mid, _ = st.columns([2, 2, 2])
+                with btn_mid:
+                    if st.button(
+                        f"載入更多（剩餘 {remaining_cnt:,} 筆）",
+                        key="archive_load_more_btn",
+                        use_container_width=True,
+                    ):
+                        st.session_state["archive_limit"] = arch_limit + 20
+                        st.rerun()
+
+st.divider()
+
+# --- 底部第一區：各國／機構監測狀態總表（在「全球總覽」與「區域板塊」視角顯示，預設收合，可由上方藍燈快捷鍵展開） ---
 if (selected_view_key == GLOBAL_VIEW_KEY or selected_view_key.startswith("region:")) and active_source_names:
-    st.divider()
     with st.expander(
         f"各國／機構監測狀態總表（{selected_view}）",
         expanded=bool(st.session_state.get("overview_expanded", False)),
@@ -1137,239 +1330,7 @@ if (selected_view_key == GLOBAL_VIEW_KEY or selected_view_key.startswith("region
         )
         st.markdown(overview_table_html, unsafe_allow_html=True)
 
-# --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分，與目前時間範圍完全同步） ---
-st.divider()
-st.subheader(f"📊 法規動態 8 大類別統計與定義（{selected_view}｜{active_range_label}）")
-st.caption("視覺圖例：🔴 紅色卡片（5 項）代表管制動態，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤")
-
-cards_html = []
-for cat_name, color_key, desc in CATEGORIES_META:
-    cnt = int((active_period_df["細分類"] == cat_name).sum()) if not active_period_df.empty else 0
-    card_cls = "cat-card-red" if color_key == "red" else "cat-card-yellow"
-    num_cls = "cat-card-num-red" if color_key == "red" else "cat-card-num-yellow"
-    dot = "🔴" if color_key == "red" else "🟡"
-    cards_html.append(
-        f'<div class="cat-card {card_cls}">'
-        f'<div>'
-        f'<div class="cat-card-top"><span class="cat-card-title">{dot} {html.escape(cat_name)}</span></div>'
-        f'<div class="{num_cls}">{cnt:,}<span class="cat-card-unit">筆</span></div>'
-        f'</div>'
-        f'<div class="cat-card-desc">{html.escape(desc)}</div>'
-        f'</div>'
-    )
-
-st.markdown(f'<div class="cat-grid-8">{"".join(cards_html)}</div>', unsafe_allow_html=True)
-
-st.divider()
-
-# --- 法規變更紀錄（紅燈完整展開、黃燈單行降噪折疊，紅色警示固定排最前面） ---
-if "expand_all_yellow" not in st.session_state:
-    st.session_state["expand_all_yellow"] = False
-
-st.subheader(f"📋 法規變更與處置紀錄（{selected_view}｜{active_range_label}）")
-
-red_alert_df = pd.DataFrame()
-
-if df.empty:
-    st.warning(f"「{selected_view}」目前尚無有效法規動態紀錄。")
-else:
-    labeled_cat_options = [
-        f"{'🔴' if color == 'red' else '🟡'} {name}" for name, color, _ in CATEGORIES_META
-    ]
-    label_to_raw_cat = {
-        f"{'🔴' if color == 'red' else '🟡'} {name}": name for name, color, _ in CATEGORIES_META
-    }
-
-    view_total_cnt = len(active_period_df)
-    view_red_cnt = int((active_period_df["_color"] == "red").sum()) if not active_period_df.empty else 0
-    view_yellow_cnt = int((active_period_df["_color"] == "yellow").sum()) if not active_period_df.empty else 0
-    color_labels = {
-        "all": f"全部色系（共 {view_total_cnt:,} 筆）",
-        "red": f"🔴 僅看紅色警示（{view_red_cnt:,} 筆）",
-        "yellow": f"🟡 僅看黃色關注（{view_yellow_cnt:,} 筆）",
-    }
-
-    f1, f2, f3, f4 = st.columns([1.2, 2.4, 1.6, 1.1])
-    with f1:
-        color_filter = st.selectbox(
-            "1. 色系快篩",
-            options=["all", "red", "yellow"],
-            format_func=lambda k: color_labels[k],
-            index=0,
-        )
-    with f2:
-        selected_cat_labels = st.multiselect(
-            "2. 指定類別標籤（留空＝顯示全部）",
-            options=labeled_cat_options,
-            default=[],
-            placeholder="點選一或多個類別縮小範圍...",
-        )
-    with f3:
-        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、EUR-Lex、化審法、IChEMS、화평법...")
-    with f4:
-        recent_days_label = st.selectbox(
-            "4. 近期動態範圍",
-            options=["近 7 天", "近 30 天", "近 90 天", "全部時間"],
-            key="recent_days_label",
-        )
-
-    days_val = DAYS_MAP[recent_days_label]
-
-    filtered = df.copy()
-    if color_filter == "red":
-        filtered = filtered[filtered["_color"] == "red"]
-    elif color_filter == "yellow":
-        filtered = filtered[filtered["_color"] == "yellow"]
-
-    if selected_cat_labels:
-        chosen_raw = [label_to_raw_cat[lbl] for lbl in selected_cat_labels]
-        filtered = filtered[filtered["細分類"].isin(chosen_raw)]
-
-    if keyword.strip():
-        kw = keyword.strip()
-        mask = (
-            filtered["頁面標題"].str.contains(kw, case=False, na=False)
-            | filtered["細分類"].str.contains(kw, case=False, na=False)
-            | filtered["中文摘要"].str.contains(kw, case=False, na=False)
-            | filtered["建議處置"].str.contains(kw, case=False, na=False)
-            | filtered["來源機構"].str.contains(kw, case=False, na=False)
-        )
-        filtered = filtered[mask]
-
-    if days_val is None:
-        recent_df = filtered.copy()
-        history_df = filtered.iloc[0:0].copy()
-    else:
-        cutoff_str = (now_taipei() - timedelta(days=days_val)).strftime("%Y-%m-%d")
-        is_recent = (filtered["_eff_date"] == "") | (filtered["_eff_date"] >= cutoff_str)
-        recent_df = filtered[is_recent]
-        history_df = filtered[~is_recent]
-
-    tab_labels = {
-        "recent": f"📌 近期動態（{recent_days_label}：{len(recent_df):,} 筆）",
-        "archive": (
-            f"🗄️ 歷史封存庫（依月份檢視：{len(filtered):,} 筆）"
-            if days_val is None
-            else f"🗄️ 歷史封存庫（超過{recent_days_label.replace('近 ', '')}：{len(history_df):,} 筆）"
-        ),
-    }
-    records_tab_mode = st.radio(
-        "檢視模式",
-        options=["recent", "archive"],
-        format_func=lambda k: tab_labels[k],
-        horizontal=True,
-        label_visibility="collapsed",
-        key="records_tab_mode",
-    )
-
-    if records_tab_mode == "recent":
-        red_alert_df = recent_df[recent_df["_color"] == "red"]
-        if recent_df.empty:
-            st.info(f"在「{recent_days_label}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。")
-        else:
-            st.caption(
-                f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 {len(recent_df):,} 筆）"
-            )
-            render_records_table(
-                recent_df,
-                expand_all_yellow=st.session_state["expand_all_yellow"],
-                key_prefix="recent",
-            )
-    else:
-        if days_val is None:
-            archive_target = filtered
-        else:
-            show_all_months = st.checkbox(
-                f"連同{recent_days_label}資料一併依月份檢視",
-                key="show_all_months",
-            )
-            archive_target = filtered if show_all_months else history_df
-
-        red_alert_df = archive_target[archive_target["_color"] == "red"]
-        _arch_sig = (
-            selected_view_key,
-            color_filter,
-            tuple(selected_cat_labels),
-            keyword.strip(),
-            recent_days_label,
-            bool(st.session_state.get("show_all_months", False)),
-        )
-        if st.session_state.get("archive_filter_sig") != _arch_sig:
-            st.session_state["archive_filter_sig"] = _arch_sig
-            st.session_state["archive_limit"] = 20
-
-        if archive_target.empty:
-            st.info(
-                f"目前尚無超過 {recent_days_label.replace('近 ', '')} 的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。"
-            )
-        else:
-            all_months_desc = sorted(archive_target["_month_key"].unique().tolist(), reverse=True)
-            ordered_parts = [
-                archive_target[archive_target["_month_key"] == mk] for mk in all_months_desc
-            ]
-            ordered_archive_df = pd.concat(ordered_parts, ignore_index=True) if ordered_parts else archive_target
-            arch_limit = int(st.session_state.get("archive_limit", 20))
-            visible_archive_df = ordered_archive_df.iloc[:arch_limit]
-            remaining_cnt = max(0, len(ordered_archive_df) - len(visible_archive_df))
-
-            months = sorted(visible_archive_df["_month_key"].unique().tolist(), reverse=True)
-            page_hint = (
-                f"目前顯示最新 {len(visible_archive_df):,} / 共 {len(ordered_archive_df):,} 筆"
-                if remaining_cnt > 0
-                else f"共 {len(ordered_archive_df):,} 筆，分屬 {len(months):,} 個月份資料夾"
-            )
-            st.caption(
-                f"排序規則：依月份由新到舊，同月內紅色警示置頂 → 黃色關注單行精簡（{page_hint}）"
-            )
-            for idx_m, m_key in enumerate(months):
-                m_df = visible_archive_df[visible_archive_df["_month_key"] == m_key]
-                m_red = int((m_df["_color"] == "red").sum())
-                m_yel = int((m_df["_color"] == "yellow").sum())
-                folder_title = (
-                    f"📁 {m_key} 歸檔紀錄（顯示 {len(m_df):,} 筆｜"
-                    f"🔴 {m_red:,} · 🟡 {m_yel:,}）"
-                )
-                with st.expander(folder_title, expanded=True):
-                    render_records_table(
-                        m_df,
-                        expand_all_yellow=st.session_state["expand_all_yellow"],
-                        key_prefix=f"arch_{idx_m}_{m_key}",
-                    )
-            if remaining_cnt > 0:
-                _, btn_mid, _ = st.columns([2, 2, 2])
-                with btn_mid:
-                    if st.button(
-                        f"載入更多（剩餘 {remaining_cnt:,} 筆）",
-                        key="archive_load_more_btn",
-                        use_container_width=True,
-                    ):
-                        st.session_state["archive_limit"] = arch_limit + 20
-                        st.rerun()
-
-st.divider()
-
-# --- 紅色警示追蹤清單（與上方篩選工具列及視角完全連動） ---
-st.subheader(f"紅色警示重點追蹤清單（共 {len(red_alert_df):,} 筆）")
-st.caption(f"連動篩選範圍：{selected_view}｜{active_range_label}")
-
-if red_alert_df.empty:
-    st.info("目前篩選條件下無符合的紅色警示項目。")
-else:
-    for seq_idx, (_, row) in enumerate(red_alert_df.iterrows(), start=1):
-        st.markdown(
-            f"""
-<div class="alert-card">
-<div class="alert-title"><span class="seq-badge">#{seq_idx}</span>[{html.escape(str(row['來源機構']))}] 【{html.escape(str(row['細分類']))}】 {html.escape(str(row['頁面標題']))}（更新：{html.escape(str(row['頁面更新時間']))}）</div>
-<div><b>重點摘要：</b>{html.escape(str(row['中文摘要']))}</div>
-<div style="margin-top:0.35rem;"><b>建議研析方向：</b>{html.escape(str(row['建議處置']))}</div>
-<div style="margin-top:0.4rem;"><a href="{html.escape(str(row['網址']))}" target="_blank" style="color:#00D4FF;">前往官方原文頁面 ↗</a></div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-# --- 最下方：監測資料來源網址與個別定義說明（預設收合） ---
-st.divider()
+# --- 底部第二區：監測資料來源網址與個別定義說明（預設收合） ---
 with st.expander("監測資料來源與範圍定義", expanded=False):
     st.caption(f"目前共納管 {len(sources_cfg):,} 個國際官方監測來源，以下列出各來源之監測入口網址、技術模式與個別業務定義：")
 

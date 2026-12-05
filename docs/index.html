@@ -915,34 +915,6 @@
       letter-spacing: 0.01em;
     }
 
-    .section-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .section-header-row .section-title {
-      margin: 0;
-    }
-
-    .section-scope-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 24px;
-      padding: 0 10px;
-      border-radius: 999px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.76rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
     .caption {
       color: var(--text-muted);
       font-size: 0.83rem;
@@ -1799,11 +1771,6 @@
 
     .record-action-text {
       color: var(--text-body);
-    }
-
-    .record-footer-link {
-      margin-top: 8px;
-      font-size: 0.82rem;
     }
 
     .kpi-scope-chip {
@@ -2666,7 +2633,6 @@
     html[data-theme="light"] .muted-time,
     html[data-theme="light"] .sidebar-brand-sub,
     html[data-theme="light"] .sidebar-section-label,
-    html[data-theme="light"] .section-scope-tag,
     html[data-theme="light"] .health-note-ok {
       color: #334155 !important;
       font-weight: 600 !important;
@@ -2903,15 +2869,6 @@
 
       <hr class="divider" />
 
-      <!-- Red Alerts Focus List (Synced with Filter Toolbar & Sidebar View) -->
-      <div class="section-header-row">
-        <h2 class="section-title" id="alert-section-title">紅色警示重點追蹤清單（共 0 筆）</h2>
-        <span class="section-scope-tag" id="alert-scope-tag"></span>
-      </div>
-      <div id="alert-list"></div>
-
-      <hr class="divider" />
-
       <!-- Global Source Overview Table (Default Collapsed) -->
       <div id="overview-section"></div>
 
@@ -3095,7 +3052,6 @@
 
     function buildRecordCardHtml(r, opts = {}) {
       const isRed = r.color === "red";
-      const showFooterLink = Boolean(opts.showFooterLink);
       const actionLabel = opts.actionLabel || "建議處置";
       const seqBadge = opts.seq != null
         ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
@@ -3151,11 +3107,6 @@
             <div class="record-action">
               <span class="record-action-label">${esc(actionLabel)}</span>
               <span class="record-action-text">${esc(r.action)}</span>
-            </div>
-          ` : ""}
-          ${showFooterLink ? `
-            <div class="record-footer-link">
-              <a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">前往官方原文頁面 ↗</a>
             </div>
           ` : ""}
         </article>
@@ -3872,35 +3823,8 @@
       const split = splitByTimeRange(filtered);
       const recentRows = sortRecordsThreeTier(split.recentRows);
       const historyRows = sortRecordsThreeTier(split.historyRows);
-      const isAllTime = state.recentDays === "all";
-      const activeRows = state.activeTab === "archive"
-        ? ((isAllTime || state.showAllMonths) ? filtered : historyRows)
-        : recentRows;
-      const activeRedRows = sortRecordsThreeTier(activeRows.filter((r) => r.color === "red"));
 
-      return { filtered, recentRows, historyRows, activeRows, activeRedRows };
-    }
-
-    function renderAlerts(filteredData) {
-      const { activeRedRows } = filteredData || getFilteredData();
-      const { periodLabel } = getActivePeriodContext();
-      document.getElementById("alert-section-title").textContent =
-        `紅色警示重點追蹤清單（共 ${fmtNum(activeRedRows.length)} 筆）`;
-
-      const scopeTag = document.getElementById("alert-scope-tag");
-      if (scopeTag) {
-        scopeTag.textContent = `${getViewDisplayLabel()}｜${periodLabel}`;
-      }
-
-      const listEl = document.getElementById("alert-list");
-      if (!activeRedRows.length) {
-        listEl.innerHTML = `<div class="info-box">目前篩選條件下無符合的紅色警示項目。</div>`;
-        return;
-      }
-
-      listEl.innerHTML = `<div class="record-list">${activeRedRows.map((r, idx) =>
-        buildRecordCardHtml(r, { seq: idx + 1, actionLabel: "建議研析方向", showFooterLink: true })
-      ).join("")}</div>`;
+      return { filtered, recentRows, historyRows };
     }
 
     function renderRecordsSection(filteredData) {
@@ -4024,7 +3948,6 @@
     function renderFilteredSections() {
       const filteredData = getFilteredData();
       renderRecordsSection(filteredData);
-      renderAlerts(filteredData);
     }
 
     function renderSourcesTable() {
@@ -4259,8 +4182,11 @@
         renderAll();
       } catch (err) {
         document.getElementById("last-updated-label").textContent = "資料載入失敗";
-        document.getElementById("alert-list").innerHTML =
-          `<div class="info-box">無法讀取 ./dashboard_data.json（${esc(err.message)}）。若在本機預覽，請透過 HTTP 伺服器或 GitHub Pages 開啟。</div>`;
+        const errTarget = document.getElementById("tab-recent-panel");
+        if (errTarget) {
+          errTarget.innerHTML =
+            `<div class="info-box">無法讀取 ./dashboard_data.json（${esc(err.message)}）。若在本機預覽，請透過 HTTP 伺服器或 GitHub Pages 開啟。</div>`;
+        }
       }
     }
 
