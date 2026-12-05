@@ -699,44 +699,32 @@ health_summary = build_health_summary(
     now_taipei().strftime("%Y-%m-%d %H:%M"),
 )
 
-# --- 依目前選定時間範圍與頁籤計算全站同步母體（左側欄、KPI、8 大類別、下方列表 100% 同步） ---
-DAYS_MAP: dict[str, int | None] = {"近 7 天": 7, "近 30 天": 30, "近 90 天": 90, "全部時間": None}
-if "recent_days_label" not in st.session_state or st.session_state["recent_days_label"] not in DAYS_MAP:
-    st.session_state["recent_days_label"] = "近 7 天"
-if "records_tab_mode" not in st.session_state or st.session_state["records_tab_mode"] not in ("recent", "archive"):
-    st.session_state["records_tab_mode"] = "recent"
-if "show_all_months" not in st.session_state:
-    st.session_state["show_all_months"] = False
+# --- 依目前選定時間頁籤計算全站同步母體（左側欄、KPI、8 大類別、下方列表 100% 同步） ---
+TIME_RANGE_MAP: dict[str, tuple[str, int | None]] = {
+    "7": ("近 7 天", 7),
+    "30": ("近 30 天", 30),
+    "all": ("全部歷史", None),
+}
+if "time_range_key" not in st.session_state or st.session_state["time_range_key"] not in TIME_RANGE_MAP:
+    st.session_state["time_range_key"] = "7"
 if "overview_expanded" not in st.session_state:
     st.session_state["overview_expanded"] = False
 if "archive_limit" not in st.session_state:
     st.session_state["archive_limit"] = 20
 
-_cur_days_label = st.session_state["recent_days_label"]
-_cur_days_val = DAYS_MAP[_cur_days_label]
-_cur_tab_mode = st.session_state["records_tab_mode"]
-_cur_show_all = bool(st.session_state["show_all_months"])
 
-if df_all.empty or _cur_days_val is None:
-    _all_recent_df = df_all.copy()
-    _all_history_df = df_all.iloc[0:0].copy()
-    _cutoff_str = ""
-else:
-    _cutoff_str = (now_taipei() - timedelta(days=_cur_days_val)).strftime("%Y-%m-%d")
-    _all_is_rec = (df_all["_eff_date"] == "") | (df_all["_eff_date"] >= _cutoff_str)
-    _all_recent_df = df_all[_all_is_rec].copy()
-    _all_history_df = df_all[~_all_is_rec].copy()
+def _filter_df_by_time_range(src_df: pd.DataFrame, range_key: str) -> pd.DataFrame:
+    _, days_val = TIME_RANGE_MAP[range_key]
+    if src_df.empty or days_val is None:
+        return src_df.copy()
+    cutoff_str = (now_taipei() - timedelta(days=days_val)).strftime("%Y-%m-%d")
+    mask = (src_df["_eff_date"] == "") | (src_df["_eff_date"] >= cutoff_str)
+    return src_df[mask].copy()
 
-if _cur_tab_mode == "archive":
-    if _cur_days_val is None or _cur_show_all:
-        sidebar_scoped_df = df_all.copy()
-        active_range_label = "全部時間"
-    else:
-        sidebar_scoped_df = _all_history_df.copy()
-        active_range_label = f"超過 {_cur_days_label.replace('近 ', '')}封存"
-else:
-    sidebar_scoped_df = _all_recent_df.copy()
-    active_range_label = _cur_days_label
+
+_cur_range_key = st.session_state["time_range_key"]
+active_range_label, _cur_days_val = TIME_RANGE_MAP[_cur_range_key]
+sidebar_scoped_df = _filter_df_by_time_range(df_all, _cur_range_key)
 
 # --- 左側控制面板（支援原生整欄收合／展開、各板塊折疊導覽，且數字與目前時間範圍 100% 同步） ---
 with st.sidebar:
@@ -1043,7 +1031,7 @@ st.divider()
 if "expand_all_yellow" not in st.session_state:
     st.session_state["expand_all_yellow"] = False
 
-st.subheader(f"📋 法規變更與處置紀錄（{selected_view}｜{active_range_label}）")
+st.subheader(f"📋 法規動態明細（{selected_view}｜{active_range_label}）")
 
 if df.empty:
     st.warning(f"「{selected_view}」目前尚無有效法規動態紀錄。")
@@ -1064,7 +1052,7 @@ else:
         "yellow": f"🟡 僅看黃色關注（{view_yellow_cnt:,} 筆）",
     }
 
-    f1, f2, f3, f4 = st.columns([1.2, 2.4, 1.6, 1.1])
+    f1, f2, f3 = st.columns([1.2, 2.3, 2.0])
     with f1:
         color_filter = st.selectbox(
             "1. 色系快篩",
@@ -1081,14 +1069,6 @@ else:
         )
     with f3:
         keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、EUR-Lex、化審法、IChEMS、화평법...")
-    with f4:
-        recent_days_label = st.selectbox(
-            "4. 近期動態範圍",
-            options=["近 7 天", "近 30 天", "近 90 天", "全部時間"],
-            key="recent_days_label",
-        )
-
-    days_val = DAYS_MAP[recent_days_label]
 
     filtered = df.copy()
     if color_filter == "red":
@@ -1111,113 +1091,70 @@ else:
         )
         filtered = filtered[mask]
 
-    if days_val is None:
-        recent_df = filtered.copy()
-        history_df = filtered.iloc[0:0].copy()
-    else:
-        cutoff_str = (now_taipei() - timedelta(days=days_val)).strftime("%Y-%m-%d")
-        is_recent = (filtered["_eff_date"] == "") | (filtered["_eff_date"] >= cutoff_str)
-        recent_df = filtered[is_recent]
-        history_df = filtered[~is_recent]
+    df_7d = _filter_df_by_time_range(filtered, "7")
+    df_30d = _filter_df_by_time_range(filtered, "30")
+    df_all_range = filtered
 
-    tab_labels = {
-        "recent": f"📌 近期動態（{recent_days_label}：{len(recent_df):,} 筆）",
-        "archive": (
-            f"🗄️ 歷史封存庫（依月份檢視：{len(filtered):,} 筆）"
-            if days_val is None
-            else f"🗄️ 歷史封存庫（超過{recent_days_label.replace('近 ', '')}：{len(history_df):,} 筆）"
-        ),
+    range_tab_labels = {
+        "7": f"近 7 天（{len(df_7d):,} 筆）",
+        "30": f"近 30 天（{len(df_30d):,} 筆）",
+        "all": f"全部歷史（{len(df_all_range):,} 筆）",
     }
-    records_tab_mode = st.radio(
-        "檢視模式",
-        options=["recent", "archive"],
-        format_func=lambda k: tab_labels[k],
+    selected_range_key = st.radio(
+        "時間範圍",
+        options=["7", "30", "all"],
+        format_func=lambda k: range_tab_labels[k],
         horizontal=True,
         label_visibility="collapsed",
-        key="records_tab_mode",
+        key="time_range_key",
     )
 
-    if records_tab_mode == "recent":
-        if recent_df.empty:
-            st.info(f"在「{recent_days_label}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「🗄️ 歷史封存庫」。")
+    active_rows_df = df_7d if selected_range_key == "7" else (df_30d if selected_range_key == "30" else df_all_range)
+    _arch_sig = (
+        selected_view_key,
+        color_filter,
+        tuple(selected_cat_labels),
+        keyword.strip(),
+        selected_range_key,
+    )
+    if st.session_state.get("archive_filter_sig") != _arch_sig:
+        st.session_state["archive_filter_sig"] = _arch_sig
+        st.session_state["archive_limit"] = 20
+
+    if active_rows_df.empty:
+        if selected_range_key == "all":
+            st.info("目前篩選條件下無符合的法規動態紀錄。")
         else:
-            st.caption(
-                f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 {len(recent_df):,} 筆）"
-            )
-            render_records_table(
-                recent_df,
-                expand_all_yellow=st.session_state["expand_all_yellow"],
-                key_prefix="recent",
-            )
+            st.info(f"在「{TIME_RANGE_MAP[selected_range_key][0]}」內無符合條件的法規動態，可點擊右側「近 30 天」或「全部歷史」檢視更早紀錄。")
     else:
-        if days_val is None:
-            archive_target = filtered
-        else:
-            show_all_months = st.checkbox(
-                f"連同{recent_days_label}資料一併依月份檢視",
-                key="show_all_months",
-            )
-            archive_target = filtered if show_all_months else history_df
+        should_paginate = selected_range_key == "all" and len(active_rows_df) > 20
+        arch_limit = int(st.session_state.get("archive_limit", 20))
+        visible_df = active_rows_df.iloc[:arch_limit] if should_paginate else active_rows_df
+        remaining_cnt = max(0, len(active_rows_df) - len(visible_df)) if should_paginate else 0
 
-        _arch_sig = (
-            selected_view_key,
-            color_filter,
-            tuple(selected_cat_labels),
-            keyword.strip(),
-            recent_days_label,
-            bool(st.session_state.get("show_all_months", False)),
+        count_hint = (
+            f"目前顯示前 {len(visible_df):,} / 共 {len(active_rows_df):,} 筆"
+            if remaining_cnt > 0
+            else f"共 {len(active_rows_df):,} 筆"
         )
-        if st.session_state.get("archive_filter_sig") != _arch_sig:
-            st.session_state["archive_filter_sig"] = _arch_sig
-            st.session_state["archive_limit"] = 20
-
-        if archive_target.empty:
-            st.info(
-                f"目前尚無超過 {recent_days_label.replace('近 ', '')} 的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。"
-            )
-        else:
-            all_months_desc = sorted(archive_target["_month_key"].unique().tolist(), reverse=True)
-            ordered_parts = [
-                archive_target[archive_target["_month_key"] == mk] for mk in all_months_desc
-            ]
-            ordered_archive_df = pd.concat(ordered_parts, ignore_index=True) if ordered_parts else archive_target
-            arch_limit = int(st.session_state.get("archive_limit", 20))
-            visible_archive_df = ordered_archive_df.iloc[:arch_limit]
-            remaining_cnt = max(0, len(ordered_archive_df) - len(visible_archive_df))
-
-            months = sorted(visible_archive_df["_month_key"].unique().tolist(), reverse=True)
-            page_hint = (
-                f"目前顯示最新 {len(visible_archive_df):,} / 共 {len(ordered_archive_df):,} 筆"
-                if remaining_cnt > 0
-                else f"共 {len(ordered_archive_df):,} 筆，分屬 {len(months):,} 個月份資料夾"
-            )
-            st.caption(
-                f"排序規則：依月份由新到舊，同月內紅色警示置頂 → 黃色關注單行精簡（{page_hint}）"
-            )
-            for idx_m, m_key in enumerate(months):
-                m_df = visible_archive_df[visible_archive_df["_month_key"] == m_key]
-                m_red = int((m_df["_color"] == "red").sum())
-                m_yel = int((m_df["_color"] == "yellow").sum())
-                folder_title = (
-                    f"📁 {m_key} 歸檔紀錄（顯示 {len(m_df):,} 筆｜"
-                    f"🔴 {m_red:,} · 🟡 {m_yel:,}）"
-                )
-                with st.expander(folder_title, expanded=True):
-                    render_records_table(
-                        m_df,
-                        expand_all_yellow=st.session_state["expand_all_yellow"],
-                        key_prefix=f"arch_{idx_m}_{m_key}",
-                    )
-            if remaining_cnt > 0:
-                _, btn_mid, _ = st.columns([2, 2, 2])
-                with btn_mid:
-                    if st.button(
-                        f"載入更多（剩餘 {remaining_cnt:,} 筆）",
-                        key="archive_load_more_btn",
-                        use_container_width=True,
-                    ):
-                        st.session_state["archive_limit"] = arch_limit + 20
-                        st.rerun()
+        st.caption(
+            f"排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（{count_hint}）"
+        )
+        render_records_table(
+            visible_df,
+            expand_all_yellow=st.session_state["expand_all_yellow"],
+            key_prefix=f"range_{selected_range_key}",
+        )
+        if remaining_cnt > 0:
+            _, btn_mid, _ = st.columns([2, 2, 2])
+            with btn_mid:
+                if st.button(
+                    f"載入更多（剩餘 {remaining_cnt:,} 筆）",
+                    key="archive_load_more_btn",
+                    use_container_width=True,
+                ):
+                    st.session_state["archive_limit"] = arch_limit + 20
+                    st.rerun()
 
 st.divider()
 
@@ -1241,6 +1178,18 @@ if (selected_view_key == GLOBAL_VIEW_KEY or selected_view_key.startswith("region
                 f"健康度統計：正常 {health_summary['ok_count']:,}{manual_part} ／ 數量驟減 {health_summary['warning_count']:,} ／ "
                 f"連線異常 {health_summary['error_count']:,} ｜ AI 判讀稽核將於下次巡查後自動寫入"
             )
+
+        st.markdown(
+            "<div style='display:flex;align-items:flex-start;gap:9px;padding:10px 13px;margin:6px 0 10px 0;"
+            "border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(96,165,250,0.30);"
+            "border-left:4px solid #3B82F6;color:#BFDBFE;font-size:0.84rem;line-height:1.55;'>"
+            "<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#3B82F6;"
+            "margin-top:6px;flex-shrink:0;'></span>"
+            "<span>提示：標示為『手動檢視（藍燈）』之官方網站因設有安全驗證機制阻擋自動巡查，請每週直接點擊下方連結檢視最新公告；"
+            "系統每週仍會自動探測一次，若官網放寬存取將自動恢復綠燈。</span>"
+            "</div>",
+            unsafe_allow_html=True,
+        )
 
         overview_rows_html = []
         for name in active_source_names:

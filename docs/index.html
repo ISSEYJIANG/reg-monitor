@@ -1000,6 +1000,34 @@
       color: var(--text-primary);
     }
 
+    .manual-review-tip {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 13px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.11);
+      border: 1px solid rgba(96, 165, 250, 0.30);
+      border-left: 4px solid #3B82F6;
+      color: #BFDBFE;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+
+    .manual-review-tip .health-dot-manual {
+      margin-top: 6px;
+    }
+
+    html[data-theme="light"] .manual-review-tip {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+      border-left-color: #2563EB;
+      color: #1E3A8A;
+      font-weight: 600;
+    }
+
     .health-status-cell {
       display: inline-flex;
       align-items: center;
@@ -1246,17 +1274,13 @@
     }
 
     .toolbar-cat {
-      flex: 1 1 210px;
-      min-width: 185px;
-    }
-
-    .toolbar-days {
-      flex: 0 1 136px;
+      flex: 1 1 220px;
+      min-width: 195px;
     }
 
     .toolbar-search {
-      flex: 1.5 1 250px;
-      min-width: 210px;
+      flex: 1.6 1 280px;
+      min-width: 220px;
     }
 
     .filter-control {
@@ -2444,7 +2468,6 @@
       .cat-grid-8 { grid-template-columns: 1fr; }
       .toolbar-color,
       .toolbar-cat,
-      .toolbar-days,
       .toolbar-search {
         flex: 1 1 100%;
       }
@@ -2805,9 +2828,9 @@
       <hr class="divider" />
 
       <!-- Records & Compact Single-Row Filter Toolbar -->
-      <h2 class="section-title" id="records-section-title">法規變更與處置紀錄</h2>
+      <h2 class="section-title" id="records-section-title">法規動態明細</h2>
       <div class="filter-panel">
-        <div class="filter-toolbar" role="region" aria-label="法規紀錄篩選與搜尋工具列">
+        <div class="filter-toolbar" role="region" aria-label="法規動態篩選與搜尋工具列">
           <div class="toolbar-item toolbar-color">
             <select id="color-filter" class="filter-control" aria-label="色系快篩">
               <option value="all">全部色系（共 0 筆）</option>
@@ -2837,15 +2860,6 @@
             </div>
           </div>
 
-          <div class="toolbar-item toolbar-days">
-            <select id="recent-days" class="filter-control" aria-label="近期動態範圍">
-              <option value="7" selected>範圍：近 7 天</option>
-              <option value="30">範圍：近 30 天</option>
-              <option value="90">範圍：近 90 天</option>
-              <option value="all">範圍：全部時間</option>
-            </select>
-          </div>
-
           <div class="toolbar-item toolbar-search">
             <div class="search-box">
               <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2859,13 +2873,13 @@
         </div>
       </div>
 
-      <div class="tabs-bar">
-        <button id="tab-recent-btn" class="tab-btn active" type="button">近期動態</button>
-        <button id="tab-archive-btn" class="tab-btn" type="button">歷史封存庫</button>
+      <div class="tabs-bar" role="tablist" aria-label="時間範圍篩選">
+        <button id="tab-7d-btn" class="tab-btn active" type="button" role="tab" aria-selected="true" data-time-range="7">近 7 天（0 筆）</button>
+        <button id="tab-30d-btn" class="tab-btn" type="button" role="tab" aria-selected="false" data-time-range="30">近 30 天（0 筆）</button>
+        <button id="tab-all-btn" class="tab-btn" type="button" role="tab" aria-selected="false" data-time-range="all">全部歷史（0 筆）</button>
       </div>
 
-      <div id="tab-recent-panel"></div>
-      <div id="tab-archive-panel" style="display:none;"></div>
+      <div id="records-panel"></div>
 
       <hr class="divider" />
 
@@ -2940,9 +2954,7 @@
       colorFilter: "all",
       selectedCats: new Set(),
       keyword: "",
-      recentDays: "7",
-      activeTab: "recent",
-      showAllMonths: false,
+      timeRange: "7",
       archiveLimit: ARCHIVE_PAGE_SIZE,
       theme: "dark",
       sidebarCollapsed: false,
@@ -3271,53 +3283,32 @@
       return DATA.records.filter((r) => activeNames.has(r.source));
     }
 
-    function splitByTimeRange(rows) {
-      if (state.recentDays === "all") {
-        return { recentRows: rows.slice(), historyRows: [] };
+    function filterByTimeRange(rows, rangeKey = state.timeRange) {
+      if (rangeKey === "all") {
+        return rows.slice();
       }
-      const cutoff = getCutoffStr(Number(state.recentDays));
-      const recentRows = rows.filter((r) => !r.eff_date || r.eff_date >= cutoff);
-      const historyRows = rows.filter((r) => r.eff_date && r.eff_date < cutoff);
-      return { recentRows, historyRows };
+      const cutoff = getCutoffStr(Number(rangeKey));
+      return rows.filter((r) => !r.eff_date || r.eff_date >= cutoff);
+    }
+
+    function getPeriodLabel(rangeKey = state.timeRange) {
+      if (rangeKey === "7") return "近 7 天";
+      if (rangeKey === "30") return "近 30 天";
+      return "全部歷史";
     }
 
     function getActivePeriodContext() {
       const viewRecs = getViewRecords();
-      const { recentRows, historyRows } = splitByTimeRange(viewRecs);
-      const isAllTime = state.recentDays === "all";
-      let activePeriodRecs;
-      let periodLabel;
-
-      if (state.activeTab === "archive") {
-        if (isAllTime || state.showAllMonths) {
-          activePeriodRecs = viewRecs;
-          periodLabel = "全部時間";
-        } else {
-          activePeriodRecs = historyRows;
-          periodLabel = `超過 ${state.recentDays} 天封存`;
-        }
-      } else {
-        activePeriodRecs = recentRows;
-        periodLabel = isAllTime ? "全部時間" : `近 ${state.recentDays} 天`;
-      }
-
-      return { viewRecs, recentRows, historyRows, activePeriodRecs, periodLabel };
+      const activePeriodRecs = filterByTimeRange(viewRecs, state.timeRange);
+      const periodLabel = getPeriodLabel(state.timeRange);
+      return { viewRecs, activePeriodRecs, periodLabel };
     }
 
     function getSidebarScopedContext() {
       const allRecs = DATA?.records || [];
-      const { recentRows, historyRows } = splitByTimeRange(allRecs);
-      const isAllTime = state.recentDays === "all";
-      if (state.activeTab === "archive") {
-        if (isAllTime || state.showAllMonths) {
-          return { scopedRecords: allRecs, periodLabel: "全部時間" };
-        }
-        return { scopedRecords: historyRows, periodLabel: `超過 ${state.recentDays} 天封存` };
-      }
-      return {
-        scopedRecords: recentRows,
-        periodLabel: isAllTime ? "全部時間" : `近 ${state.recentDays} 天`,
-      };
+      const scopedRecords = filterByTimeRange(allRecs, state.timeRange);
+      const periodLabel = getPeriodLabel(state.timeRange);
+      return { scopedRecords, periodLabel };
     }
 
     function applySidebarCollapsed(isCollapsed) {
@@ -3743,6 +3734,10 @@
               <span>健康度統計：正常 <b>${fmtNum(okTotal)}</b>${manualStatText} ／ 數量驟減 <b>${fmtNum(warnTotal)}</b> ／ 連線異常 <b>${fmtNum(errTotal)}</b></span>
               <span>${aiSummaryText}</span>
             </div>
+            <div class="manual-review-tip" role="note">
+              <span class="health-dot health-dot-manual" aria-hidden="true"></span>
+              <span>提示：標示為『手動檢視（藍燈）』之官方網站因設有安全驗證機制阻擋自動巡查，請每週直接點擊下方連結檢視最新公告；系統每週仍會自動探測一次，若官網放寬存取將自動恢復綠燈。</span>
+            </div>
             <div class="table-wrap">
               <table class="reg-table">
                 <colgroup>
@@ -3820,127 +3815,80 @@
 
       filtered = sortRecordsThreeTier(filtered);
 
-      const split = splitByTimeRange(filtered);
-      const recentRows = sortRecordsThreeTier(split.recentRows);
-      const historyRows = sortRecordsThreeTier(split.historyRows);
+      const rows7d = sortRecordsThreeTier(filterByTimeRange(filtered, "7"));
+      const rows30d = sortRecordsThreeTier(filterByTimeRange(filtered, "30"));
+      const rowsAll = filtered;
+      const activeRows = state.timeRange === "7"
+        ? rows7d
+        : (state.timeRange === "30" ? rows30d : rowsAll);
 
-      return { filtered, recentRows, historyRows };
+      return { filtered, rows7d, rows30d, rowsAll, activeRows };
     }
 
     function renderRecordsSection(filteredData) {
       const { periodLabel } = getActivePeriodContext();
       document.getElementById("records-section-title").textContent =
-        `法規變更與處置紀錄（${getViewDisplayLabel()}｜${periodLabel}）`;
+        `法規動態明細（${getViewDisplayLabel()}｜${periodLabel}）`;
 
-      const { filtered, recentRows, historyRows } = filteredData || getFilteredData();
-      const isAllTime = state.recentDays === "all";
-      const recentLabel = isAllTime ? "全部時間" : `近 ${state.recentDays} 天`;
-      document.getElementById("tab-recent-btn").textContent =
-        `近期動態（${recentLabel}：${fmtNum(recentRows.length)} 筆）`;
-      document.getElementById("tab-archive-btn").textContent = isAllTime
-        ? `歷史封存庫（依月份檢視：${fmtNum(filtered.length)} 筆）`
-        : `歷史封存庫（超過 ${state.recentDays} 天：${fmtNum(historyRows.length)} 筆）`;
+      const { rows7d, rows30d, rowsAll, activeRows } = filteredData || getFilteredData();
 
-      const recentPanel = document.getElementById("tab-recent-panel");
-      if (!recentRows.length) {
-        recentPanel.innerHTML = `<div class="info-box">在「${recentLabel}」內無符合條件的新變更紀錄；較早紀錄已自動歸入右側「歷史封存庫」。</div>`;
-      } else {
-        recentPanel.innerHTML =
-          `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（共 ${fmtNum(recentRows.length)} 筆）</span></p>` +
-          buildRecordsListHtml(recentRows);
-        bindYellowRowEvents(recentPanel);
+      const tab7Btn = document.getElementById("tab-7d-btn");
+      const tab30Btn = document.getElementById("tab-30d-btn");
+      const tabAllBtn = document.getElementById("tab-all-btn");
+      if (tab7Btn) {
+        tab7Btn.textContent = `近 7 天（${fmtNum(rows7d.length)} 筆）`;
+        tab7Btn.classList.toggle("active", state.timeRange === "7");
+        tab7Btn.setAttribute("aria-selected", String(state.timeRange === "7"));
+      }
+      if (tab30Btn) {
+        tab30Btn.textContent = `近 30 天（${fmtNum(rows30d.length)} 筆）`;
+        tab30Btn.classList.toggle("active", state.timeRange === "30");
+        tab30Btn.setAttribute("aria-selected", String(state.timeRange === "30"));
+      }
+      if (tabAllBtn) {
+        tabAllBtn.textContent = `全部歷史（${fmtNum(rowsAll.length)} 筆）`;
+        tabAllBtn.classList.toggle("active", state.timeRange === "all");
+        tabAllBtn.setAttribute("aria-selected", String(state.timeRange === "all"));
       }
 
-      const archivePanel = document.getElementById("tab-archive-panel");
-      const targetRows = (isAllTime || state.showAllMonths) ? filtered : historyRows;
-      let archiveHtml = isAllTime
-        ? ""
-        : `
-        <label class="checkbox-row">
-          <input type="checkbox" id="show-all-months-cb" ${state.showAllMonths ? "checked" : ""} />
-          <span>連同${recentLabel}資料一併依月份檢視</span>
-        </label>
-      `;
-
-      if (!targetRows.length) {
-        archiveHtml += isAllTime
-          ? `<div class="info-box">目前篩選條件下無歸檔紀錄。</div>`
-          : `<div class="info-box">目前尚無超過 ${state.recentDays} 天的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。</div>`;
-      } else {
-        // 先依月份由新到舊、同月內依三層級（紅燈置頂→分類→日期）排序，再取前 state.archiveLimit 筆分頁呈現
-        const allGrouped = new Map();
-        for (const r of targetRows) {
-          const mk = r.month_key || "未標註日期";
-          if (!allGrouped.has(mk)) allGrouped.set(mk, []);
-          allGrouped.get(mk).push(r);
-        }
-        const allMonthsDesc = Array.from(allGrouped.keys()).sort((a, b) => b.localeCompare(a));
-        const orderedArchiveRows = [];
-        for (const mk of allMonthsDesc) {
-          orderedArchiveRows.push(...sortRecordsThreeTier(allGrouped.get(mk)));
-        }
-
-        const visibleRows = orderedArchiveRows.slice(0, state.archiveLimit);
-        const remainingCount = Math.max(0, orderedArchiveRows.length - visibleRows.length);
-
-        const grouped = new Map();
-        for (const r of visibleRows) {
-          const mk = r.month_key || "未標註日期";
-          if (!grouped.has(mk)) grouped.set(mk, []);
-          grouped.get(mk).push(r);
-        }
-        const months = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
-        const pageHint = remainingCount > 0
-          ? `目前顯示最新 ${fmtNum(visibleRows.length)} / 共 ${fmtNum(orderedArchiveRows.length)} 筆`
-          : `共 ${fmtNum(orderedArchiveRows.length)} 筆，分屬 ${fmtNum(months.length)} 個月份資料夾`;
-        archiveHtml += `<p class="caption"><span class="dot dot-red"></span><span>排序規則：依月份由新到舊，同月內紅色警示置頂 → 黃色關注單行精簡（${pageHint}）</span></p>`;
-        months.forEach((mk) => {
-          const mRows = grouped.get(mk);
-          const mRed = mRows.filter((r) => r.color === "red").length;
-          const mYel = mRows.filter((r) => r.color === "yellow").length;
-          archiveHtml += `
-            <details class="month-folder" open>
-              <summary>
-                <span>${esc(mk)} 歸檔紀錄（顯示 ${fmtNum(mRows.length)} 筆）</span>
-                <span style="display:inline-flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-muted);font-weight:600;">
-                  <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-red"></span>${fmtNum(mRed)}</span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-yellow"></span>${fmtNum(mYel)}</span>
-                </span>
-              </summary>
-              ${buildRecordsListHtml(mRows)}
-            </details>
-          `;
-        });
-
-        if (remainingCount > 0) {
-          archiveHtml += `
-            <div class="archive-load-more-wrap">
-              <button id="archive-load-more-btn" class="btn-archive-load-more" type="button">
-                載入更多（剩餘 ${fmtNum(remainingCount)} 筆）
-              </button>
-            </div>
-          `;
-        }
+      const panel = document.getElementById("records-panel");
+      if (!activeRows.length) {
+        const emptyHint = state.timeRange === "all"
+          ? `目前篩選條件下無符合的法規動態紀錄。`
+          : `在「${periodLabel}」內無符合條件的法規動態，可點擊右側「近 30 天」或「全部歷史」檢視更早紀錄。`;
+        panel.innerHTML = `<div class="info-box">${emptyHint}</div>`;
+        return;
       }
 
-      archivePanel.innerHTML = archiveHtml;
-      bindYellowRowEvents(archivePanel);
+      const shouldPaginate = state.timeRange === "all" && activeRows.length > ARCHIVE_PAGE_SIZE;
+      const visibleRows = shouldPaginate ? activeRows.slice(0, state.archiveLimit) : activeRows;
+      const remainingCount = shouldPaginate ? Math.max(0, activeRows.length - visibleRows.length) : 0;
+
+      const countHint = remainingCount > 0
+        ? `目前顯示前 ${fmtNum(visibleRows.length)} / 共 ${fmtNum(activeRows.length)} 筆`
+        : `共 ${fmtNum(activeRows.length)} 筆`;
+
+      let panelHtml =
+        `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂（完整展開）→ 黃色關注單行精簡（點擊展開摘要）→ 更新時間由新到舊（${countHint}）</span></p>` +
+        buildRecordsListHtml(visibleRows);
+
+      if (remainingCount > 0) {
+        panelHtml += `
+          <div class="archive-load-more-wrap">
+            <button id="archive-load-more-btn" class="btn-archive-load-more" type="button">
+              載入更多（剩餘 ${fmtNum(remainingCount)} 筆）
+            </button>
+          </div>
+        `;
+      }
+
+      panel.innerHTML = panelHtml;
+      bindYellowRowEvents(panel);
       const loadMoreBtn = document.getElementById("archive-load-more-btn");
       if (loadMoreBtn) {
         loadMoreBtn.addEventListener("click", () => {
           state.archiveLimit += ARCHIVE_PAGE_SIZE;
           renderRecordsSection();
-        });
-      }
-      const cb = document.getElementById("show-all-months-cb");
-      if (cb) {
-        cb.addEventListener("change", (e) => {
-          state.showAllMonths = e.target.checked;
-          state.archiveLimit = ARCHIVE_PAGE_SIZE;
-          renderSidebarNav();
-          renderKpisAndOverview();
-          renderCategoryGrid();
-          renderFilteredSections();
         });
       }
     }
@@ -4118,35 +4066,17 @@
         kwInput.focus();
       });
 
-      document.getElementById("recent-days").addEventListener("change", (e) => {
-        state.recentDays = e.target.value;
-        state.archiveLimit = ARCHIVE_PAGE_SIZE;
-        renderSidebarNav();
-        renderKpisAndOverview();
-        renderCategoryGrid();
-        renderFilteredSections();
-      });
-      document.getElementById("tab-recent-btn").addEventListener("click", () => {
-        state.activeTab = "recent";
-        document.getElementById("tab-recent-btn").classList.add("active");
-        document.getElementById("tab-archive-btn").classList.remove("active");
-        document.getElementById("tab-recent-panel").style.display = "";
-        document.getElementById("tab-archive-panel").style.display = "none";
-        renderSidebarNav();
-        renderKpisAndOverview();
-        renderCategoryGrid();
-        renderFilteredSections();
-      });
-      document.getElementById("tab-archive-btn").addEventListener("click", () => {
-        state.activeTab = "archive";
-        document.getElementById("tab-archive-btn").classList.add("active");
-        document.getElementById("tab-recent-btn").classList.remove("active");
-        document.getElementById("tab-archive-panel").style.display = "";
-        document.getElementById("tab-recent-panel").style.display = "none";
-        renderSidebarNav();
-        renderKpisAndOverview();
-        renderCategoryGrid();
-        renderFilteredSections();
+      document.querySelectorAll("[data-time-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextRange = btn.getAttribute("data-time-range");
+          if (!nextRange || state.timeRange === nextRange) return;
+          state.timeRange = nextRange;
+          state.archiveLimit = ARCHIVE_PAGE_SIZE;
+          renderSidebarNav();
+          renderKpisAndOverview();
+          renderCategoryGrid();
+          renderFilteredSections();
+        });
       });
     }
 
@@ -4182,7 +4112,7 @@
         renderAll();
       } catch (err) {
         document.getElementById("last-updated-label").textContent = "資料載入失敗";
-        const errTarget = document.getElementById("tab-recent-panel");
+        const errTarget = document.getElementById("records-panel");
         if (errTarget) {
           errTarget.innerHTML =
             `<div class="info-box">無法讀取 ./dashboard_data.json（${esc(err.message)}）。若在本機預覽，請透過 HTTP 伺服器或 GitHub Pages 開啟。</div>`;
