@@ -641,13 +641,14 @@ def render_records_table(
         yel_bar_l, yel_bar_r = st.columns([4.2, 1.3])
         with yel_bar_l:
             st.markdown(
-                f"<div style='display:flex;align-items:center;gap:8px;padding:10px 4px 2px;color:#CBD5E1;font-size:0.86rem;font-weight:700;'>"
-                f"<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#F59E0B;'></span>"
+                f"<div style='display:flex;align-items:center;gap:9px;margin:20px 0 10px;padding:0 2px;border:none;background:transparent;color:#F8FAFC;font-size:16.5px;font-weight:600;line-height:1.35;'>"
+                f"<span style='display:inline-block;width:9px;height:9px;border-radius:50%;background:#F59E0B;'></span>"
                 f"<span>黃色關注動態（共 {len(yellow_items_html):,} 筆）</span>"
                 f"</div>",
                 unsafe_allow_html=True,
             )
         with yel_bar_r:
+            st.markdown("<div style='height:14px;'></div>", unsafe_allow_html=True)
             yel_btn_lbl = "收合全部黃燈摘要" if expand_all_yellow else "展開全部黃燈摘要"
             if st.button(f"🟡 {yel_btn_lbl}", key=f"toggle_all_yellow_{key_prefix}", use_container_width=True):
                 st.session_state["expand_all_yellow"] = not st.session_state["expand_all_yellow"]
