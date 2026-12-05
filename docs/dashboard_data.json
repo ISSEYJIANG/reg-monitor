@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05 18:37",
+  "generated_at": "2026-12-05 19:25",
   "last_updated": "2026-12-05 16:18",
   "last_run_log": "最後排程/執行完成時間：2026-12-05 07:23:31\n寫入基準頁面：221｜失敗：0｜新增有效動態：22｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
@@ -640,21 +640,6 @@
       "color": "yellow"
     },
     {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "Recommendations",
-      "url": "https://chm.pops.int/TheConvention/POPsReviewCommittee/Recommendations/tabid/243/Default.aspx",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "斯德哥爾摩公約持久性有機污染物審查委員會（POPRC）的頁面，列出審查中的化學品清單（如 Bis(2-ethylhexyl) tetrabromophthalate 等）及相關建議與會議資訊。",
-      "action": "",
-      "crawl_time": "2026-12-04 05:30",
-      "eff_date": "2026-12-04",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
       "page_updated": "2026-12-03",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約：2026年科學與政策日會議預告｜Save the date: Science-Policy Day 2026 | Minamata Convention on Mercury",
@@ -670,51 +655,6 @@
       "color": "yellow"
     },
     {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "News Features",
-      "url": "https://chm.pops.int/Implementation/PublicAwareness/NewsFeatures/tabid/3204/Default.aspx",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "斯德哥爾摩公約網站發布了2027年巴塞爾、鹿特丹和斯德哥爾摩公約締約方大會（BRS COPs）的暫定工作時程與住宿指南，供相關方參考。",
-      "action": "",
-      "crawl_time": "2026-12-02 08:46",
-      "eff_date": "2026-12-02",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "Stockholm Convention - Home page",
-      "url": "https://chm.pops.int/",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "2027年巴塞爾、鹿特丹及斯德哥爾摩公約締約方大會（COPs）的暫定工作時程與住宿指南已發布。",
-      "action": "",
-      "crawl_time": "2026-12-02 08:46",
-      "eff_date": "2026-12-02",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "Stockholm Convention - Home page",
-      "url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "斯德哥爾摩公約網站更新，發布了 2027 年巴塞爾、鹿特丹及斯德哥爾摩公約締約方大會（COPs）的暫定工作時程與住宿指南。",
-      "action": "",
-      "crawl_time": "2026-12-02 08:46",
-      "eff_date": "2026-12-02",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
       "page_updated": "2026-12-01",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約秘書處舉辦促進觀察員有效參與之專場會議",
@@ -725,21 +665,6 @@
       "summary": "水俣公約秘書處在巴塞爾、鹿特丹和斯德哥爾摩（BRS）公約潛在主席培訓期間，舉辦了關於「促進觀察員有效參與」的專題會議，探討利害關係人、原住民族及婦女參與公約實施與決議機制的實務經驗。",
       "action": "",
       "crawl_time": "2026-12-05 07:19",
-      "eff_date": "2026-12-01",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "Overview",
-      "url": "https://chm.pops.int/TheConvention/ComplianceCommittee/Meetings/CC3/Overview/tabid/10631/Default.aspx",
-      "change_type": "新增頁面",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "斯德哥爾摩公約履約委員會第三次會議（2026年10月）的概覽頁面已新增。頁面列出公約涵蓋的廣泛主題，包括持久性有機污染物（POPs）及全氟及多氟烷基物質（PFAS）等。",
-      "action": "",
-      "crawl_time": "2026-12-01 17:09",
       "eff_date": "2026-12-01",
       "month_key": "2026-12",
       "color": "yellow"
@@ -875,21 +800,6 @@
       "summary": "日本經濟產業省 (METI) 新增化學物質審查及製造等規制法（化審法）介紹頁面，闡述該法旨在預防化學物質污染，並透過新化學物質事前審查、上市後管理及依物質特性（如分解性、蓄積性、毒性）進行規制，包括指定「第一種特定化學物質」等措施。",
       "action": "",
       "crawl_time": "2026-12-01 17:09",
-      "eff_date": "2026-12-01",
-      "month_key": "2026-12",
-      "color": "yellow"
-    },
-    {
-      "page_updated": "未標註",
-      "source": "斯德哥爾摩公約",
-      "title": "Stockholm Convention - Home page",
-      "url": "https://chm.pops.int/",
-      "change_type": "新增頁面",
-      "level": "重要",
-      "sub_category": "修法草案討論",
-      "summary": "斯德哥爾摩公約官網首頁更新，概述公約範疇，明確提及PFAS為工業持久性有機污染物(POPs)之一，並涵蓋新舊POPs、列管化學品、豁免、國家執行計畫等重要議題。",
-      "action": "",
-      "crawl_time": "2026-12-01 15:15",
       "eff_date": "2026-12-01",
       "month_key": "2026-12",
       "color": "yellow"

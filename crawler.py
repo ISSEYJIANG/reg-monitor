@@ -313,6 +313,127 @@ def canonicalize(url: str) -> str:
     return urlunparse(("https", host, path, "", query, ""))
 
 
+DEFAULT_HOMEPAGE_PATHS = {
+    "",
+    "/",
+    "/index.html",
+    "/index.htm",
+    "/index.php",
+    "/index.aspx",
+    "/default.aspx",
+    "/default.html",
+    "/default.htm",
+    "/home",
+    "/home.html",
+    "/home/tabid/10001/default.aspx",
+    "/en",
+    "/en/home",
+    "/de",
+    "/de/home",
+    "/index_en",
+    "/index_en.html",
+    "/index_de",
+    "/index_ja.html",
+    "/main.do",
+}
+
+STATIC_NAV_EXACT_TITLES = {
+    "home",
+    "home page",
+    "homepage",
+    "stockholm convention - home page",
+    "overview",
+    "recommendations",
+    "news features",
+    "featured news",
+    "news",
+    "news and notices",
+    "press releases",
+    "index",
+    "sitemap",
+    "site map",
+    "welcome",
+    "menu",
+    "about",
+    "about us",
+    "contact",
+    "contact us",
+}
+
+
+def normalize_url_for_dedup(url: str) -> str:
+    """網址正規化：統一 https、小寫主機、移除結尾斜線與常見預設首頁路徑，以利精準去重。"""
+    raw = (url or "").strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return raw.rstrip("/").lower()
+    pairs = parse_qsl(parsed.query, keep_blank_values=True)
+    query = urlencode(sorted(pairs))
+    path = re.sub(r"/{2,}", "/", parsed.path or "")
+    path_trimmed = path.rstrip("/")
+    path_lower = path_trimmed.lower()
+    if path_lower in DEFAULT_HOMEPAGE_PATHS or re.fullmatch(
+        r"/home/tabid/\d+/default\.aspx", path_lower
+    ):
+        norm_path = ""
+    else:
+        norm_path = path_trimmed
+    return urlunparse(("https", host, norm_path, "", query, ""))
+
+
+def is_static_nav_page(url: str, title: str = "") -> bool:
+    """過濾純網站首頁或無實質公告內容的常設導覽／目錄頁，避免佔據近期動態版面。"""
+    norm_u = normalize_url_for_dedup(url)
+    if norm_u:
+        parsed = urlparse(norm_u)
+        if not parsed.path and not parsed.query:
+            return True
+
+    t_norm = normalize_text(title or "").lower()
+    if not t_norm:
+        return False
+    if t_norm in STATIC_NAV_EXACT_TITLES:
+        return True
+    if (
+        t_norm.endswith(" - home page")
+        or t_norm.endswith(" | home page")
+        or t_norm.endswith(" - homepage")
+        or t_norm.endswith(" | homepage")
+    ):
+        return True
+    if "｜" in t_norm:
+        orig_part = t_norm.split("｜", 1)[-1].strip()
+        if orig_part in STATIC_NAV_EXACT_TITLES or orig_part.endswith(" - home page"):
+            return True
+    return False
+
+
+def format_mandatory_zh_title(zh_title: str, orig_title: str, summary: str = "") -> str:
+    """強制所有新入庫動態以繁體中文重點標題置於最前（繁體中文標題｜原文標題 或純繁體中文標題）。"""
+    zh_clean = normalize_text(zh_title or "")
+    orig_clean = normalize_text(orig_title or "")
+
+    # 若模型未回傳繁體中文標題或純為外文，改從繁體中文摘要萃取前段精準短標題作為備援
+    if not zh_clean or not re.search(r"[\u4e00-\u9fff]", zh_clean):
+        sum_clean = normalize_text(summary or "")
+        if sum_clean and re.search(r"[\u4e00-\u9fff]", sum_clean):
+            first_clause = re.split(r"[。！？；;\n]", sum_clean, maxsplit=1)[0].strip(" ，、：:")
+            if len(first_clause) > 30:
+                first_clause = first_clause[:29].rstrip(" ，、：:") + "…"
+            zh_clean = first_clause
+
+    if zh_clean and orig_clean:
+        if zh_clean.lower() == orig_clean.lower() or orig_clean.startswith(zh_clean):
+            return zh_clean
+        if len(orig_clean) <= 85:
+            return f"{zh_clean}｜{orig_clean}"
+        return zh_clean
+    return zh_clean or orig_clean or "（未提供標題）"
+
+
 def classify_link(
     href: str, base_url: str, allowed_host: str, allowed_prefixes: list[str]
 ) -> tuple[str, str | None]:
@@ -2050,13 +2171,30 @@ def detect_changes(
     pages: dict[str, dict],
     page_texts: dict[str, str],
 ) -> list[dict]:
+    old_state_by_norm: dict[str, dict] = {}
+    for old_u, old_info in old_state.items():
+        if isinstance(old_info, dict):
+            norm_old = normalize_url_for_dedup(old_u)
+            if norm_old and norm_old not in old_state_by_norm:
+                old_state_by_norm[norm_old] = old_info
+
     changes: list[dict] = []
+    seen_norm_urls: set[str] = set()
     for url, page in pages.items():
         if page.get("baseline_only"):
             continue
         source_name = page.get("source", "未知來源")
         title = page["title"] or "（無標題）"
+        if is_static_nav_page(url, title):
+            continue
+        norm_u = normalize_url_for_dedup(url)
+        if norm_u in seen_norm_urls:
+            continue
+        seen_norm_urls.add(norm_u)
+
         previous = old_state.get(url)
+        if not isinstance(previous, dict):
+            previous = old_state_by_norm.get(norm_u)
         change_types: list[str] = []
 
         if not isinstance(previous, dict):
@@ -2118,7 +2256,7 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 
 請嚴格遵守事實與分類原則：
 - 只能依據【網頁主文摘要】中「實際可讀的正文內容」進行判斷。
-- 若網頁主文與化學品／環境法規監測無關（如一般政治、外交、經濟、文化、歐洲日慶典、網站介紹、導覽頁、例行聯絡資訊、系統維護／休假／郵件異常／防詐騙提醒、招標／徵才公告、技術錯誤／JavaScript 禁用提示頁），請將 "level" 設為 "無關"、"sub_category" 設為 ""。
+- 若網頁主文與化學品／環境法規監測無關（如一般政治、外交、經濟、文化、歐洲日慶典、純網站首頁、常設導覽／目錄頁如 Home page／Overview／Recommendations／News Features、網站介紹、例行聯絡資訊、系統維護／休假／郵件異常／防詐騙提醒、招標／徵才公告、技術錯誤／JavaScript 禁用提示頁），請將 "level" 設為 "無關"、"sub_category" 設為 ""。
 - 若命中核心法規動態，請嚴格從以下兩組分類擇一歸類：
   1. 主分級為 "重大" 時，"sub_category" 只能從以下 5 項選擇最精準的一項：
      - "管制加嚴"（既有物質濃度限值加嚴、擴大禁用範圍、分類標示／SDS／規定數量修訂、水銀／汞管制加嚴或提高合規義務）
@@ -2132,7 +2270,7 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
      - "公眾諮詢"（官方公開徵求利害關係人意見、Konsultation、意見聴取、행정예고 行政預告、입법예고 立法預告、의견수렴 意見徵集或豁免評估諮詢）
 
 請嚴格輸出 JSON 物件，包含以下 6 個欄位：
-- "zh_title": 字串，35 字以內的精準繁體中文法規標題（統一以繁體中文呈現，可保留關鍵縮寫如 PFAS、TSCA、REACH、K-REACH、IChEMS、COP-7、H.R. 8016）。
+- "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面（嚴禁留空或直接照抄純英文／日文／韓文／德文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、K-REACH、IChEMS、COP-7、H.R. 8016）。
 - "page_date": 字串，從網頁內文、標題或網址找出的官方發布或更新日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
 - "level": 字串，只能是 "重大"、"重要"、"無關" 三選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 時，必須完全符合上述對應的 8 個子項名稱之一；若 level 為 "無關" 則填 ""。
@@ -2197,10 +2335,86 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 time.sleep(wait_sec)
             else:
                 raise
-def build_alert_email(rows: list[dict], is_test: bool = False) -> tuple[str, str, str]:
+EMAIL_REGION_ORDER = ["國際公約", "美國", "韓國", "澳洲", "日本", "歐盟"]
+
+
+def _collect_manual_review_sources(
+    sources: list[dict] | None = None,
+    health_map: dict | None = None,
+) -> tuple[list[dict], int]:
+    src_list = sources if sources is not None else load_sources()
+    if health_map is None:
+        health_raw = load_health(HEALTH_PATH)
+        health_map = (
+            health_raw.get("sources")
+            if isinstance(health_raw, dict) and isinstance(health_raw.get("sources"), dict)
+            else {}
+        )
+
+    manual_items: list[dict] = []
+    for src in src_list:
+        s_name = str(src.get("name") or "").strip()
+        if not s_name:
+            continue
+        h = health_map.get(s_name) if isinstance(health_map, dict) else None
+        h_status = str(h.get("status") or "") if isinstance(h, dict) else ""
+        is_manual = (
+            h_status == "manual_review"
+            or (not h_status and src.get("mode") in ("manual", "probe_crawl"))
+        )
+        if not is_manual:
+            continue
+        display_url = str(
+            src.get("display_url")
+            or src.get("start_url")
+            or (src.get("fixed_urls") or [""])[0]
+            or ""
+        ).strip()
+        note = str(
+            (h.get("note") if isinstance(h, dict) else "")
+            or src.get("manual_note")
+            or "官網設瀏覽器驗證，請手動開啟官方頁面檢視"
+        ).strip()
+        manual_items.append(
+            {
+                "name": s_name,
+                "region": str(src.get("region") or "其他"),
+                "url": display_url,
+                "label": str(src.get("manual_link_label") or "前往官方公告頁 ↗"),
+                "note": note,
+            }
+        )
+
+    order_idx = {r: i for i, r in enumerate(EMAIL_REGION_ORDER)}
+    manual_items.sort(key=lambda x: order_idx.get(x["region"], 99))
+    return manual_items, len(src_list)
+
+
+def _compact_yellow_summary(text: str, max_len: int = 35) -> str:
+    clean = normalize_text(text or "")
+    if len(clean) <= max_len + 3:
+        return clean
+    return clean[:max_len].rstrip("，、；： ") + "…"
+
+
+def build_alert_email(
+    rows: list[dict],
+    is_test: bool = False,
+    manual_sources: list[dict] | None = None,
+    total_source_count: int | None = None,
+) -> tuple[str, str, str]:
+    if manual_sources is None or total_source_count is None:
+        auto_manual, auto_total = _collect_manual_review_sources()
+        if manual_sources is None:
+            manual_sources = auto_manual
+        if total_source_count is None:
+            total_source_count = auto_total
+
     sorted_rows = sorted(rows, key=lambda r: 0 if r.get("分級") == "重大" else 1)
-    red_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重大")
-    yel_cnt = sum(1 for r in sorted_rows if r.get("分級") == "重要")
+    red_rows = [r for r in sorted_rows if r.get("分級") == "重大"]
+    yel_rows = [r for r in sorted_rows if r.get("分級") != "重大"]
+    red_cnt = len(red_rows)
+    yel_cnt = len(yel_rows)
     today_label = now_taipei().strftime("%Y-%m-%d")
 
     source_counts: dict[str, int] = {}
@@ -2215,45 +2429,118 @@ def build_alert_email(rows: list[dict], is_test: bool = False) -> tuple[str, str
     cards_html = []
     plain_lines = [
         subject,
+        f"監測範圍：6 大板塊、共 {total_source_count:,} 個國際官方監測來源",
         f"開啟線上互動儀表板（檢視完整動態與下載 PDF）：{DASHBOARD_URL}",
-        f"涵蓋來源：{source_summary}",
+        f"本次涵蓋來源：{source_summary}",
         "=" * 50,
     ]
-    for r in sorted_rows:
-        is_red = r.get("分級") == "重大"
-        border_color = "#FF4B7D" if is_red else "#F59E0B"
-        badge_bg = "#FFE4EC" if is_red else "#FEF3C7"
-        badge_fg = "#BE123C" if is_red else "#B45309"
-        dot = "🔴" if is_red else "🟡"
 
-        src = html.escape(str(r.get("來源機構", "")))
-        sub_cat = html.escape(str(r.get("細分類", "")))
-        title = html.escape(str(r.get("頁面標題", "")))
-        p_upd = html.escape(str(r.get("頁面更新時間", "未標註")))
-        summary = html.escape(str(r.get("中文摘要", "")))
-        action = html.escape(str(r.get("建議處置", "")))
-        url = html.escape(str(r.get("網址", "")))
-
+    if red_rows:
         cards_html.append(
-            f'<div style="border-left:4px solid {border_color};background:#F8FAFC;'
-            f'padding:12px 16px;margin-bottom:12px;border-radius:6px;">'
-            f'<div style="margin-bottom:6px;">'
-            f'<span style="background:{badge_bg};color:{badge_fg};padding:2px 8px;'
-            f'border-radius:4px;font-weight:bold;font-size:12px;">{dot} {sub_cat}</span> '
-            f'<span style="color:#475569;font-size:13px;font-weight:bold;">[{src}]</span> '
-            f'<span style="color:#64748B;font-size:12px;">頁面更新：{p_upd}</span>'
-            f'</div>'
-            f'<div style="font-size:15px;font-weight:bold;color:#0F172A;margin-bottom:6px;">{title}</div>'
-            f'<div style="font-size:14px;color:#334155;line-height:1.5;margin-bottom:6px;"><b>重點摘要：</b>{summary}</div>'
-            f'<div style="font-size:13px;color:#0F172A;margin-bottom:6px;"><b>建議處置：</b>{action}</div>'
-            f'<div><a href="{url}" style="color:#0284C7;font-size:13px;text-decoration:none;">🔗 前往官方原文頁面 ↗</a></div>'
-            f'</div>'
+            f'<div style="font-size:15px;font-weight:bold;color:#BE123C;margin:16px 0 8px 0;">'
+            f'🔴 紅色警示｜管制動態（共 {red_cnt:,} 筆）</div>'
         )
-        plain_lines.append(
-            f"{dot} [{r.get('來源機構')}] 【{r.get('細分類')}】 {r.get('頁面標題')} ({r.get('頁面更新時間')})\n"
-            f"   摘要：{r.get('中文摘要')}\n"
-            f"   處置：{r.get('建議處置')}\n"
-            f"   網址：{r.get('網址')}\n"
+        plain_lines.append(f"\n【🔴 紅色警示｜管制動態（共 {red_cnt:,} 筆）】")
+        for r in red_rows:
+            src = html.escape(str(r.get("來源機構", "")))
+            sub_cat = html.escape(str(r.get("細分類", "")))
+            title = html.escape(str(r.get("頁面標題", "")))
+            p_upd = html.escape(str(r.get("頁面更新時間", "未標註")))
+            summary = html.escape(str(r.get("中文摘要", "")))
+            action = html.escape(str(r.get("建議處置", "")) or "建議啟動後續研析")
+            url = html.escape(str(r.get("網址", "")), quote=True)
+
+            cards_html.append(
+                '<div style="border-left:4px solid #FF4B7D;background:#FFF7F9;'
+                'padding:12px 16px;margin-bottom:12px;border-radius:6px;border:1px solid #FFE4EC;'
+                'border-left-width:4px;">'
+                '<div style="margin-bottom:6px;">'
+                '<span style="background:#FFE4EC;color:#BE123C;padding:2px 8px;'
+                f'border-radius:4px;font-weight:bold;font-size:12px;">🔴 {sub_cat}</span> '
+                f'<span style="color:#475569;font-size:13px;font-weight:bold;">[{src}]</span> '
+                f'<span style="color:#64748B;font-size:12px;">頁面更新：{p_upd}</span>'
+                '</div>'
+                f'<div style="font-size:15px;font-weight:bold;color:#0F172A;margin-bottom:6px;">{title}</div>'
+                f'<div style="font-size:14px;color:#334155;line-height:1.55;margin-bottom:6px;"><b>重點摘要：</b>{summary}</div>'
+                f'<div style="font-size:13px;color:#0F172A;background:#FFFFFF;border:1px solid #FBCFE8;'
+                f'padding:8px 10px;border-radius:6px;margin-bottom:8px;"><b>建議處置：</b>{action}</div>'
+                f'<div><a href="{url}" target="_blank" rel="noopener noreferrer" '
+                'style="color:#0284C7;font-size:13px;text-decoration:none;font-weight:bold;">🔗 前往官方原文頁面 ↗</a></div>'
+                '</div>'
+            )
+            plain_lines.append(
+                f"🔴 [{r.get('來源機構')}] 【{r.get('細分類')}】 {r.get('頁面標題')} ({r.get('頁面更新時間')})\n"
+                f"   摘要：{r.get('中文摘要')}\n"
+                f"   處置：{r.get('建議處置') or '建議啟動後續研析'}\n"
+                f"   網址：{r.get('網址')}\n"
+            )
+
+    if yel_rows:
+        cards_html.append(
+            f'<div style="font-size:15px;font-weight:bold;color:#B45309;margin:18px 0 8px 0;">'
+            f'🟡 黃色關注｜程序動態（共 {yel_cnt:,} 筆，精簡列表）</div>'
+        )
+        plain_lines.append(f"\n【🟡 黃色關注｜程序動態（共 {yel_cnt:,} 筆）】")
+        for r in yel_rows:
+            src = html.escape(str(r.get("來源機構", "")))
+            sub_cat = html.escape(str(r.get("細分類", "")))
+            title = html.escape(str(r.get("頁面標題", "")))
+            p_upd = html.escape(str(r.get("頁面更新時間", "未標註")))
+            compact_sum = _compact_yellow_summary(str(r.get("中文摘要", "")))
+            summary = html.escape(compact_sum)
+            url = html.escape(str(r.get("網址", "")), quote=True)
+
+            cards_html.append(
+                '<div style="border-left:3px solid #F59E0B;background:#F8FAFC;'
+                'padding:9px 14px;margin-bottom:8px;border-radius:6px;">'
+                '<div style="margin-bottom:4px;">'
+                '<span style="background:#FEF3C7;color:#B45309;padding:2px 7px;'
+                f'border-radius:4px;font-weight:bold;font-size:11px;">🟡 {sub_cat}</span> '
+                f'<span style="color:#475569;font-size:12px;font-weight:bold;">[{src}]</span> '
+                f'<span style="color:#64748B;font-size:12px;">{p_upd}</span>'
+                '</div>'
+                f'<div style="font-size:14px;font-weight:bold;color:#0F172A;margin-bottom:3px;">'
+                f'<a href="{url}" target="_blank" rel="noopener noreferrer" '
+                f'style="color:#0F172A;text-decoration:none;">{title} ↗</a></div>'
+                f'<div style="font-size:13px;color:#475569;line-height:1.45;">{summary}</div>'
+                '</div>'
+            )
+            plain_lines.append(
+                f"🟡 [{r.get('來源機構')}] 【{r.get('細分類')}】 {r.get('頁面標題')} ({r.get('頁面更新時間')})\n"
+                f"   摘要：{compact_sum}\n"
+                f"   網址：{r.get('網址')}\n"
+            )
+
+    manual_block_html = ""
+    if manual_sources:
+        manual_items_html = []
+        plain_lines.append("\n" + "=" * 50)
+        plain_lines.append(f"🔵 本週藍燈手動檢視快速連結（共 {len(manual_sources):,} 個來源）")
+        for m in manual_sources:
+            m_region = html.escape(str(m.get("region", "")))
+            m_name = html.escape(str(m.get("name", "")))
+            m_url = html.escape(str(m.get("url", "")), quote=True)
+            m_note = html.escape(str(m.get("note", "")))
+            m_label = html.escape(str(m.get("label", "前往官方公告頁 ↗")))
+            manual_items_html.append(
+                '<li style="margin-bottom:8px;line-height:1.5;">'
+                f'<span style="color:#0369A1;font-weight:bold;">【{m_region}】{m_name}</span>：'
+                f'<a href="{m_url}" target="_blank" rel="noopener noreferrer" '
+                f'style="color:#0284C7;font-weight:bold;text-decoration:underline;">{m_label}</a>'
+                f'<div style="font-size:12px;color:#64748B;margin-top:2px;">{m_note}</div>'
+                '</li>'
+            )
+            plain_lines.append(f"  - 【{m.get('region')}】{m.get('name')}：{m.get('url')}（{m.get('note')}）")
+
+        manual_block_html = (
+            '<div style="margin-top:20px;padding:14px 16px;background:#F0F9FF;'
+            'border:1px solid #BAE6FD;border-left:4px solid #0284C7;border-radius:8px;">'
+            f'<div style="font-size:14px;font-weight:bold;color:#0369A1;margin-bottom:6px;">'
+            f'🔵 本週藍燈手動檢視快速連結（共 {len(manual_sources):,} 個來源）</div>'
+            '<div style="font-size:12px;color:#475569;margin-bottom:10px;">'
+            '以下官方網站目前設有瀏覽器驗證或防爬機制，系統每週僅做單次禮貌探測並保留歷史基準，建議點擊直達連結快速巡查：</div>'
+            f'<ul style="margin:0;padding-left:18px;font-size:13px;color:#1E293B;">{"".join(manual_items_html)}</ul>'
+            '</div>'
         )
 
     safe_dashboard_url = html.escape(DASHBOARD_URL, quote=True)
@@ -2279,18 +2566,25 @@ def build_alert_email(rows: list[dict], is_test: bool = False) -> tuple[str, str
         f'<h2 style="color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:8px;margin-bottom:0;">'
         f'國際化學品法規與趨勢監測快報（{today_label}）</h2>'
         f'{cta_html}'
-        f'<p style="font-size:14px;color:#475569;margin-top:0;">本次巡查共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
+        f'<p style="font-size:14px;color:#475569;margin-top:0;">本次巡查涵蓋 <b>6 大板塊、共 {total_source_count:,} 個國際官方監測來源</b>，'
+        f'共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
         f'（🔴 紅色警示 <b>{red_cnt:,}</b> 筆、🟡 黃色關注 <b>{yel_cnt:,}</b> 筆），紅色警示已置頂排列。<br>'
-        f'<span style="font-size:13px;color:#334155;"><b>涵蓋來源：</b>{html.escape(source_summary)}</span></p>'
+        f'<span style="font-size:13px;color:#334155;"><b>本次命中來源：</b>{html.escape(source_summary)}</span></p>'
         f'{"".join(cards_html)}'
-        '<p style="font-size:12px;color:#94A3B8;margin-top:20px;">本信件由國際化學品法規監測系統自動發送。</p>'
+        f'{manual_block_html}'
+        f'<p style="font-size:12px;color:#94A3B8;margin-top:20px;">本信件由國際化學品法規監測系統自動發送（每週一／週四例行巡查｜監測 {total_source_count:,} 個國際官方來源）。</p>'
         '</body></html>'
     )
 
     return subject, "\n".join(plain_lines), html_body
 
 
-def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
+def send_gmail_alert(
+    rows: list[dict],
+    is_test: bool = False,
+    manual_sources: list[dict] | None = None,
+    total_source_count: int | None = None,
+) -> None:
     if not rows:
         return
 
@@ -2303,7 +2597,12 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
         print("\n[寄信提醒] 尚未設定 GMAIL_USER / GMAIL_APP_PASSWORD，本次略過寄信。", flush=True)
         return
 
-    subject, plain_body, html_body = build_alert_email(rows, is_test=is_test)
+    subject, plain_body, html_body = build_alert_email(
+        rows,
+        is_test=is_test,
+        manual_sources=manual_sources,
+        total_source_count=total_source_count,
+    )
 
     recipients = [addr.strip() for addr in gmail_to.split(",") if addr.strip()]
     msg = EmailMessage()
@@ -2322,6 +2621,13 @@ def send_gmail_alert(rows: list[dict], is_test: bool = False) -> None:
         print(f"\n[寄信失敗] Gmail SMTP 連線或驗證異常：{exc}", flush=True)
 
 
+def _dedup_url_key(src: str, url: str, upd: str) -> tuple[str, str, str]:
+    norm_u = normalize_url_for_dedup(url)
+    upd_clean = str(upd or "").strip()
+    # 未標註日期的紀錄一律依正規化網址嚴格去重；具明確日期者則以（來源、正規化網址、日期）去重以保留固定頁面的跨日更新
+    return (src, norm_u, "" if (not upd_clean or upd_clean == "未標註") else upd_clean)
+
+
 def ensure_csv_schema(path: Path, state: dict) -> None:
     if not path.exists():
         return
@@ -2332,11 +2638,16 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
         old_rows = list(reader)
 
     migrated_rows: list[dict] = []
+    seen_url_idx: dict[tuple[str, str, str], int] = {}
+    seen_title_idx: dict[tuple[str, str], int] = {}
     for r in old_rows:
         lv = str(r.get("分級", "")).strip()
         if lv not in ("重大", "重要"):
             continue
-        url = r.get("網址", "")
+        url = str(r.get("網址", "") or "").strip()
+        title = str(r.get("頁面標題", "") or "").strip()
+        if is_static_nav_page(url, title):
+            continue
         st_info = state.get(url) if isinstance(state.get(url), dict) else {}
         page_upd = (
             r.get("頁面更新時間")
@@ -2345,26 +2656,47 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
             or extract_iso_date(url)
             or "未標註"
         )
-        title = r.get("頁面標題", "")
         summary = r.get("中文摘要", "")
         sub_cat = str(r.get("細分類", "")).strip()
         if sub_cat not in ALL_VALID_SUBS:
             sub_cat = infer_sub_category(lv, title, summary)
         crawl_time = r.get("巡查時間") or r.get("日期") or ""
-        migrated_rows.append(
-            {
-                "頁面更新時間": page_upd,
-                "來源機構": r.get("來源機構") or "斯德哥爾摩公約",
-                "頁面標題": title,
-                "網址": url,
-                "變更類型": r.get("變更類型", ""),
-                "分級": lv,
-                "細分類": sub_cat,
-                "中文摘要": summary,
-                "建議處置": r.get("建議處置", ""),
-                "巡查時間": crawl_time,
-            }
-        )
+        src = str(r.get("來源機構") or "斯德哥爾摩公約").strip()
+        action_val = str(r.get("建議處置", "") or "").strip() if lv == "重大" else ""
+
+        row_obj = {
+            "頁面更新時間": page_upd,
+            "來源機構": src,
+            "頁面標題": title,
+            "網址": url,
+            "變更類型": r.get("變更類型", ""),
+            "分級": lv,
+            "細分類": sub_cat,
+            "中文摘要": summary,
+            "建議處置": action_val,
+            "巡查時間": crawl_time,
+        }
+        u_key = _dedup_url_key(src, url, page_upd)
+        t_norm = normalize_text(title).lower()
+        t_key = (src, t_norm)
+        dup_idx = seen_url_idx.get(u_key)
+        if dup_idx is None and t_norm:
+            dup_idx = seen_title_idx.get(t_key)
+
+        if dup_idx is not None:
+            # 保留較新的巡查紀錄（或由黃升紅之紀錄）
+            existing = migrated_rows[dup_idx]
+            if (lv == "重大" and existing["分級"] != "重大") or (
+                str(crawl_time) >= str(existing["巡查時間"])
+            ):
+                migrated_rows[dup_idx] = row_obj
+            continue
+
+        new_idx = len(migrated_rows)
+        migrated_rows.append(row_obj)
+        seen_url_idx[u_key] = new_idx
+        if t_norm:
+            seen_title_idx[t_key] = new_idx
 
     with path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
@@ -2385,7 +2717,7 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
                 upd = str(r.get("頁面更新時間", "")).strip()
                 title_norm = normalize_text(str(r.get("頁面標題", ""))).lower()
                 if url:
-                    existing_url_keys.add((src, url, upd))
+                    existing_url_keys.add(_dedup_url_key(src, url, upd))
                 if title_norm:
                     existing_title_keys.add((src, title_norm))
 
@@ -2394,11 +2726,17 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
         src = str(r.get("來源機構", "")).strip()
         url = str(r.get("網址", "")).strip()
         upd = str(r.get("頁面更新時間", "")).strip()
-        title_norm = normalize_text(str(r.get("頁面標題", ""))).lower()
-        u_key = (src, url, upd)
+        raw_title = str(r.get("頁面標題", "")).strip()
+        if is_static_nav_page(url, raw_title):
+            continue
+        title_norm = normalize_text(raw_title).lower()
+        u_key = _dedup_url_key(src, url, upd)
         t_key = (src, title_norm)
         if u_key in existing_url_keys or (title_norm and t_key in existing_title_keys):
             continue
+        if r.get("分級") != "重大":
+            r = dict(r)
+            r["建議處置"] = ""
         existing_url_keys.add(u_key)
         if title_norm:
             existing_title_keys.add(t_key)
@@ -2469,11 +2807,7 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
             page_updated = ai_res["page_date"] or item.get("known_date") or "未標註"
             orig_title = str(item.get("title") or "").strip()
             zh_title = str(ai_res.get("zh_title") or "").strip()
-            display_title = (
-                f"{zh_title}｜{orig_title}"
-                if (zh_title and orig_title and zh_title.lower() != orig_title.lower() and len(orig_title) <= 85)
-                else (zh_title or orig_title)
-            )
+            display_title = format_mandatory_zh_title(zh_title, orig_title, ai_res["summary"])
             print(
                 f"    ▶ 頁面更新：{page_updated}｜分級：【{ai_res['level']} > {ai_res['sub_category']}】\n"
                 f"    ▶ 標題：{display_title}\n"
@@ -2546,13 +2880,13 @@ def main() -> None:
             {
                 "頁面更新時間": now_taipei().strftime("%Y-%m-%d"),
                 "來源機構": "韓國化學物質安全院 NICS",
-                "頁面標題": "【系統測試】화학물질의 유해성심사결과 일부개정안 행정예고",
+                "頁面標題": "【系統測試】韓國 NICS 化學物質危害審查結果修訂行政預告｜화학물질의 유해성심사결과 일부개정안 행정예고",
                 "網址": "https://nics.mcee.go.kr/sub.do?menuId=36",
                 "變更類型": "寄信功能測試",
                 "分級": "重要",
                 "細分類": "公眾諮詢",
-                "中文摘要": "測試韓國 NICS 與 K-REACH 韓文公告標籤及連結於每週摘要信中之呈現效果。",
-                "建議處置": "持續追蹤後續正式告示發布時程。",
+                "中文摘要": "韓國 NICS 發布化學物質危害審查結果修訂行政預告，公開徵求意見。",
+                "建議處置": "",
                 "巡查時間": now_taipei().strftime("%Y-%m-%d %H:%M"),
             },
         ]
@@ -2821,7 +3155,13 @@ def main() -> None:
     print(f"已更新 {STATE_PATH}", flush=True)
 
     if new_valid_rows and not no_mail:
-        send_gmail_alert(new_valid_rows, is_test=False)
+        manual_for_mail, total_src_cnt = _collect_manual_review_sources(sources, source_health_map)
+        send_gmail_alert(
+            new_valid_rows,
+            is_test=False,
+            manual_sources=manual_for_mail,
+            total_source_count=total_src_cnt,
+        )
     elif new_valid_rows and no_mail:
         print(
             f"\n[略過寄信] 已指定 --no-mail，本次共有 {len(new_valid_rows):,} 筆有效動態未發送 Email。",

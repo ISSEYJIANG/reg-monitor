@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>國際法規與趨勢監測儀表板</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%2300D4FF' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2300D4FF'/%3E%3C/svg%3E" />
   <style>
     /* =========================================
        Theme Tokens: Deep Slate Dark (Default)
@@ -783,6 +784,43 @@
 
     .mini-badge b {
       color: var(--text-primary);
+    }
+
+    .mini-badge-manual {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.44);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #93C5FD;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-card);
+      transition: all 0.16s ease;
+    }
+
+    .mini-badge-manual:hover {
+      background: rgba(59, 130, 246, 0.25);
+      border-color: #60A5FA;
+      color: #DBEAFE;
+      transform: translateY(-1px);
+    }
+
+    html[data-theme="light"] .mini-badge-manual {
+      background: #EFF6FF;
+      border-color: #93C5FD;
+      color: #1D4ED8;
+    }
+
+    html[data-theme="light"] .mini-badge-manual:hover {
+      background: #DBEAFE;
+      border-color: #3B82F6;
+      color: #1E40AF;
     }
 
     .btn-theme-toggle {
@@ -2067,6 +2105,33 @@
       margin-top: 10px;
     }
 
+    .archive-load-more-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0 6px;
+    }
+
+    .btn-archive-load-more {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: all 0.16s ease;
+    }
+
+    .btn-archive-load-more:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+      color: var(--accent-text);
+      transform: translateY(-1px);
+    }
+
     /* Collapsible Reference Accordions */
     details.ref-accordion {
       background: var(--bg-card);
@@ -2730,6 +2795,7 @@
         <div class="header-actions">
           <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
           <span id="mini-badge-atts" class="mini-badge">附件 <b>-</b> 份</span>
+          <button id="mini-badge-manual" class="mini-badge-manual" type="button" style="display:none;" title="點擊捲動並展開各國／機構監測狀態總表，快速檢視所有藍燈官方直達連結"></button>
           <button id="theme-toggle-btn" class="btn-theme-toggle" type="button" aria-label="切換淺色／深色模式" title="切換淺色模式／深色模式">
             <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
@@ -2902,6 +2968,7 @@
   <script>
     const GLOBAL_VIEW = "全球總覽";
     const REGION_VIEW_PREFIX = "region:";
+    const ARCHIVE_PAGE_SIZE = 20;
     const REGION_SHORT_LABELS = {
       "國際公約": "公約",
       "美國": "美國",
@@ -2919,6 +2986,7 @@
       recentDays: "7",
       activeTab: "recent",
       showAllMonths: false,
+      archiveLimit: ARCHIVE_PAGE_SIZE,
       theme: "dark",
       sidebarCollapsed: false,
       collapsedRegions: new Set(),
@@ -3202,6 +3270,7 @@
           } else {
             state.selectedCats.add(c);
           }
+          state.archiveLimit = ARCHIVE_PAGE_SIZE;
           renderCatChips();
           renderFilteredSections();
         });
@@ -3284,6 +3353,22 @@
       return { viewRecs, recentRows, historyRows, activePeriodRecs, periodLabel };
     }
 
+    function getSidebarScopedContext() {
+      const allRecs = DATA?.records || [];
+      const { recentRows, historyRows } = splitByTimeRange(allRecs);
+      const isAllTime = state.recentDays === "all";
+      if (state.activeTab === "archive") {
+        if (isAllTime || state.showAllMonths) {
+          return { scopedRecords: allRecs, periodLabel: "全部時間" };
+        }
+        return { scopedRecords: historyRows, periodLabel: `超過 ${state.recentDays} 天封存` };
+      }
+      return {
+        scopedRecords: recentRows,
+        periodLabel: isAllTime ? "全部時間" : `近 ${state.recentDays} 天`,
+      };
+    }
+
     function applySidebarCollapsed(isCollapsed) {
       state.sidebarCollapsed = Boolean(isCollapsed);
       const shell = document.getElementById("app-shell");
@@ -3316,10 +3401,12 @@
         `已納管 ${fmtNum(DATA.sources.length)} 個國際官方機構（${fmtNum(regions.length)} 大板塊）`;
 
       const sourceMap = new Map(DATA.sources.map((s) => [s.name, s]));
+      const { scopedRecords, periodLabel } = getSidebarScopedContext();
       const recCountBySource = new Map();
-      for (const r of DATA.records) {
+      for (const r of scopedRecords) {
         recCountBySource.set(r.source, (recCountBySource.get(r.source) || 0) + 1);
       }
+      const globalCount = scopedRecords.length;
 
       const healthDotCls = (s) => {
         const h = resolveDisplayHealth(s);
@@ -3331,17 +3418,17 @@
 
       const expandedParts = [];
       expandedParts.push(`
-        <button type="button" class="nav-item-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="${esc(GLOBAL_VIEW)}">
+        <button type="button" class="nav-item-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="${esc(GLOBAL_VIEW)}（${esc(periodLabel)}共 ${fmtNum(globalCount)} 筆）">
           <span class="nav-item-name">全球總覽</span>
-          <span class="nav-badge" title="全時段收錄總筆數">${fmtNum(DATA.records.length)}</span>
+          <span class="nav-badge" title="目前範圍（${esc(periodLabel)}）筆數">${fmtNum(globalCount)}</span>
         </button>
       `);
 
       const railParts = [];
       railParts.push(`
-        <button type="button" class="nav-rail-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="全球總覽（共 ${fmtNum(DATA.records.length)} 筆）">
+        <button type="button" class="nav-rail-btn ${state.selectedView === GLOBAL_VIEW ? "active" : ""}" data-view="${esc(GLOBAL_VIEW)}" title="全球總覽（${esc(periodLabel)}共 ${fmtNum(globalCount)} 筆）">
           <span class="nav-rail-abbr">全球</span>
-          <span class="nav-badge" style="min-width:20px;height:17px;font-size:0.68rem;padding:0 5px;">${fmtNum(DATA.records.length)}</span>
+          <span class="nav-badge" style="min-width:20px;height:17px;font-size:0.68rem;padding:0 5px;">${fmtNum(globalCount)}</span>
         </button>
       `);
 
@@ -3366,7 +3453,7 @@
                 <span class="nav-health-dot ${dotCls}" title="${esc(h.label)}"></span>
                 <span class="nav-item-name">${esc(s.short_name)}</span>
               </span>
-              <span class="nav-badge" title="有效動態筆數">${fmtNum(cnt)}</span>
+              <span class="nav-badge" title="目前範圍（${esc(periodLabel)}）筆數">${fmtNum(cnt)}</span>
             </button>
           `;
         }).join("");
@@ -3376,7 +3463,7 @@
             <div class="nav-group-row ${regActive ? "active" : ""}">
               <button type="button" class="nav-group-main" data-region-select="${esc(reg.name)}" data-view="${esc(regKey)}" title="點擊篩選【${esc(reg.name)}】（再次點擊可折疊／展開子機構清單）">
                 <span>【${esc(reg.name)}】</span>
-                <span class="nav-badge" title="板塊全時段收錄總筆數">${fmtNum(regCount)}</span>
+                <span class="nav-badge" title="板塊目前範圍（${esc(periodLabel)}）筆數">${fmtNum(regCount)}</span>
               </button>
               <button type="button" class="nav-group-toggle" data-toggle-region="${esc(reg.name)}" aria-expanded="${String(!isFolded)}" title="${isFolded ? "展開" : "折疊"}【${esc(reg.name)}】子機構清單">
                 ${isFolded ? "▶" : "▼"}
@@ -3441,6 +3528,7 @@
             state.collapsedRegions.delete(regName);
           }
           state.selectedView = targetView;
+          state.archiveLimit = ARCHIVE_PAGE_SIZE;
           setMobileSidebarOpen(false);
           renderAll();
         });
@@ -3579,6 +3667,20 @@
         `監測 <b>${fmtNum(totalPages)}</b> 頁`;
       document.getElementById("mini-badge-atts").innerHTML =
         `附件 <b>${fmtNum(totalAtts)}</b> 份`;
+      const manualBadgeBtn = document.getElementById("mini-badge-manual");
+      if (manualBadgeBtn) {
+        const allManualCount = DATA.sources.filter((s) => {
+          const st = resolveDisplayHealth(s).status;
+          return st === "manual_review" || st === "manual";
+        }).length;
+        if (allManualCount > 0) {
+          manualBadgeBtn.style.display = "inline-flex";
+          manualBadgeBtn.innerHTML = `<span class="health-dot health-dot-manual"></span><span>手動檢視 (${fmtNum(allManualCount)})</span>`;
+        } else {
+          manualBadgeBtn.style.display = "none";
+          manualBadgeBtn.innerHTML = "";
+        }
+      }
 
       // Focused 2 KPI Cards (Strictly synced with selected view + active time range)
       document.getElementById("kpi-grid").innerHTML = `
@@ -3841,22 +3943,41 @@
           ? `<div class="info-box">目前篩選條件下無歸檔紀錄。</div>`
           : `<div class="info-box">目前尚無超過 ${state.recentDays} 天的歷史舊聞（系統累積超過此天數後，將自動依「年-月」折疊歸檔於此）。</div>`;
       } else {
-        const grouped = new Map();
+        // 先依月份由新到舊、同月內依三層級（紅燈置頂→分類→日期）排序，再取前 state.archiveLimit 筆分頁呈現
+        const allGrouped = new Map();
         for (const r of targetRows) {
+          const mk = r.month_key || "未標註日期";
+          if (!allGrouped.has(mk)) allGrouped.set(mk, []);
+          allGrouped.get(mk).push(r);
+        }
+        const allMonthsDesc = Array.from(allGrouped.keys()).sort((a, b) => b.localeCompare(a));
+        const orderedArchiveRows = [];
+        for (const mk of allMonthsDesc) {
+          orderedArchiveRows.push(...sortRecordsThreeTier(allGrouped.get(mk)));
+        }
+
+        const visibleRows = orderedArchiveRows.slice(0, state.archiveLimit);
+        const remainingCount = Math.max(0, orderedArchiveRows.length - visibleRows.length);
+
+        const grouped = new Map();
+        for (const r of visibleRows) {
           const mk = r.month_key || "未標註日期";
           if (!grouped.has(mk)) grouped.set(mk, []);
           grouped.get(mk).push(r);
         }
         const months = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
-        archiveHtml += `<p class="caption"><span class="dot dot-red"></span><span>排序規則：紅色警示置頂 → 同分類集中 → 更新時間由新到舊（共 ${fmtNum(targetRows.length)} 筆，分屬 ${fmtNum(months.length)} 個月份資料夾）</span></p>`;
-        months.forEach((mk, idx) => {
+        const pageHint = remainingCount > 0
+          ? `目前顯示最新 ${fmtNum(visibleRows.length)} / 共 ${fmtNum(orderedArchiveRows.length)} 筆`
+          : `共 ${fmtNum(orderedArchiveRows.length)} 筆，分屬 ${fmtNum(months.length)} 個月份資料夾`;
+        archiveHtml += `<p class="caption"><span class="dot dot-red"></span><span>排序規則：依月份由新到舊，同月內紅色警示置頂 → 黃色關注單行精簡（${pageHint}）</span></p>`;
+        months.forEach((mk) => {
           const mRows = grouped.get(mk);
           const mRed = mRows.filter((r) => r.color === "red").length;
           const mYel = mRows.filter((r) => r.color === "yellow").length;
           archiveHtml += `
-            <details class="month-folder" ${idx === 0 ? "open" : ""}>
+            <details class="month-folder" open>
               <summary>
-                <span>${esc(mk)} 歸檔紀錄（共 ${fmtNum(mRows.length)} 筆）</span>
+                <span>${esc(mk)} 歸檔紀錄（顯示 ${fmtNum(mRows.length)} 筆）</span>
                 <span style="display:inline-flex;align-items:center;gap:10px;font-size:0.8rem;color:var(--text-muted);font-weight:600;">
                   <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-red"></span>${fmtNum(mRed)}</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;"><span class="dot dot-yellow"></span>${fmtNum(mYel)}</span>
@@ -3866,14 +3987,33 @@
             </details>
           `;
         });
+
+        if (remainingCount > 0) {
+          archiveHtml += `
+            <div class="archive-load-more-wrap">
+              <button id="archive-load-more-btn" class="btn-archive-load-more" type="button">
+                載入更多（剩餘 ${fmtNum(remainingCount)} 筆）
+              </button>
+            </div>
+          `;
+        }
       }
 
       archivePanel.innerHTML = archiveHtml;
       bindYellowRowEvents(archivePanel);
+      const loadMoreBtn = document.getElementById("archive-load-more-btn");
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener("click", () => {
+          state.archiveLimit += ARCHIVE_PAGE_SIZE;
+          renderRecordsSection();
+        });
+      }
       const cb = document.getElementById("show-all-months-cb");
       if (cb) {
         cb.addEventListener("change", (e) => {
           state.showAllMonths = e.target.checked;
+          state.archiveLimit = ARCHIVE_PAGE_SIZE;
+          renderSidebarNav();
           renderKpisAndOverview();
           renderCategoryGrid();
           renderFilteredSections();
@@ -3943,6 +4083,23 @@
         applyTheme(nextTheme);
       });
 
+      // Top header blue-light manual-review quick jump button
+      const manualBadgeBtn = document.getElementById("mini-badge-manual");
+      if (manualBadgeBtn) {
+        manualBadgeBtn.addEventListener("click", () => {
+          if (state.selectedView !== GLOBAL_VIEW) {
+            state.selectedView = GLOBAL_VIEW;
+            state.archiveLimit = ARCHIVE_PAGE_SIZE;
+            renderAll();
+          }
+          const acc = document.getElementById("overview-accordion");
+          if (acc) {
+            acc.open = true;
+            acc.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      }
+
       // Desktop sidebar collapse/expand toggle
       const collapseBtn = document.getElementById("sidebar-collapse-btn");
       if (collapseBtn) {
@@ -3985,6 +4142,7 @@
       // Filters
       document.getElementById("color-filter").addEventListener("change", (e) => {
         state.colorFilter = e.target.value;
+        state.archiveLimit = ARCHIVE_PAGE_SIZE;
         renderFilteredSections();
       });
 
@@ -3993,6 +4151,7 @@
         if (e.target.closest("#cat-dd-clear-inline")) {
           e.stopPropagation();
           state.selectedCats.clear();
+          state.archiveLimit = ARCHIVE_PAGE_SIZE;
           renderCatChips();
           renderFilteredSections();
           return;
@@ -4003,6 +4162,7 @@
       document.getElementById("cat-dd-clear-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         state.selectedCats.clear();
+        state.archiveLimit = ARCHIVE_PAGE_SIZE;
         renderCatChips();
         renderFilteredSections();
       });
@@ -4022,12 +4182,14 @@
       const kwInput = document.getElementById("keyword-input");
       kwInput.addEventListener("input", (e) => {
         state.keyword = e.target.value;
+        state.archiveLimit = ARCHIVE_PAGE_SIZE;
         syncSearchClearBtn();
         renderFilteredSections();
       });
       document.getElementById("keyword-clear-btn").addEventListener("click", () => {
         state.keyword = "";
         kwInput.value = "";
+        state.archiveLimit = ARCHIVE_PAGE_SIZE;
         syncSearchClearBtn();
         renderFilteredSections();
         kwInput.focus();
@@ -4035,6 +4197,8 @@
 
       document.getElementById("recent-days").addEventListener("change", (e) => {
         state.recentDays = e.target.value;
+        state.archiveLimit = ARCHIVE_PAGE_SIZE;
+        renderSidebarNav();
         renderKpisAndOverview();
         renderCategoryGrid();
         renderFilteredSections();
@@ -4045,6 +4209,7 @@
         document.getElementById("tab-archive-btn").classList.remove("active");
         document.getElementById("tab-recent-panel").style.display = "";
         document.getElementById("tab-archive-panel").style.display = "none";
+        renderSidebarNav();
         renderKpisAndOverview();
         renderCategoryGrid();
         renderFilteredSections();
@@ -4055,6 +4220,7 @@
         document.getElementById("tab-recent-btn").classList.remove("active");
         document.getElementById("tab-archive-panel").style.display = "";
         document.getElementById("tab-recent-panel").style.display = "none";
+        renderSidebarNav();
         renderKpisAndOverview();
         renderCategoryGrid();
         renderFilteredSections();

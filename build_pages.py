@@ -595,11 +595,20 @@ def _register_cjk_fonts(pdf) -> str:
     return primary_family
 
 
+def _compact_pdf_yellow_summary(text: str, max_len: int = 35) -> str:
+    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(clean) <= max_len + 3:
+        return clean
+    return clean[:max_len].rstrip("，、；： ") + "…"
+
+
 def generate_pdf_report(
     records: list[dict],
     generated_at: str,
     last_updated: str,
     out_path: Path | None = None,
+    source_count: int = 20,
+    region_count: int = 6,
 ) -> bytes:
     """產出橫向 A4 專業摘要 PDF 報表（支援中／日／韓與可點擊超連結）。"""
     from fpdf import FPDF
@@ -650,8 +659,8 @@ def generate_pdf_report(
     pdf.set_font(main_font, "", 8.8)
     pdf.set_text_color(186, 230, 253)
     meta_line = (
-        f"產出時間：{generated_at}　｜　最後巡查：{last_updated}　｜　"
-        f"彙整動態：共 {len(records):,} 筆（重大警示 {red_cnt:,} 筆、重要關注 {yel_cnt:,} 筆）"
+        f"監測範圍：{region_count} 大板塊／{source_count:,} 個官方來源　｜　最後巡查：{last_updated}　｜　"
+        f"彙整動態：共 {len(records):,} 筆（紅色警示 {red_cnt:,} 筆、黃色關注 {yel_cnt:,} 筆）"
     )
     pdf.cell(usable_w - 12, 6, meta_line, align="L")
 
@@ -664,7 +673,7 @@ def generate_pdf_report(
     pdf.cell(
         usable_w,
         5,
-        "說明：依「紅色警示置頂 → 同分類集中 → 更新時間由新到舊」排序；點擊藍色底線標題即可直接開啟官方原文網頁。",
+        "說明：紅色警示顯示完整摘要與建議處置；黃色關注僅列精簡標題與 35 字以內摘要；點擊藍色底線標題開啟官方原文網頁。",
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -709,7 +718,7 @@ def generate_pdf_report(
         hdr.cell("來源")
         hdr.cell("原文標題與超連結（點擊開啟官網）")
         hdr.cell("分類")
-        hdr.cell("中文摘要")
+        hdr.cell("中文摘要與建議處置（紅燈含處置／黃燈精簡）")
 
         if not records:
             empty_row = table.row()
@@ -734,11 +743,20 @@ def generate_pdf_report(
                 is_red = r.get("color") == "red"
                 cat_label = f"[{'重大' if is_red else '重要'}]\n{r.get('sub_category', '')}"
                 summary_text = str(r.get("summary", "")).strip()
+                action_text = str(r.get("action", "")).strip()
+                if is_red:
+                    detail_text = (
+                        f"{summary_text}\n【建議處置】{action_text}"
+                        if action_text
+                        else summary_text
+                    )
+                else:
+                    detail_text = _compact_pdf_yellow_summary(summary_text, max_len=35)
 
                 row.cell(src_display, style=source_style)
                 row.cell(title_text, link=url_text if url_text else None, style=link_style)
                 row.cell(cat_label, style=red_cat_style if is_red else yellow_cat_style)
-                row.cell(summary_text, style=summary_style)
+                row.cell(detail_text, style=summary_style)
 
     pdf_bytes = bytes(pdf.output())
     if out_path is not None:
@@ -954,6 +972,8 @@ def build() -> None:
         generated_at=payload["generated_at"],
         last_updated=payload["last_updated"],
         out_path=PDF_OUT_PATH,
+        source_count=len(sources_out),
+        region_count=len(regions_out),
     )
 
     print(
