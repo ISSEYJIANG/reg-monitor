@@ -715,7 +715,7 @@ health_summary = build_health_summary(
 # --- 左側控制面板（支援原生整欄收合／展開與各板塊折疊導覽） ---
 with st.sidebar:
     st.markdown("### 🛰️ 監測控制中心")
-    st.caption(f"已納管來源：{len(source_names):,} 個國際官方機構（{len(region_names):,} 大板塊）")
+    st.caption(f"已納管 {len(source_names):,} 個國際官方機構（{len(region_names):,} 大板塊）")
     st.caption("核心主題：PFAS、POPs、汞（水俣）、內分泌干擾物、REACH / TSCA / K-REACH / 化審法")
     st.divider()
 
@@ -1128,7 +1128,7 @@ else:
             placeholder="點選一或多個類別縮小範圍...",
         )
     with f3:
-        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、化審法、IChEMS、화평법...")
+        keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、EUR-Lex、化審法、IChEMS、화평법...")
     with f4:
         recent_days_label = st.selectbox(
             "4. 近期動態範圍",

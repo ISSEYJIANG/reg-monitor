@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-05 15:58",
-  "last_updated": "2026-12-05 07:19",
+  "generated_at": "2026-12-05 16:19",
+  "last_updated": "2026-12-05 16:18",
   "last_run_log": "最後排程/執行完成時間：2026-12-05 07:23:31\n寫入基準頁面：221｜失敗：0｜新增有效動態：22｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
-    "checked_at": "2026-12-05 07:09",
+    "checked_at": "2026-12-05 16:18",
     "has_audit_log": true,
     "overall_status": "ok",
     "error_count": 0,
     "warning_count": 0,
     "manual_count": 4,
-    "ok_count": 15,
+    "ok_count": 16,
     "alerts": [],
     "ai_audit": {
       "changed_pages_detected": 39,
@@ -109,6 +109,7 @@
       "name": "歐盟",
       "sources": [
         "歐洲化學品管理局 ECHA",
+        "歐盟官方公報網 EUR-Lex",
         "歐盟化學品資料庫 ECHA Chem",
         "歐盟執委會 European Commission",
         "歐盟執委會環境總署 EC",
@@ -402,6 +403,25 @@
       "manual_link_label": "請點擊開啟 ECHA 官網 ↗",
       "http_status": 403,
       "last_run_count": 0,
+      "prev_success_count": 0,
+      "failure_count": 0
+    },
+    {
+      "name": "歐盟官方公報網 EUR-Lex",
+      "short_name": "歐盟 EUR-Lex",
+      "region": "歐盟",
+      "definition": "歐盟官方公報與法規檢索網（EUR-Lex／歐盟出版局 Cellar 官方公開 API），鎖定 15.10.20.50 Chemicals 化學品目錄及 REACH（1907/2006）、CLP（1272/2008）、POPs（2019/1021）、PFAS、汞相關正式法規、授權法規與實施法規。",
+      "mode": "api",
+      "mode_desc": "官方開放 API 巡查（路徑：/legal-content/、/browse/directories/legislation.html (15.10.20.50 Chemicals)）",
+      "display_url": "https://eur-lex.europa.eu/browse/directories/legislation.html?root_default=CC_1_CODED%3D15%2CCC_2_CODED%3D1510%2CCC_3_CODED%3D151020&displayProfile=allRelAllConsDocProfile&classification=in-force#arrow_15102050",
+      "page_count": 12,
+      "attachment_count": 12,
+      "last_checked": "2026-12-05 16:18",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 15,
       "prev_success_count": 0,
       "failure_count": 0
     },

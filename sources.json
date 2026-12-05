@@ -208,6 +208,24 @@
     "manual_link_label": "請點擊開啟 ECHA 官網 ↗"
   },
   {
+    "name": "歐盟官方公報網 EUR-Lex",
+    "region": "歐盟",
+    "mode": "api",
+    "api_type": "eurlex_cellar",
+    "api_url": "https://publications.europa.eu/webapi/rdf/sparql",
+    "rss_fallback_url": "https://eur-lex.europa.eu/EN/display-feed.rss?rssId=165",
+    "display_url": "https://eur-lex.europa.eu/browse/directories/legislation.html?root_default=CC_1_CODED%3D15%2CCC_2_CODED%3D1510%2CCC_3_CODED%3D151020&displayProfile=allRelAllConsDocProfile&classification=in-force#arrow_15102050",
+    "allowed_host": "eur-lex.europa.eu",
+    "allowed_prefixes": [
+      "/legal-content/",
+      "/browse/directories/legislation.html (15.10.20.50 Chemicals)"
+    ],
+    "max_pages": 15,
+    "fallback_manual_on_block": true,
+    "manual_note": "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
+    "manual_link_label": "請點擊開啟 EUR-Lex 化學品法規列表 ↗"
+  },
+  {
     "name": "歐盟化學品資料庫 ECHA Chem",
     "region": "歐盟",
     "mode": "probe_crawl",

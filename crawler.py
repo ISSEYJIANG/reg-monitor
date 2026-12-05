@@ -1624,10 +1624,181 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
     return pages, page_texts, failures, diag
 
 
-def crawl_via_api(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """官方公開 JSON API 監測模式（目前支援美國聯邦公報 Federal Register REST API）。"""
+def _crawl_eurlex_cellar(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """歐盟官方公報網 EUR-Lex 監測管線：
+    - 優先透過歐盟出版局官方公開 Cellar SPARQL API（鎖定 15.10.20.50 Chemicals 分類目錄及 REACH 1907/2006、CLP 1272/2008、POPs 2019/1021、PFAS、mercury 之 Regulation／Delegated／Implementing Regulation）。
+    - 若 API 暫時受限則單次禮貌嘗試官方公開 RSS 訂閱源（rssId=165）並以化學品關鍵字嚴格過濾。
+    - 若遭 HTTP 202/403 驗證擋板則立即停止重試，標記 probe_manual_review 轉為藍燈手動檢視。
+    """
     name = source["name"]
+    api_url = str(source.get("api_url") or "https://publications.europa.eu/webapi/rdf/sparql")
+    rss_fallback_url = str(source.get("rss_fallback_url") or "")
+    max_pages = int(source.get("max_pages", 15))
+    verify_ssl = bool(source.get("verify_ssl", True))
+
+    session = make_session()
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "probe_manual_review": False,
+        "probe_reason": "",
+    }
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+
+    chem_kw_re = re.compile(
+        r"(1907/2006|1272/2008|2019/1021|\bREACH\b|\bCLP\b|\bPOPs\b|\bPFAS\b|"
+        r"perfluoro|polyfluoro|persistent organic pollutant|mercury|Annex\s*XVII|chemical substance)",
+        re.IGNORECASE,
+    )
+    reg_type_re = re.compile(
+        r"(Commission\s+(?:Delegated\s+|Implementing\s+)?Regulation|Regulation\s*\(EU\)|Directive\s*\(EU\))",
+        re.IGNORECASE,
+    )
+
+    sparql_query = """
+PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT DISTINCT ?celex ?date ?title WHERE {
+  ?work cdm:resource_legal_is_about_concept_directory-code <http://publications.europa.eu/resource/authority/dir-eu-legal-act/15102050> .
+  ?work cdm:resource_legal_id_celex ?celex .
+  ?work cdm:work_date_document ?date .
+  ?expr cdm:expression_belongs_to_work ?work .
+  ?expr cdm:expression_uses_language <http://publications.europa.eu/resource/authority/language/ENG> .
+  ?expr cdm:expression_title ?title .
+  FILTER(?date >= "2024-01-01"^^xsd:date)
+  FILTER(!CONTAINS(STR(?celex), "R("))
+}
+ORDER BY DESC(?date)
+LIMIT 20
+""".strip()
+
+    print(
+        f"\n>>> [API 模式｜EUR-Lex] 開始查詢【{name}】（歐盟出版局 Cellar 官方公開 API｜鎖定 15.10.20.50 Chemicals 與 REACH/CLP/POPs/PFAS/汞）",
+        flush=True,
+    )
+    checked_at = now_taipei().isoformat(timespec="seconds")
+    blocked_by_waf = False
+
+    try:
+        resp = session.post(
+            api_url,
+            data={"query": sparql_query},
+            headers={"Accept": "application/sparql-results+json"},
+            timeout=25,
+            verify=verify_ssl,
+        )
+        diag["entry_http_status"] = int(resp.status_code)
+        if resp.status_code in (202, 403) or is_waf_challenge_response(resp):
+            blocked_by_waf = True
+            diag["probe_reason"] = f"HTTP {int(resp.status_code)} 驗證擋板"
+            print(
+                f"    [驗證擋板] Cellar API 回傳 HTTP {int(resp.status_code)}，立即停止重試。",
+                flush=True,
+            )
+        else:
+            resp.raise_for_status()
+            bindings = resp.json().get("results", {}).get("bindings", [])
+            seen_celex: set[str] = set()
+            for row in bindings:
+                celex = str((row.get("celex") or {}).get("value") or "").strip()
+                title = normalize_text(str((row.get("title") or {}).get("value") or ""))
+                pub_date = extract_iso_date(str((row.get("date") or {}).get("value") or ""))
+                if not celex or not title or celex in seen_celex:
+                    continue
+                seen_celex.add(celex)
+
+                doc_url = canonicalize(f"https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{celex}")
+                pdf_url = canonicalize(f"https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:{celex}")
+                attachments = [pdf_url]
+                m_type = reg_type_re.search(title)
+                act_type = m_type.group(1) if m_type else "EU Legal Act"
+
+                text = normalize_text(
+                    f"EUR-Lex Official Journal | CELEX: {celex} | Type: {act_type} | "
+                    f"Date: {pub_date} | Directory: 15.10.20.50 Chemicals / EU Chemical Regulation | Title: {title}"
+                )
+                pages[doc_url] = {
+                    "source": name,
+                    "url": doc_url,
+                    "title": title,
+                    "content_hash": make_content_hash(text, attachments),
+                    "attachments": attachments,
+                    "page_updated": pub_date,
+                    "last_checked": checked_at,
+                }
+                page_texts[doc_url] = text[:3000]
+                if max_pages > 0 and len(pages) >= max_pages:
+                    break
+            print(f"    Cellar API 成功擷取 EUR-Lex 化學品法規共 {len(pages)} 筆", flush=True)
+    except Exception as exc:
+        print(f"    [警告] EUR-Lex Cellar API 查詢異常：{exc}", flush=True)
+        code, err_type, reason = classify_fetch_error(exc)
+        if diag["entry_http_status"] is None and code is not None:
+            diag["entry_http_status"] = code
+        diag["entry_errors"].append(
+            {"url": api_url, "http_status": code, "error_type": err_type, "reason": reason}
+        )
+
+    # 若主 API 未取得資料且有官方 RSS 備援，單次禮貌探測官方公報 L 系列 RSS 並以關鍵字過濾
+    if not pages and rss_fallback_url:
+        try:
+            r_rss = polite_single_get(session, rss_fallback_url, verify_ssl=verify_ssl, timeout=15)
+            diag["entry_http_status"] = int(r_rss.status_code)
+            if r_rss.status_code in (202, 403) or is_waf_challenge_response(r_rss):
+                blocked_by_waf = True
+                diag["probe_reason"] = f"HTTP {int(r_rss.status_code)} 驗證擋板"
+                print(
+                    f"    [驗證擋板] EUR-Lex RSS 回傳 HTTP {int(r_rss.status_code)}，立即停止重試。",
+                    flush=True,
+                )
+            elif r_rss.status_code == 200:
+                root = ET.fromstring(r_rss.content)
+                for it in root.findall(".//item"):
+                    r_title = normalize_text(it.findtext("title") or "")
+                    r_desc = normalize_text(it.findtext("description") or "")
+                    r_link = (it.findtext("link") or "").strip()
+                    if not r_link or not chem_kw_re.search(f"{r_title} {r_desc}"):
+                        continue
+                    doc_url = canonicalize(r_link.replace("/./", "/"))
+                    pub_date = extract_iso_date(it.findtext("pubDate") or "")
+                    text = normalize_text(f"EUR-Lex Official Journal RSS | {r_title} | {r_desc}")
+                    pages[doc_url] = {
+                        "source": name,
+                        "url": doc_url,
+                        "title": r_title or doc_url,
+                        "content_hash": make_content_hash(text, []),
+                        "attachments": [],
+                        "page_updated": pub_date,
+                        "last_checked": checked_at,
+                    }
+                    page_texts[doc_url] = text[:3000]
+                    if max_pages > 0 and len(pages) >= max_pages:
+                        break
+                if pages:
+                    diag["entry_errors"].clear()
+                print(f"    EUR-Lex 官方 RSS 命中化學品法規共 {len(pages)} 筆", flush=True)
+        except Exception as exc:
+            print(f"    [警告] EUR-Lex RSS 備援讀取異常：{exc}", flush=True)
+
+    if not pages and blocked_by_waf:
+        diag["probe_manual_review"] = True
+        diag["observed_count"] = 0
+        return {}, {}, [], diag
+
+    diag["observed_count"] = len(pages)
+    return pages, page_texts, failures, diag
+
+
+def crawl_via_api(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register REST API 與歐盟 EUR-Lex Cellar 官方 API）。"""
     api_type = str(source.get("api_type", "federal_register")).lower()
+    if api_type == "eurlex_cellar":
+        return _crawl_eurlex_cellar(source)
+
+    name = source["name"]
     api_url = str(source.get("api_url") or source.get("start_url") or "")
     max_pages = int(source.get("max_pages", 15))
     use_cffi = bool(source.get("use_cffi", False))
@@ -1931,7 +2102,7 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
    - 韓國：國家法令情報中心（K-REACH 化學物質登錄及評估法、化學物質管理法 CCA 修訂）、NICS 危害性審查（유해성심사）與有害化學物質指定告示（지정고시）、K-REACH 重點管理物質（중점관리물질）
    - 澳洲：DCCEEW IChEMS 工業化學品環境管理標準與化學品法規、AICIS 評估報告與工業化學品名錄變動
    - 日本：NITE 化學物質綜合情報（CHRIP 更新／化審法第一種特定化學物質增修）、厚生勞動省 MHLW（化學物質安全對策、化審法、安衛法 SDS／標籤義務、內分泌干擾物質）、環境省 MOE、經濟產業省 METI
-   - 歐盟：ECHA（REACH / CLP 德英文法規動態與新聞，如 Beschränkung、Zulassung、Kandidatenliste / SVHC）、ECHA Chem 資料庫更新、歐盟執委會（環境與化學品永續策略）、歐盟執委會環境總署、歐盟官方入口環境與化學品政策新聞
+   - 歐盟：ECHA（REACH / CLP 德英文法規動態與新聞，如 Beschränkung、Zulassung、Kandidatenliste / SVHC）、歐盟官方公報網 EUR-Lex（Regulation / Delegated Regulation / Implementing Regulation，涵蓋 REACH 1907/2006、CLP 1272/2008、POPs 2019/1021、PFAS、汞及 15.10.20.50 Chemicals 目錄）、ECHA Chem 資料庫更新、歐盟執委會（環境與化學品永續策略）、歐盟執委會環境總署、歐盟官方入口環境與化學品政策新聞
 4. REACH Annex XVII（歐盟 REACH 法規附錄 17／德文 Anhang XVII 限制物質清單之新增、修訂或豁免變動；注意：韓國 K-REACH 不屬於歐盟 REACH Annex XVII）
 
 【來源機構】：{item["source"]}
@@ -2549,6 +2720,33 @@ def main() -> None:
                 "page_errors": [],
                 "observed_count": 0,
             }
+
+        if src.get("fallback_manual_on_block") and diag.get("probe_manual_review"):
+            manual_note = str(
+                src.get("manual_note") or "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）"
+            )
+            print(
+                f"  [降級手動檢視] 【{src_name}】遇到官網驗證擋板（{diag.get('probe_reason') or 'HTTP 202/403'}），"
+                f"立即停止重試並轉為藍燈手動檢視（保留既有 {prev_success_cnt:,} 頁基準）。",
+                flush=True,
+            )
+            health_entry = {
+                "source": src_name,
+                "mode": mode,
+                "status": "manual_review",
+                "label": "手動檢視",
+                "note": manual_note,
+                "http_status": diag.get("entry_http_status"),
+                "observed_count": 0,
+                "prev_success_count": prev_success_cnt,
+                "last_success_count": prev_success_cnt,
+                "failure_count": 0,
+                "errors": [],
+                "checked_at": run_checked_at,
+            }
+            source_health_map[src_name] = health_entry
+            source_stats.append((src_name, 0, 0, 0, "手動檢視", manual_note))
+            continue
 
         health_entry = evaluate_source_health(
             source_name=src_name,

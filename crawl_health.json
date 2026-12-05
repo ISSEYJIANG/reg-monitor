@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-05 07:09",
+  "checked_at": "2026-12-05 16:18",
   "sources": {
     "美國 US EPA": {
       "source": "美國 US EPA",
@@ -266,6 +266,20 @@
       "failure_count": 0,
       "errors": [],
       "checked_at": "2026-12-05 07:09"
+    },
+    "歐盟官方公報網 EUR-Lex": {
+      "source": "歐盟官方公報網 EUR-Lex",
+      "mode": "api",
+      "status": "ok",
+      "label": "正常",
+      "note": "正常（HTTP 200）",
+      "http_status": 200,
+      "observed_count": 15,
+      "prev_success_count": 0,
+      "last_success_count": 15,
+      "failure_count": 0,
+      "errors": [],
+      "checked_at": "2026-12-05 16:18"
     }
   },
   "ai_audit": {
