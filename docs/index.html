@@ -717,14 +717,16 @@
       white-space: nowrap;
     }
 
-    /* Main Content Area */
+    /* Main Content Area (Container Query Root for Top Stats 3:7 <-> Stacked RWD) */
     .main-content {
       flex: 1;
       min-width: 0;
       padding: 22px 28px 48px;
-      max-width: 1320px;
+      max-width: 1440px;
       margin: 0 auto;
       width: 100%;
+      container-type: inline-size;
+      container-name: main-area;
     }
 
     /* Compact Top Header */
@@ -1103,23 +1105,57 @@
       color: var(--health-warn-text);
     }
 
+    /* Top Stats Section: Default 100% Stacked (< 1050px), 3:7 Side-by-Side (>= 1050px) */
+    .top-stats-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 4px;
+    }
+
+    .stats-kpi-panel,
+    .stats-cat-panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stats-panel-head {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .stats-panel-head .caption {
+      margin-bottom: 0;
+    }
+
     .kpi-grid-2 {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 20px;
+      margin-bottom: 0;
     }
 
     .kpi-focus-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      box-shadow: var(--shadow-card);
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .kpi-focus-red {
@@ -1134,22 +1170,28 @@
       font-size: 0.94rem;
       font-weight: 700;
       color: var(--text-primary);
-      margin-bottom: 3px;
+      margin-bottom: 0;
       display: flex;
       align-items: center;
-      gap: 7px;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
     }
 
     .kpi-sub {
       font-size: 0.8rem;
       color: var(--text-muted);
+      line-height: 1.48;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
     }
 
     .kpi-value {
-      font-size: 1.95rem;
+      font-size: 1.85rem;
       font-weight: 800;
       line-height: 1;
       white-space: nowrap;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
 
@@ -1162,7 +1204,7 @@
     }
 
     .kpi-unit {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       color: var(--text-muted);
       margin-left: 4px;
@@ -1171,9 +1213,9 @@
     /* 8 Category Cards (4 x 2, compact) */
     .cat-grid-8 {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-top: 6px;
+      margin-top: 0;
     }
 
     .cat-card {
@@ -1185,6 +1227,7 @@
       flex-direction: column;
       justify-content: space-between;
       box-shadow: var(--shadow-card);
+      min-width: 0;
     }
 
     .cat-card-red {
@@ -1197,7 +1240,7 @@
 
     .cat-card-head {
       display: flex;
-      align-items: baseline;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 6px;
@@ -1207,27 +1250,31 @@
       font-size: 0.88rem;
       font-weight: 700;
       color: var(--text-primary);
-      line-height: 1.3;
+      line-height: 1.32;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
+      overflow-wrap: break-word;
     }
 
     .cat-card-num-red {
-      font-size: 1.48rem;
+      font-size: 1.44rem;
       font-weight: 800;
       color: var(--risk-red-text);
       line-height: 1;
       white-space: nowrap;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
 
     .cat-card-num-yellow {
-      font-size: 1.48rem;
+      font-size: 1.44rem;
       font-weight: 800;
       color: var(--risk-yellow-text);
       line-height: 1;
       white-space: nowrap;
+      flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
 
@@ -2390,11 +2437,130 @@
       filter: brightness(1.08);
     }
 
-    /* Responsive Breakpoints */
-    @media (max-width: 1180px) {
-      .cat-grid-8 { grid-template-columns: repeat(2, 1fr); }
+    /* Container Queries: Top Stats 3:7 Side-by-Side (>= 1050px) vs Stacked (< 1050px) */
+    @container main-area (min-width: 1050px) {
+      .top-stats-layout {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+        grid-template-rows: auto 1fr;
+        column-gap: 18px;
+        row-gap: 0;
+        align-items: stretch;
+      }
+
+      .stats-kpi-panel,
+      .stats-cat-panel {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 2;
+      }
+
+      .stats-kpi-panel .kpi-grid-2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 12px;
+        height: 100%;
+      }
+
+      .stats-kpi-panel .kpi-focus-card {
+        padding: 15px 16px;
+        height: 100%;
+      }
+
+      .stats-kpi-panel .kpi-card-top {
+        align-items: flex-start;
+      }
+
+      .stats-kpi-panel .kpi-label {
+        font-size: 0.92rem;
+      }
+
+      .stats-kpi-panel .kpi-scope-chip {
+        margin-left: 0;
+      }
+
+      .stats-kpi-panel .kpi-value {
+        font-size: 1.7rem;
+      }
+
+      .stats-cat-panel .cat-grid-8 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        height: 100%;
+      }
+
+      .stats-cat-panel .cat-card {
+        padding: 11px 12px 10px;
+      }
+
+      .stats-cat-panel .cat-card-title {
+        font-size: 0.84rem;
+      }
+
+      .stats-cat-panel .cat-card-num-red,
+      .stats-cat-panel .cat-card-num-yellow {
+        font-size: 1.32rem;
+      }
+
+      .stats-cat-panel .cat-card-desc {
+        font-size: 0.76rem;
+        line-height: 1.44;
+      }
     }
 
+    @container main-area (min-width: 1050px) and (max-width: 1240px) {
+      .top-stats-layout {
+        column-gap: 14px;
+      }
+
+      .stats-kpi-panel .kpi-focus-card {
+        padding: 12px 13px;
+      }
+
+      .stats-kpi-panel .kpi-value {
+        font-size: 1.48rem;
+      }
+
+      .stats-cat-panel .cat-grid-8 {
+        gap: 8px;
+      }
+
+      .stats-cat-panel .cat-card {
+        padding: 10px 10px 9px;
+      }
+
+      .stats-cat-panel .cat-card-head {
+        gap: 5px;
+      }
+
+      .stats-cat-panel .cat-card-title {
+        font-size: 0.8rem;
+      }
+
+      .stats-cat-panel .cat-card-num-red,
+      .stats-cat-panel .cat-card-num-yellow {
+        font-size: 1.16rem;
+      }
+    }
+
+    @container main-area (max-width: 860px) {
+      .cat-grid-8 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @container main-area (max-width: 640px) {
+      .kpi-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @container main-area (max-width: 540px) {
+      .cat-grid-8 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Responsive Breakpoints */
     @media (max-width: 960px) {
       .app-shell {
         flex-direction: column;
@@ -2733,6 +2899,21 @@
       border-color: #EAB308;
       color: #854D0E;
     }
+
+    @container main-area (min-width: 1050px) and (max-width: 1240px) {
+      html:not([data-theme="light"]) .stats-cat-panel .cat-card-num-red,
+      html:not([data-theme="light"]) .stats-cat-panel .cat-card-num-yellow,
+      html[data-theme="light"] .stats-cat-panel .cat-card-num-red,
+      html[data-theme="light"] .stats-cat-panel .cat-card-num-yellow {
+        padding: 2px 7px !important;
+      }
+
+      html[data-theme="light"] .stats-cat-panel .cat-card-desc,
+      html[data-theme="light"] .stats-kpi-panel .kpi-sub {
+        font-size: 12.5px !important;
+        line-height: 1.48 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2815,20 +2996,31 @@
       <!-- Health Audit Alert Banner (Visible only when silent failure / drop / AI error detected) -->
       <div id="health-alert-banner" class="health-banner" style="display:none;" role="alert"></div>
 
-      <!-- Focused 2 KPI Cards (Red & Yellow only) -->
-      <div id="kpi-grid" class="kpi-grid-2"></div>
+      <!-- Top Stats Section: Left 30% Alert Summary + Right 70% 8-Category Grid (@container >= 1050px) -->
+      <section class="top-stats-layout" aria-label="警示分級總覽與法規動態類別統計">
+        <div class="stats-kpi-panel">
+          <div class="stats-panel-head">
+            <h2 class="section-title" id="kpi-section-title">警示分級總覽</h2>
+            <p class="caption" id="kpi-section-caption">依目前視角與時間區間即時統計紅／黃警示筆數</p>
+          </div>
+          <div id="kpi-grid" class="kpi-grid-2"></div>
+        </div>
 
-      <!-- 8 Category Cards -->
-      <h2 class="section-title" id="cat-section-title">法規動態 8 大類別統計與定義</h2>
-      <p class="caption">
-        <span>視覺圖例：</span>
-        <span class="dot dot-red"></span>
-        <span>紅色警示（5 項）管制動態，需啟動研析</span>
-        <span>｜</span>
-        <span class="dot dot-yellow"></span>
-        <span>黃色關注（3 項）前期程序動態，持續追蹤</span>
-      </p>
-      <div id="cat-grid-8" class="cat-grid-8"></div>
+        <div class="stats-cat-panel">
+          <div class="stats-panel-head">
+            <h2 class="section-title" id="cat-section-title">法規動態 8 大類別統計與定義</h2>
+            <p class="caption">
+              <span>視覺圖例：</span>
+              <span class="dot dot-red"></span>
+              <span>紅色警示（5 項）管制動態，需啟動研析</span>
+              <span>｜</span>
+              <span class="dot dot-yellow"></span>
+              <span>黃色關注（3 項）前期程序動態，持續追蹤</span>
+            </p>
+          </div>
+          <div id="cat-grid-8" class="cat-grid-8"></div>
+        </div>
+      </section>
 
       <hr class="divider" />
 
@@ -3647,18 +3839,18 @@
       // Focused 2 KPI Cards (Strictly synced with selected view + active time range)
       document.getElementById("kpi-grid").innerHTML = `
         <div class="kpi-focus-card kpi-focus-red">
-          <div>
-            <div class="kpi-label"><span class="dot dot-red"></span>紅色警示（管制動態）<span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
-            <div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>
+          <div class="kpi-card-top">
+            <div class="kpi-label"><span class="dot dot-red"></span><span>紅色警示（管制動態）</span><span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
+            <div class="kpi-value kpi-value-red">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>
           </div>
-          <div class="kpi-value kpi-value-red">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>
+          <div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>
         </div>
         <div class="kpi-focus-card kpi-focus-yellow">
-          <div>
-            <div class="kpi-label"><span class="dot dot-yellow"></span>黃色關注（程序動態）<span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
-            <div class="kpi-sub">締約方會議預告、修法草案討論與官方公眾諮詢</div>
+          <div class="kpi-card-top">
+            <div class="kpi-label"><span class="dot dot-yellow"></span><span>黃色關注（程序動態）</span><span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
+            <div class="kpi-value kpi-value-yellow">${fmtNum(yellowCount)}<span class="kpi-unit">筆</span></div>
           </div>
-          <div class="kpi-value kpi-value-yellow">${fmtNum(yellowCount)}<span class="kpi-unit">筆</span></div>
+          <div class="kpi-sub">締約方會議預告、修法草案討論與官方公眾諮詢</div>
         </div>
       `;
 

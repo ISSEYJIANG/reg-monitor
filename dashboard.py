@@ -107,21 +107,158 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     box-shadow: 0 0 16px rgba(0, 212, 255, 0.32) !important;
     color: #FFFFFF !important;
 }
+/* 頂部統計區容器查詢（>= 1050px 左右 3:7 並排，< 1050px 自動退回 100% 上下堆疊） */
+.top-stats-container {
+    width: 100%;
+    container-type: inline-size;
+    container-name: st-main-area;
+}
+.top-stats-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-top: 4px;
+}
+.stats-kpi-panel,
+.stats-cat-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.stats-panel-head {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+}
+.stats-section-title {
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: #F8FAFC;
+    line-height: 1.35;
+    margin: 0 0 4px 0;
+}
+.stats-section-caption {
+    font-size: 0.84rem;
+    color: #94A3B8;
+    line-height: 1.48;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.stats-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.stats-dot-red { background: #FF4B7D; }
+.stats-dot-yellow { background: #F59E0B; }
+.kpi-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.kpi-focus-card {
+    background: #141B2D;
+    border: 1px solid #1E293B;
+    border-radius: 12px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+}
+.kpi-focus-red {
+    border-left: 4px solid #FF4B7D;
+    background: linear-gradient(180deg, rgba(255, 75, 125, 0.12) 0%, #141B2D 52%);
+    border-color: rgba(255, 75, 125, 0.36);
+}
+.kpi-focus-yellow {
+    border-left: 4px solid #F59E0B;
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.12) 0%, #141B2D 52%);
+    border-color: rgba(245, 158, 11, 0.36);
+}
+.kpi-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.kpi-label {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+.kpi-scope-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #1E293B;
+    border: 1px solid #334155;
+    color: #CBD5E1;
+}
+.kpi-value {
+    font-size: 1.78rem;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+}
+.kpi-value-red {
+    background: rgba(255, 75, 125, 0.2);
+    border: 1px solid rgba(255, 75, 125, 0.45);
+    color: #FF85A6;
+}
+.kpi-value-yellow {
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #FCD34D;
+}
+.kpi-unit {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-left: 3px;
+    opacity: 0.9;
+}
+.kpi-sub {
+    font-size: 0.82rem;
+    color: #94A3B8;
+    line-height: 1.48;
+    border-top: 1px solid #222F46;
+    padding-top: 8px;
+}
 /* 8 大法規類別卡片網格（4 欄 × 2 列） */
 .cat-grid-8 {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-top: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 0;
 }
 .cat-card {
     background: #141B2D;
     border-radius: 12px;
-    padding: 16px 16px 14px 16px;
+    padding: 13px 14px 12px 14px;
     border: 1px solid #1E293B;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-width: 0;
 }
 .cat-card-red {
     border-top: 4px solid #FF4B7D;
@@ -139,37 +276,141 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     margin-bottom: 8px;
 }
 .cat-card-title {
-    font-size: 0.98rem;
+    font-size: 0.9rem;
     font-weight: 700;
     color: #F8FAFC;
-    line-height: 1.35;
+    line-height: 1.32;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: break-word;
 }
 .cat-card-num-red {
-    font-size: 1.9rem;
+    font-size: 1.42rem;
     font-weight: 800;
     color: #FF6B93;
-    line-height: 1.1;
-    margin-bottom: 8px;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: rgba(255, 75, 125, 0.16);
+    border: 1px solid rgba(255, 75, 125, 0.36);
 }
 .cat-card-num-yellow {
-    font-size: 1.9rem;
+    font-size: 1.42rem;
     font-weight: 800;
     color: #FBBF24;
-    line-height: 1.1;
-    margin-bottom: 8px;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.36);
 }
 .cat-card-unit {
-    font-size: 0.9rem;
+    font-size: 0.78rem;
     font-weight: 600;
-    color: #94A3B8;
-    margin-left: 3px;
+    color: #CBD5E1;
+    margin-left: 2px;
 }
 .cat-card-desc {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     color: #94A3B8;
-    line-height: 1.48;
+    line-height: 1.46;
     border-top: 1px solid #222F46;
     padding-top: 8px;
+}
+@container st-main-area (min-width: 1050px) {
+    .top-stats-layout {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+        grid-template-rows: auto 1fr;
+        column-gap: 18px;
+        row-gap: 0;
+        align-items: stretch;
+    }
+    .stats-kpi-panel,
+    .stats-cat-panel {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 2;
+    }
+    .stats-kpi-panel .kpi-grid-2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 12px;
+        height: 100%;
+    }
+    .stats-kpi-panel .kpi-focus-card {
+        height: 100%;
+    }
+    .stats-kpi-panel .kpi-card-top {
+        align-items: flex-start;
+    }
+    .stats-kpi-panel .kpi-value {
+        font-size: 1.65rem;
+    }
+    .stats-cat-panel .cat-grid-8 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        height: 100%;
+    }
+    .stats-cat-panel .cat-card {
+        padding: 11px 12px 10px;
+    }
+    .stats-cat-panel .cat-card-title {
+        font-size: 0.84rem;
+    }
+    .stats-cat-panel .cat-card-num-red,
+    .stats-cat-panel .cat-card-num-yellow {
+        font-size: 1.28rem;
+    }
+    .stats-cat-panel .cat-card-desc {
+        font-size: 0.76rem;
+        line-height: 1.42;
+    }
+}
+@container st-main-area (min-width: 1050px) and (max-width: 1240px) {
+    .top-stats-layout {
+        column-gap: 14px;
+    }
+    .stats-kpi-panel .kpi-focus-card {
+        padding: 12px 13px;
+    }
+    .stats-kpi-panel .kpi-value {
+        font-size: 1.45rem;
+    }
+    .stats-cat-panel .cat-grid-8 {
+        gap: 8px;
+    }
+    .stats-cat-panel .cat-card {
+        padding: 10px 10px 9px;
+    }
+    .stats-cat-panel .cat-card-title {
+        font-size: 0.8rem;
+    }
+    .stats-cat-panel .cat-card-num-red,
+    .stats-cat-panel .cat-card-num-yellow {
+        font-size: 1.15rem;
+        padding: 2px 6px;
+    }
+}
+@container st-main-area (max-width: 860px) {
+    .cat-grid-8 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@container st-main-area (max-width: 640px) {
+    .kpi-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+@container st-main-area (max-width: 540px) {
+    .cat-grid-8 {
+        grid-template-columns: 1fr;
+    }
 }
 /* 自適應自動換行紀錄表（零水平捲軸） */
 .reg-table {
@@ -982,7 +1223,7 @@ else:
         else sidebar_scoped_df.copy()
     )
 
-# --- 頂部 4 欄概覽 KPI ＋ 藍燈手動檢視快捷按鈕（嚴格連動目前視角與時間範圍） ---
+# --- 頂部監測規模概覽 ＋ 藍燈手動檢視快捷按鈕 ---
 total_pages = len(active_pages)
 total_attachments = sum(len(p.get("attachments") or []) for p in active_pages)
 red_count = int((active_period_df["_color"] == "red").sum()) if not active_period_df.empty else 0
@@ -990,13 +1231,11 @@ yellow_count = int((active_period_df["_color"] == "yellow").sum()) if not active
 manual_total_cnt = int(health_summary.get("manual_count", 0))
 
 if manual_total_cnt > 0:
-    c1, c2, c3, c4, c5 = st.columns([1, 1, 1.15, 1.15, 1.0])
+    c1, c2, c3 = st.columns([1.2, 1.2, 1.1])
     c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
     c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
-    c3.metric(f"🔴 紅色警示（{active_range_label}）", f"{red_count:,} 筆")
-    c4.metric(f"🟡 黃色關注（{active_range_label}）", f"{yellow_count:,} 筆")
-    with c5:
-        st.markdown("<div style='height:14px;'></div>", unsafe_allow_html=True)
+    with c3:
+        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
         if st.button(
             f"🔵 手動檢視 ({manual_total_cnt:,})",
             key="top_manual_quick_btn",
@@ -1008,34 +1247,73 @@ if manual_total_cnt > 0:
             st.session_state["overview_expanded"] = True
             st.rerun()
 else:
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2 = st.columns(2)
     c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
     c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
-    c3.metric(f"🔴 紅色警示（{active_range_label}）", f"{red_count:,} 筆")
-    c4.metric(f"🟡 黃色關注（{active_range_label}）", f"{yellow_count:,} 筆")
 
-# --- 8 大法規動態類別卡片（4×2 大格子，紅黃視覺區分，與目前時間範圍完全同步） ---
+# --- 頂部統計區：左右 3:7 並排（>= 1050px）＋ 容器查詢 @container 自動退回上下堆疊（< 1050px） ---
 st.divider()
-st.subheader(f"📊 法規動態 8 大類別統計與定義（{selected_view}｜{active_range_label}）")
-st.caption("視覺圖例：🔴 紅色卡片（5 項）代表管制動態，需啟動研析 ｜ 🟡 黃色卡片（3 項）代表前期程序動態，持續追蹤")
-
 cards_html = []
 for cat_name, color_key, desc in CATEGORIES_META:
     cnt = int((active_period_df["細分類"] == cat_name).sum()) if not active_period_df.empty else 0
     card_cls = "cat-card-red" if color_key == "red" else "cat-card-yellow"
     num_cls = "cat-card-num-red" if color_key == "red" else "cat-card-num-yellow"
-    dot = "🔴" if color_key == "red" else "🟡"
+    dot_cls = "stats-dot-red" if color_key == "red" else "stats-dot-yellow"
     cards_html.append(
         f'<div class="cat-card {card_cls}">'
-        f'<div>'
-        f'<div class="cat-card-top"><span class="cat-card-title">{dot} {html.escape(cat_name)}</span></div>'
-        f'<div class="{num_cls}">{cnt:,}<span class="cat-card-unit">筆</span></div>'
+        f'<div class="cat-card-top">'
+        f'<span class="cat-card-title"><span class="stats-dot {dot_cls}"></span>{html.escape(cat_name)}</span>'
+        f'<span class="{num_cls}">{cnt:,}<span class="cat-card-unit">筆</span></span>'
         f'</div>'
         f'<div class="cat-card-desc">{html.escape(desc)}</div>'
         f'</div>'
     )
 
-st.markdown(f'<div class="cat-grid-8">{"".join(cards_html)}</div>', unsafe_allow_html=True)
+safe_view = html.escape(selected_view)
+safe_range = html.escape(active_range_label)
+top_stats_html = (
+    '<div class="top-stats-container">'
+    '<section class="top-stats-layout">'
+    '<div class="stats-kpi-panel">'
+    '<div class="stats-panel-head">'
+    '<div class="stats-section-title">警示分級總覽</div>'
+    '<div class="stats-section-caption">依目前視角與時間區間即時統計紅／黃警示筆數</div>'
+    '</div>'
+    '<div class="kpi-grid-2">'
+    '<div class="kpi-focus-card kpi-focus-red">'
+    '<div class="kpi-card-top">'
+    f'<div class="kpi-label"><span class="stats-dot stats-dot-red"></span><span>紅色警示（管制動態）</span><span class="kpi-scope-chip">{safe_range}</span></div>'
+    f'<div class="kpi-value kpi-value-red">{red_count:,}<span class="kpi-unit">筆</span></div>'
+    '</div>'
+    '<div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>'
+    '</div>'
+    '<div class="kpi-focus-card kpi-focus-yellow">'
+    '<div class="kpi-card-top">'
+    f'<div class="kpi-label"><span class="stats-dot stats-dot-yellow"></span><span>黃色關注（程序動態）</span><span class="kpi-scope-chip">{safe_range}</span></div>'
+    f'<div class="kpi-value kpi-value-yellow">{yellow_count:,}<span class="kpi-unit">筆</span></div>'
+    '</div>'
+    '<div class="kpi-sub">締約方會議預告、修法草案討論與官方公眾諮詢</div>'
+    '</div>'
+    '</div>'
+    '</div>'
+    '<div class="stats-cat-panel">'
+    '<div class="stats-panel-head">'
+    f'<div class="stats-section-title">法規動態 8 大類別統計與定義（{safe_view}｜{safe_range}）</div>'
+    '<div class="stats-section-caption">'
+    '<span>視覺圖例：</span>'
+    '<span class="stats-dot stats-dot-red"></span>'
+    '<span>紅色警示（5 項）管制動態，需啟動研析</span>'
+    '<span>｜</span>'
+    '<span class="stats-dot stats-dot-yellow"></span>'
+    '<span>黃色關注（3 項）前期程序動態，持續追蹤</span>'
+    '</div>'
+    '</div>'
+    f'<div class="cat-grid-8">{"".join(cards_html)}</div>'
+    '</div>'
+    '</section>'
+    '</div>'
+)
+st.markdown(top_stats_html, unsafe_allow_html=True)
 
 st.divider()
 
