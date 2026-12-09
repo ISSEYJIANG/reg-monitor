@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from build_pages import (
     REGION_ORDER,
@@ -555,6 +556,85 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
 .health-note-manual { color: #E2E8F0; font-size: 0.84rem; }
 .health-note-warn { color: #FBBF24; font-size: 0.84rem; font-weight: 600; }
 .health-note-err { color: #FCA5A5; font-size: 0.84rem; font-weight: 600; }
+/* 頂部單一彙整「監測狀態」膠囊按鈕（依最高嚴重度動態變色） */
+[class*="st-key-top_health_status_btn_"] button {
+    min-height: 46px !important;
+    border-radius: 999px !important;
+    padding: 8px 18px !important;
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    transition: all 0.16s ease !important;
+}
+[class*="st-key-top_health_status_btn_"] button::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.st-key-top_health_status_btn_ok button {
+    background: rgba(34, 197, 94, 0.14) !important;
+    border: 1px solid rgba(74, 222, 128, 0.45) !important;
+    color: #86EFAC !important;
+}
+.st-key-top_health_status_btn_ok button:hover {
+    background: rgba(34, 197, 94, 0.24) !important;
+    border-color: #4ADE80 !important;
+    color: #DCFCE7 !important;
+}
+.st-key-top_health_status_btn_ok button::before {
+    background: #22C55E;
+    box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+}
+.st-key-top_health_status_btn_manual button {
+    background: rgba(59, 130, 246, 0.15) !important;
+    border: 1px solid rgba(96, 165, 250, 0.48) !important;
+    color: #93C5FD !important;
+}
+.st-key-top_health_status_btn_manual button:hover {
+    background: rgba(59, 130, 246, 0.26) !important;
+    border-color: #60A5FA !important;
+    color: #DBEAFE !important;
+}
+.st-key-top_health_status_btn_manual button::before {
+    background: #3B82F6;
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.7);
+}
+.st-key-top_health_status_btn_warn button {
+    background: rgba(249, 115, 22, 0.16) !important;
+    border: 1px solid rgba(251, 146, 60, 0.52) !important;
+    color: #FDBA74 !important;
+}
+.st-key-top_health_status_btn_warn button:hover {
+    background: rgba(249, 115, 22, 0.28) !important;
+    border-color: #FB923C !important;
+    color: #FFEDD5 !important;
+}
+.st-key-top_health_status_btn_warn button::before {
+    background: #F97316;
+    box-shadow: 0 0 6px rgba(249, 115, 22, 0.75);
+}
+.st-key-top_health_status_btn_err button {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border: 1px solid rgba(248, 113, 113, 0.52) !important;
+    color: #FCA5A5 !important;
+}
+.st-key-top_health_status_btn_err button:hover {
+    background: rgba(239, 68, 68, 0.28) !important;
+    border-color: #F87171 !important;
+    color: #FEE2E2 !important;
+}
+.st-key-top_health_status_btn_err button::before {
+    background: #F95738;
+    box-shadow: 0 0 6px rgba(249, 87, 56, 0.8);
+}
 /* 紅燈完整卡片與黃燈單行折疊降噪樣式 */
 .record-stack {
     display: flex;
@@ -702,6 +782,7 @@ def load_site_state() -> dict:
 
 
 def load_archive(state: dict) -> pd.DataFrame:
+    legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
     cols = [
         "頁面更新時間",
         "來源機構",
@@ -711,12 +792,14 @@ def load_archive(state: dict) -> pd.DataFrame:
         "分級",
         "細分類",
         "中文摘要",
-        "建議處置",
+        "研析建議",
         "巡查時間",
     ]
     if not ARCHIVE_PATH.exists():
         return pd.DataFrame(columns=cols + ["_eff_date", "_month_key", "_color"])
     df = pd.read_csv(ARCHIVE_PATH, encoding="utf-8-sig").fillna("")
+    if "研析建議" not in df.columns and legacy_action_col in df.columns:
+        df = df.rename(columns={legacy_action_col: "研析建議"})
 
     if "分級" in df.columns:
         df = df[df["分級"].isin(["重大", "重要"])].copy()
@@ -819,13 +902,13 @@ def render_records_table(
         url = html.escape(str(r["網址"]))
         cat_badge = render_category_badge(str(r["細分類"]))
         summary = html.escape(str(r["中文摘要"]))
-        action = html.escape(str(r["建議處置"]))
+        action = html.escape(str(r["研析建議"]))
         c_time = html.escape(str(r["巡查時間"]))
         is_red = str(r.get("_color", "")) == "red"
 
         if is_red:
             action_html = (
-                f"<div class='red-record-action'><b>建議處置：</b>{action}</div>"
+                f"<div class='red-record-action'><b>研析建議：</b>{action}</div>"
                 if action
                 else ""
             )
@@ -846,7 +929,7 @@ def render_records_table(
                 f"</div>"
             )
         else:
-            # 黃色關注（程序動態）：單行精簡折疊列，完全不顯示建議處置框
+            # 黃色關注（程序動態）：單行精簡折疊列，完全不顯示研析建議框
             yellow_items_html.append(
                 f"<details class='yellow-compact-item'{open_attr}>"
                 f"<summary>"
@@ -1066,7 +1149,7 @@ with st.sidebar:
                     "url": str(r["網址"]),
                     "sub_category": str(r["細分類"]),
                     "summary": str(r["中文摘要"]),
-                    "action": str(r["建議處置"]) if str(r["_color"]) == "red" else "",
+                    "action": str(r["研析建議"]) if str(r["_color"]) == "red" else "",
                     "color": str(r["_color"]),
                 }
                 for _, r in df_all.iterrows()
@@ -1223,33 +1306,55 @@ else:
         else sidebar_scoped_df.copy()
     )
 
-# --- 頂部監測規模概覽 ＋ 藍燈手動檢視快捷按鈕 ---
+# --- 頂部監測規模概覽 ＋ 單一彙整「監測狀態」膠囊入口 ---
 total_pages = len(active_pages)
 total_attachments = sum(len(p.get("attachments") or []) for p in active_pages)
 red_count = int((active_period_df["_color"] == "red").sum()) if not active_period_df.empty else 0
 yellow_count = int((active_period_df["_color"] == "yellow").sum()) if not active_period_df.empty else 0
+ok_total_cnt = int(health_summary.get("ok_count", 0))
 manual_total_cnt = int(health_summary.get("manual_count", 0))
+warn_total_cnt = int(health_summary.get("warning_count", 0))
+err_total_cnt = int(health_summary.get("error_count", 0))
+attention_total_cnt = manual_total_cnt + warn_total_cnt + err_total_cnt
 
-if manual_total_cnt > 0:
-    c1, c2, c3 = st.columns([1.2, 1.2, 1.1])
-    c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
-    c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
-    with c3:
-        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-        if st.button(
-            f"🔵 手動檢視 ({manual_total_cnt:,})",
-            key="top_manual_quick_btn",
-            use_container_width=True,
-            help="點擊立即展開下方「各國／機構監測狀態總表」檢視所有藍燈官方直達連結",
-        ):
-            st.session_state["selected_region"] = GLOBAL_VIEW_KEY
-            st.session_state["selected_view"] = GLOBAL_VIEW_KEY
-            st.session_state["overview_expanded"] = True
-            st.rerun()
+if err_total_cnt > 0:
+    health_btn_state = "err"
+elif warn_total_cnt > 0:
+    health_btn_state = "warn"
+elif manual_total_cnt > 0:
+    health_btn_state = "manual"
 else:
-    c1, c2 = st.columns(2)
-    c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
-    c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
+    health_btn_state = "ok"
+
+health_btn_label = (
+    "監測狀態：全數正常"
+    if attention_total_cnt == 0
+    else f"監測狀態（共 {attention_total_cnt:,} 項需留意）"
+)
+tooltip_parts = [f"正常 {ok_total_cnt:,}", f"手動檢視 {manual_total_cnt:,}"]
+if warn_total_cnt > 0:
+    tooltip_parts.append(f"數量驟減 {warn_total_cnt:,}")
+tooltip_parts.append(f"異常 {err_total_cnt:,}")
+if ai_failed_cnt > 0:
+    tooltip_parts.append(f"AI 失敗 {ai_failed_cnt:,}")
+health_btn_help = f"{'｜'.join(tooltip_parts)}（點擊捲動並展開底部「各國／機構監測狀態總表」）"
+
+c1, c2, c3 = st.columns([1.15, 1.15, 1.35])
+c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
+c2.metric("追蹤附件總數", f"{total_attachments:,} 份")
+with c3:
+    st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+    if st.button(
+        health_btn_label,
+        key=f"top_health_status_btn_{health_btn_state}",
+        use_container_width=True,
+        help=health_btn_help,
+    ):
+        st.session_state["selected_region"] = GLOBAL_VIEW_KEY
+        st.session_state["selected_view"] = GLOBAL_VIEW_KEY
+        st.session_state["overview_expanded"] = True
+        st.session_state["scroll_to_overview"] = True
+        st.rerun()
 
 # --- 頂部統計區：左右 3:7 並排（>= 1050px）＋ 容器查詢 @container 自動退回上下堆疊（< 1050px） ---
 st.divider()
@@ -1376,7 +1481,7 @@ else:
             filtered["頁面標題"].str.contains(kw, case=False, na=False)
             | filtered["細分類"].str.contains(kw, case=False, na=False)
             | filtered["中文摘要"].str.contains(kw, case=False, na=False)
-            | filtered["建議處置"].str.contains(kw, case=False, na=False)
+            | filtered["研析建議"].str.contains(kw, case=False, na=False)
             | filtered["來源機構"].str.contains(kw, case=False, na=False)
         )
         filtered = filtered[mask]
@@ -1444,8 +1549,9 @@ else:
 
 st.divider()
 
-# --- 底部第一區：各國／機構監測狀態總表（在「全球總覽」與「區域板塊」視角顯示，預設收合，可由上方藍燈快捷鍵展開） ---
+# --- 底部第一區：各國／機構監測狀態總表（在「全球總覽」與「區域板塊」視角顯示，預設收合，可由上方監測狀態按鈕展開） ---
 if (selected_view_key == GLOBAL_VIEW_KEY or selected_view_key.startswith("region:")) and active_source_names:
+    st.markdown('<div id="overview-anchor"></div>', unsafe_allow_html=True)
     with st.expander(
         f"各國／機構監測狀態總表（{selected_view}）",
         expanded=bool(st.session_state.get("overview_expanded", False)),
@@ -1628,3 +1734,16 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             "</table>"
         )
         st.markdown(src_table_html, unsafe_allow_html=True)
+
+if st.session_state.pop("scroll_to_overview", False):
+    components.html(
+        """
+        <script>
+          const target = window.parent.document.getElementById('overview-anchor');
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        </script>
+        """,
+        height=0,
+    )

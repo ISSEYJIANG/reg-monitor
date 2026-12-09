@@ -788,41 +788,237 @@
       color: var(--text-primary);
     }
 
-    .mini-badge-manual {
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(96, 165, 250, 0.44);
+    .health-status-pill-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .mini-badge-health {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 5px 11px;
+      padding: 5px 12px;
       font-size: 0.78rem;
       font-weight: 700;
-      color: #93C5FD;
+      color: var(--text-primary);
       font-family: inherit;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       white-space: nowrap;
       box-shadow: var(--shadow-card);
       transition: all 0.16s ease;
     }
 
-    .mini-badge-manual:hover {
+    .mini-badge-health:hover,
+    .mini-badge-health:focus-visible {
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .mini-badge-health.state-ok {
+      background: rgba(34, 197, 94, 0.13);
+      border-color: rgba(74, 222, 128, 0.42);
+      color: #86EFAC;
+    }
+
+    .mini-badge-health.state-ok:hover,
+    .mini-badge-health.state-ok:focus-visible {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #4ADE80;
+      color: #DCFCE7;
+    }
+
+    .mini-badge-health.state-manual {
+      background: rgba(59, 130, 246, 0.14);
+      border-color: rgba(96, 165, 250, 0.44);
+      color: #93C5FD;
+    }
+
+    .mini-badge-health.state-manual:hover,
+    .mini-badge-health.state-manual:focus-visible {
       background: rgba(59, 130, 246, 0.25);
       border-color: #60A5FA;
       color: #DBEAFE;
-      transform: translateY(-1px);
     }
 
-    html[data-theme="light"] .mini-badge-manual {
+    .mini-badge-health.state-warn {
+      background: rgba(249, 115, 22, 0.16);
+      border-color: rgba(251, 146, 60, 0.50);
+      color: #FDBA74;
+    }
+
+    .mini-badge-health.state-warn:hover,
+    .mini-badge-health.state-warn:focus-visible {
+      background: rgba(249, 115, 22, 0.26);
+      border-color: #FB923C;
+      color: #FFEDD5;
+    }
+
+    .mini-badge-health.state-error {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.50);
+      color: #FCA5A5;
+    }
+
+    .mini-badge-health.state-error:hover,
+    .mini-badge-health.state-error:focus-visible {
+      background: rgba(239, 68, 68, 0.26);
+      border-color: #F87171;
+      color: #FEE2E2;
+    }
+
+    .mini-badge-health .health-dot-ok { box-shadow: 0 0 6px rgba(34, 197, 94, 0.65); }
+    .mini-badge-health .health-dot-manual { box-shadow: 0 0 6px rgba(59, 130, 246, 0.65); }
+    .mini-badge-health .health-dot-warn { background: #F97316; box-shadow: 0 0 6px rgba(249, 115, 22, 0.72); }
+    .mini-badge-health .health-dot-err { background: #F95738; box-shadow: 0 0 6px rgba(249, 87, 56, 0.75); }
+
+    html[data-theme="light"] .mini-badge-health.state-ok {
+      background: #F0FDF4;
+      border-color: #86EFAC;
+      color: #15803D;
+    }
+
+    html[data-theme="light"] .mini-badge-health.state-ok:hover,
+    html[data-theme="light"] .mini-badge-health.state-ok:focus-visible {
+      background: #DCFCE7;
+      border-color: #22C55E;
+      color: #166534;
+    }
+
+    html[data-theme="light"] .mini-badge-health.state-manual {
       background: #EFF6FF;
       border-color: #93C5FD;
       color: #1D4ED8;
     }
 
-    html[data-theme="light"] .mini-badge-manual:hover {
+    html[data-theme="light"] .mini-badge-health.state-manual:hover,
+    html[data-theme="light"] .mini-badge-health.state-manual:focus-visible {
       background: #DBEAFE;
       border-color: #3B82F6;
       color: #1E40AF;
+    }
+
+    html[data-theme="light"] .mini-badge-health.state-warn {
+      background: #FFF7ED;
+      border-color: #FDBA74;
+      color: #C2410C;
+    }
+
+    html[data-theme="light"] .mini-badge-health.state-warn:hover,
+    html[data-theme="light"] .mini-badge-health.state-warn:focus-visible {
+      background: #FFEDD5;
+      border-color: #F97316;
+      color: #9A3412;
+    }
+
+    html[data-theme="light"] .mini-badge-health.state-error {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      color: #B91C1C;
+    }
+
+    html[data-theme="light"] .mini-badge-health.state-error:hover,
+    html[data-theme="light"] .mini-badge-health.state-error:focus-visible {
+      background: #FEE2E2;
+      border-color: #EF4444;
+      color: #991B1B;
+    }
+
+    .health-status-tooltip {
+      position: absolute;
+      top: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      min-width: max-content;
+      max-width: 340px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: #0B1221;
+      border: 1px solid #334155;
+      color: #F8FAFC;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 320;
+      text-align: left;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    }
+
+    .health-status-tooltip::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      width: 9px;
+      height: 9px;
+      background: #0B1221;
+      border-left: 1px solid #334155;
+      border-top: 1px solid #334155;
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .health-status-pill-wrap:hover .health-status-tooltip,
+    .health-status-pill-wrap:focus-within .health-status-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .health-tooltip-counts {
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #F8FAFC;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+
+    .health-tooltip-hint {
+      margin-top: 3px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #94A3B8;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    html[data-theme="light"] .health-status-tooltip {
+      background: #FFFFFF;
+      border-color: #CBD5E1;
+      color: #0F172A;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="light"] .health-status-tooltip::before {
+      background: #FFFFFF;
+      border-left-color: #CBD5E1;
+      border-top-color: #CBD5E1;
+    }
+
+    html[data-theme="light"] .health-tooltip-counts {
+      color: #0F172A;
+    }
+
+    html[data-theme="light"] .health-tooltip-hint {
+      color: #475569;
+    }
+
+    @media (max-width: 680px) {
+      .health-status-tooltip {
+        left: 0;
+        transform: translateY(4px);
+      }
+      .health-status-tooltip::before {
+        left: 28px;
+        transform: rotate(45deg);
+      }
+      .health-status-pill-wrap:hover .health-status-tooltip,
+      .health-status-pill-wrap:focus-within .health-status-tooltip {
+        transform: translateY(0);
+      }
     }
 
     .btn-theme-toggle {
@@ -2970,7 +3166,16 @@
         <div class="header-actions">
           <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
           <span id="mini-badge-atts" class="mini-badge">附件 <b>-</b> 份</span>
-          <button id="mini-badge-manual" class="mini-badge-manual" type="button" style="display:none;" title="點擊捲動並展開各國／機構監測狀態總表，快速檢視所有藍燈官方直達連結"></button>
+          <div id="health-status-pill-wrap" class="health-status-pill-wrap">
+            <button id="mini-badge-health" class="mini-badge-health state-ok" type="button" aria-describedby="health-status-tooltip">
+              <span id="mini-badge-health-dot" class="health-dot health-dot-ok" aria-hidden="true"></span>
+              <span id="mini-badge-health-label">監測狀態：載入中</span>
+            </button>
+            <div id="health-status-tooltip" class="health-status-tooltip" role="tooltip">
+              <div id="health-tooltip-counts" class="health-tooltip-counts">資料載入中...</div>
+              <div class="health-tooltip-hint">點擊展開底部「各國／機構監測狀態總表」</div>
+            </div>
+          </div>
           <button id="theme-toggle-btn" class="btn-theme-toggle" type="button" aria-label="切換淺色／深色模式" title="切換淺色模式／深色模式">
             <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
@@ -3261,14 +3466,14 @@
 
     function buildRecordCardHtml(r, opts = {}) {
       const isRed = r.color === "red";
-      const actionLabel = opts.actionLabel || "建議處置";
+      const actionLabel = opts.actionLabel || "研析建議";
       const seqBadge = opts.seq != null
         ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
         : "";
       const pubDate = esc(r.page_updated || "未標註");
       const crawlMeta = r.crawl_time ? `<span class="record-crawl-time">巡查：${esc(r.crawl_time)}</span>` : "";
 
-      // 黃色關注（程序動態）：單行緊湊折疊列表，完全不顯示建議處置框
+      // 黃色關注（程序動態）：單行緊湊折疊列表，完全不顯示研析建議框
       if (!isRed) {
         const rowKey = getYellowRowKey(r);
         const isOpen = isYellowRowExpanded(rowKey);
@@ -3296,7 +3501,7 @@
         `;
       }
 
-      // 紅色警示（管制動態）：維持完整展開卡片樣式（含標題、完整摘要與建議處置框）
+      // 紅色警示（管制動態）：維持完整展開卡片樣式（含標題、完整摘要與研析建議框）
       return `
         <article class="record-card record-card-red">
           <div class="record-meta-row">
@@ -3821,19 +4026,54 @@
         `監測 <b>${fmtNum(totalPages)}</b> 頁`;
       document.getElementById("mini-badge-atts").innerHTML =
         `附件 <b>${fmtNum(totalAtts)}</b> 份`;
-      const manualBadgeBtn = document.getElementById("mini-badge-manual");
-      if (manualBadgeBtn) {
-        const allManualCount = DATA.sources.filter((s) => {
-          const st = resolveDisplayHealth(s).status;
-          return st === "manual_review" || st === "manual";
-        }).length;
-        if (allManualCount > 0) {
-          manualBadgeBtn.style.display = "inline-flex";
-          manualBadgeBtn.innerHTML = `<span class="health-dot health-dot-manual"></span><span>手動檢視 (${fmtNum(allManualCount)})</span>`;
-        } else {
-          manualBadgeBtn.style.display = "none";
-          manualBadgeBtn.innerHTML = "";
+      const healthBadgeBtn = document.getElementById("mini-badge-health");
+      const healthDotEl = document.getElementById("mini-badge-health-dot");
+      const healthLabelEl = document.getElementById("mini-badge-health-label");
+      const healthTooltipCountsEl = document.getElementById("health-tooltip-counts");
+      if (healthBadgeBtn && healthDotEl && healthLabelEl) {
+        const allEvaluated = DATA.sources.map((s) => resolveDisplayHealth(s));
+        const allOkCount = allEvaluated.filter((h) => h.status === "ok").length;
+        const allManualCount = allEvaluated.filter((h) => h.status === "manual_review" || h.status === "manual").length;
+        const allWarnCount = allEvaluated.filter((h) => h.status === "warning").length;
+        const allErrCount = allEvaluated.filter((h) => h.status === "error").length;
+        const attentionCount = allManualCount + allWarnCount + allErrCount;
+        const aiFailedTop = Number((DATA.health_summary?.ai_audit || {}).ai_failed || 0);
+
+        let pillStateCls = "state-ok";
+        let dotStateCls = "health-dot-ok";
+        if (allErrCount > 0) {
+          pillStateCls = "state-error";
+          dotStateCls = "health-dot-err";
+        } else if (allWarnCount > 0) {
+          pillStateCls = "state-warn";
+          dotStateCls = "health-dot-warn";
+        } else if (allManualCount > 0) {
+          pillStateCls = "state-manual";
+          dotStateCls = "health-dot-manual";
         }
+
+        healthBadgeBtn.className = `mini-badge-health ${pillStateCls}`;
+        healthDotEl.className = `health-dot ${dotStateCls}`;
+        healthLabelEl.textContent = attentionCount === 0
+          ? "監測狀態：全數正常"
+          : `監測狀態（共 ${fmtNum(attentionCount)} 項需留意）`;
+
+        const breakdownParts = [
+          `正常 ${fmtNum(allOkCount)}`,
+          `手動檢視 ${fmtNum(allManualCount)}`,
+        ];
+        if (allWarnCount > 0) {
+          breakdownParts.push(`數量驟減 ${fmtNum(allWarnCount)}`);
+        }
+        breakdownParts.push(`異常 ${fmtNum(allErrCount)}`);
+        if (aiFailedTop > 0) {
+          breakdownParts.push(`AI 失敗 ${fmtNum(aiFailedTop)}`);
+        }
+        const breakdownText = breakdownParts.join("｜");
+        if (healthTooltipCountsEl) {
+          healthTooltipCountsEl.textContent = breakdownText;
+        }
+        healthBadgeBtn.setAttribute("aria-label", `${healthLabelEl.textContent}（${breakdownText}），點擊展開各國／機構監測狀態總表`);
       }
 
       // Focused 2 KPI Cards (Strictly synced with selected view + active time range)
@@ -4162,10 +4402,10 @@
         applyTheme(nextTheme);
       });
 
-      // Top header blue-light manual-review quick jump button
-      const manualBadgeBtn = document.getElementById("mini-badge-manual");
-      if (manualBadgeBtn) {
-        manualBadgeBtn.addEventListener("click", () => {
+      // Top header unified monitoring status capsule quick jump button
+      const healthBadgeBtn = document.getElementById("mini-badge-health");
+      if (healthBadgeBtn) {
+        healthBadgeBtn.addEventListener("click", () => {
           if (state.selectedView !== GLOBAL_VIEW) {
             state.selectedView = GLOBAL_VIEW;
             state.archiveLimit = ARCHIVE_PAGE_SIZE;
@@ -4174,7 +4414,9 @@
           const acc = document.getElementById("overview-accordion");
           if (acc) {
             acc.open = true;
-            acc.scrollIntoView({ behavior: "smooth", block: "start" });
+            requestAnimationFrame(() => {
+              acc.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
           }
         });
       }

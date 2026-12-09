@@ -514,6 +514,7 @@ def build_health_summary(
         "warning_count": warn_cnt,
         "manual_count": manual_cnt,
         "ok_count": ok_cnt,
+        "attention_count": err_cnt + warn_cnt + manual_cnt,
         "alerts": alerts,
         "ai_audit": ai_audit,
     }
@@ -673,7 +674,7 @@ def generate_pdf_report(
     pdf.cell(
         usable_w,
         5,
-        "說明：紅色警示顯示完整摘要與建議處置；黃色關注僅列精簡標題與 35 字以內摘要；點擊藍色底線標題開啟官方原文網頁。",
+        "說明：紅色警示顯示完整摘要與研析建議；黃色關注僅列精簡標題與 35 字以內摘要；點擊藍色底線標題開啟官方原文網頁。",
         new_x="LMARGIN",
         new_y="NEXT",
     )
@@ -718,7 +719,7 @@ def generate_pdf_report(
         hdr.cell("來源")
         hdr.cell("原文標題與超連結（點擊開啟官網）")
         hdr.cell("分類")
-        hdr.cell("中文摘要與建議處置（紅燈含處置／黃燈精簡）")
+        hdr.cell("中文摘要與研析建議（紅燈含研析建議／黃燈精簡）")
 
         if not records:
             empty_row = table.row()
@@ -746,7 +747,7 @@ def generate_pdf_report(
                 action_text = str(r.get("action", "")).strip()
                 if is_red:
                     detail_text = (
-                        f"{summary_text}\n【建議處置】{action_text}"
+                        f"{summary_text}\n【研析建議】{action_text}"
                         if action_text
                         else summary_text
                     )
@@ -813,6 +814,9 @@ def build() -> None:
             month_key = eff_date[:7] if len(eff_date) >= 7 else "未標註日期"
             color = CAT_COLOR_MAP.get(sub_cat, "yellow")
 
+            legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
+            raw_action = str(r.get("研析建議") or r.get(legacy_action_col) or "").strip()
+
             records.append(
                 {
                     "page_updated": page_upd,
@@ -823,7 +827,7 @@ def build() -> None:
                     "level": lv,
                     "sub_category": sub_cat,
                     "summary": summary,
-                    "action": str(r.get("建議處置", "")).strip() if color == "red" else "",
+                    "action": raw_action if color == "red" else "",
                     "crawl_time": crawl_time,
                     "eff_date": eff_date,
                     "month_key": month_key,
@@ -964,7 +968,13 @@ def build() -> None:
         encoding="utf-8",
     )
     if ARCHIVE_PATH.exists():
-        shutil.copyfile(ARCHIVE_PATH, CSV_OUT_PATH)
+        legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
+        with ARCHIVE_PATH.open("r", encoding="utf-8-sig", newline="") as f_in:
+            csv_rows = list(csv.reader(f_in))
+        if csv_rows:
+            csv_rows[0] = ["研析建議" if col == legacy_action_col else col for col in csv_rows[0]]
+        with CSV_OUT_PATH.open("w", encoding="utf-8-sig", newline="") as f_out:
+            csv.writer(f_out).writerows(csv_rows)
     NOJEKYLL_PATH.write_text("", encoding="utf-8")
 
     pdf_bytes = generate_pdf_report(

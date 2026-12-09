@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09 10:20",
+  "generated_at": "2026-12-09 11:04",
   "last_updated": "2026-12-09 10:18",
   "last_run_log": "最後排程/執行完成時間：2026-12-09 10:20:12\n寫入基準頁面：209｜失敗：6｜新增有效動態：13｜健康度異常：1｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
@@ -10,6 +10,7 @@
     "warning_count": 0,
     "manual_count": 4,
     "ok_count": 15,
+    "attention_count": 5,
     "alerts": [
       {
         "source": "澳洲環境部 IChEMS",
