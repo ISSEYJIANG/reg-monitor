@@ -336,7 +336,7 @@ def resolve_source_health(
 
     燈號判定優先級：
     - manual / manual_review（藍燈「手動檢視」）：自動降級並顯示確切病因、冷卻期與最後探測時間。
-    - 多路徑備援（官方 RSS / 官方 API / Google News 備援）或條件式 HTTP 304 無異動：維持綠燈正常。
+    - 純官方管道（官方 RSS / 官方 API）或條件式 HTTP 304 無異動：維持綠燈正常。
     - 自動巡查來源：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
     """
     cfg_dict = cfg if isinstance(cfg, dict) else {}
@@ -392,12 +392,11 @@ def resolve_source_health(
     if cfg_mode == "probe_crawl":
         if not isinstance(rec, dict):
             return _make_manual_review(None)
-        # 若透過 Google News 備援或官方 RSS 正常運作，維持綠燈不降級藍燈
-        if rec_status == "ok" and rec_channel in ("google_news_rss", "official_rss", "official_api"):
+        if rec_status == "ok" and rec_channel in ("official_rss", "official_api"):
             return {
                 "health_status": "ok",
                 "health_label": str(rec.get("label") or "正常"),
-                "health_note": str(rec.get("note") or "運作正常（Google News 備援）"),
+                "health_note": str(rec.get("note") or "運作正常（官方 RSS）"),
                 "http_status": rec.get("http_status") or 200,
                 "last_run_count": int(rec.get("observed_count", page_count)),
                 "prev_success_count": int(rec.get("prev_success_count", 0)),
@@ -429,13 +428,13 @@ def resolve_source_health(
             status == "ok"
             and not errors
             and (
-                rec_channel in ("official_rss", "official_api", "google_news_rss")
+                rec_channel in ("official_rss", "official_api")
                 or http_status == 304
             )
             and observed_count > 0
         )
 
-        # 強制執行紅燈最高優先級（但排除已走官方 RSS / Google News 備援或 HTTP 304 正常運作之來源）
+        # 強制執行紅燈最高優先級（但排除已走官方 RSS / API 或 HTTP 304 正常運作之來源）
         has_red_signal = (not is_healthy_indirect) and (
             status == "error"
             or observed_count <= 0
@@ -961,7 +960,7 @@ def build() -> None:
         if mode == "rss":
             mode_desc = f"官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：{prefix_str}）"
         elif mode == "probe_crawl":
-            mode_desc = f"單次探測＋熔斷冷卻／Google News 備援（路徑：{prefix_str}）"
+            mode_desc = f"單次探測＋防戳熔斷（7 天冷卻自動降級藍燈｜路徑：{prefix_str}）"
         elif mode == "manual":
             mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
         elif mode == "api":

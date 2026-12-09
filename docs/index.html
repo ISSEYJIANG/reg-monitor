@@ -3911,7 +3911,7 @@
       const isHealthyIndirect =
         s.health_status === "ok" &&
         runCount > 0 &&
-        (["official_rss", "official_api", "google_news_rss"].includes(fetchChannel) || httpCode === 304);
+        (["official_rss", "official_api"].includes(fetchChannel) || httpCode === 304);
 
       if (isHealthyIndirect) {
         return {

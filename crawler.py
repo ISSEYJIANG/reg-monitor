@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import parse_qsl, quote, quote_plus, unquote, urlencode, urljoin, urlparse, urlunparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urljoin, urlparse, urlunparse
 
 try:
     from zoneinfo import ZoneInfo
@@ -955,6 +955,8 @@ def evaluate_source_health(
         http_status = 304
         if fetch_channel == "official_rss":
             note = "運作正常（官方 RSS｜無異動 HTTP 304）"
+        elif fetch_channel == "official_api":
+            note = "運作正常（官方 API｜無異動 HTTP 304）"
         else:
             note = "無異動（HTTP 304）"
     # 1. 最高優先級：紅燈（連線異常）— 抓到 0 頁、偵測到 404/410/502/503/Timeout 等重大連線錯誤、或入口失敗
@@ -1003,9 +1005,7 @@ def evaluate_source_health(
         if fetch_channel == "official_rss":
             note = "運作正常（官方 RSS｜無異動 HTTP 304）" if code_display == 304 else "運作正常（官方 RSS）"
         elif fetch_channel == "official_api":
-            note = "運作正常（官方 API）"
-        elif fetch_channel == "google_news_rss":
-            note = "運作正常（Google News 備援）"
+            note = "運作正常（官方 API｜無異動 HTTP 304）" if code_display == 304 else "運作正常（官方 API）"
         elif not_modified_pages > 0 and not_modified_pages >= observed_count and observed_count > 0:
             http_status = 304
             note = f"無異動（HTTP 304，共驗證 {not_modified_pages:,} 頁）"
@@ -1628,7 +1628,7 @@ def crawl_via_polite_probe(
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     """單次禮貌探測自動恢復模式（嚴格不重試、支援條件式 304 與精確病因診斷）：
     - 若遭防爬蟲封鎖（HTTP 403 / 429 / 202 WAF / Cloudflare / Access Denied / Captcha）或 SPA 動態前端：
-      立即熔斷停止（零重試），回傳確切病因以交由多路徑備援鏈處理（Google News RSS 或自動降級藍燈＋7 天冷卻期）。
+      立即熔斷停止（零重試），回傳確切病因以自動降級藍燈「手動檢視」並寫入 7 天冷卻期。
     - 若 HTTP 404 / 410：直接標註「官網頁面異動（404/410）」。
     - 若恢復 HTTP 200 / 304 且達基準 50% 以上：自動恢復綠燈正常。
     """
@@ -2765,121 +2765,180 @@ def crawl_via_rss(
     return pages, page_texts, failures, diag
 
 
-GNEWS_GENERIC_TITLE_RE = re.compile(
-    r"^(home\b|homepage\b|echa chem\s*[-–|]\s*echa chem|apply for a job|経済産業省のwebサイト|congress\.gov\s*[-–|]|sign in|login)",
-    re.IGNORECASE,
-)
-
-
-def crawl_via_google_news_rss(
+def _crawl_govinfo_billstatus(
     source: dict,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """第二順位搜尋索引側錄備援：透過 Google News RSS（site:{網域}＋法規關鍵字）間接追蹤被防爬蟲封鎖之官方來源。"""
+    """美國政府出版局 GovInfo 官方國會法案狀態 XML（BILLSTATUS）巡查管線（100% 官方一手資料、支援 HTTP 304）。"""
     name = source["name"]
-    allowed_host = str(source.get("allowed_host") or "").strip()
-    gnews_query = str(source.get("gnews_query") or "").strip()
-    if not gnews_query and allowed_host:
-        gnews_query = f"site:{allowed_host} (PFAS OR POPs OR REACH OR TSCA OR mercury OR chemical) when:180d"
-    hl = str(source.get("gnews_hl") or "en-US")
-    gl = str(source.get("gnews_gl") or "US")
-    ceid = str(source.get("gnews_ceid") or "US:en")
-    max_pages = int(source.get("gnews_max_pages") or min(int(source.get("max_pages") or 10) or 10, 10))
-    req_kws = [str(k).lower() for k in (source.get("gnews_required_keywords") or []) if str(k).strip()]
-    excl_pats = [re.compile(p, re.IGNORECASE) for p in (source.get("gnews_exclude_patterns") or []) if str(p).strip()]
+    api_url = str(source.get("api_url") or "")
+    display_url = canonicalize(str(source.get("display_url") or api_url))
+    verify_ssl = bool(source.get("verify_ssl", True))
 
+    session = make_session()
+    session.headers["Accept"] = "application/xml, text/xml, */*"
+    budget = [TRANSIENT_SOURCE_BUDGET]
     diag: dict = {
         "entry_http_status": None,
         "entry_errors": [],
         "page_errors": [],
-        "fetch_channel": "google_news_rss",
-        "observed_count": 0,
+        "fetch_channel": "official_api",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
     }
-    if not gnews_query:
-        return {}, {}, [], diag
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
 
-    gnews_url = f"https://news.google.com/rss/search?q={quote_plus(gnews_query)}&hl={hl}&gl={gl}&ceid={ceid}"
-    session = make_session()
-    session.headers["Accept"] = "application/rss+xml, application/xml, text/xml, */*"
+    print(f"\n>>> [官方 API 模式｜GovInfo] 開始查詢【{name}】({api_url})", flush=True)
+    v_prev = (prev_validators or {}).get(api_url) if prev_success_cnt > 0 else None
+    etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
+    lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
 
-    print(f"  >>> [Google News RSS 備援通道] 側錄【{name}】查詢：{gnews_query}", flush=True)
     resp, r_diag = http_get_smart(
         session,
-        gnews_url,
+        api_url,
         use_cffi=False,
-        verify_ssl=True,
-        timeout=15,
-        allow_transient_retry=False,
+        verify_ssl=verify_ssl,
+        etag=etag,
+        last_modified=lm,
+        transient_budget=budget,
     )
     diag["entry_http_status"] = r_diag["http_status"]
-    if r_diag["category"] != "ok" or resp is None:
-        print(f"    [備援失敗] Google News RSS 回傳異常：{r_diag['reason']}", flush=True)
+
+    if r_diag["category"] == "not_modified" and prev_success_cnt > 0:
+        diag["not_modified_entry"] = True
+        diag["entry_http_status"] = 304
+        diag["observed_count"] = prev_success_cnt
+        print("    [HTTP 304] GovInfo 官方 BILLSTATUS XML 無異動，直接結束連線（綠燈）。", flush=True)
+        return {}, {}, [], diag
+
+    if r_diag["should_circuit_break"]:
+        diag["circuit_broken"] = True
+        diag["diagnosis"] = r_diag["category"]
+        diag["diagnosis_reason"] = r_diag["reason"]
         diag["entry_errors"].append(
             {
-                "url": gnews_url,
+                "url": api_url,
                 "http_status": r_diag["http_status"],
                 "error_type": r_diag["error_type"],
                 "reason": r_diag["reason"],
             }
         )
-        return {}, {}, [gnews_url], diag
+        diag["observed_count"] = 0
+        return {}, {}, [api_url], diag
 
-    feed_items = _parse_feed_items(resp.content)
-    checked_at = now_taipei().isoformat(timespec="seconds")
-    pages: dict[str, dict] = {}
-    page_texts: dict[str, str] = {}
-    seen_titles: set[str] = set()
-
-    for it in feed_items:
-        raw_title = it["title"]
-        link = it["link"]
-        desc = it["description"]
-        if not raw_title or not link:
-            continue
-        if GNEWS_GENERIC_TITLE_RE.search(raw_title):
-            continue
-        if any(p.search(raw_title) for p in excl_pats):
-            continue
-        if is_static_nav_page(link, raw_title):
-            continue
-        blob = f"{raw_title} {desc}".lower()
-        if req_kws and not any(kw in blob for kw in req_kws):
-            continue
-        # 去除重複標題（Google News 常對同一頁面產生不同追蹤連結）
-        norm_t = normalize_text(re.sub(r"\s+[-–|]\s+[^-–|]{1,40}$", "", raw_title)).lower()
-        if not norm_t or norm_t in seen_titles:
-            continue
-        seen_titles.add(norm_t)
-
-        pub_date = it["pub_date"]
-        doc_url = canonicalize(link)
-        body = normalize_text(
-            f"Google News RSS Index Fallback | Official Agency: {name} | Query: {gnews_query} | "
-            f"Date: {pub_date} | Title: {raw_title} | Snippet: {desc}"
+    if r_diag["category"] != "ok" or resp is None:
+        print(f"    [警告] GovInfo BILLSTATUS XML 讀取失敗：{r_diag['reason']}", flush=True)
+        diag["entry_errors"].append(
+            {
+                "url": api_url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
         )
-        pages[doc_url] = {
+        diag["observed_count"] = 0
+        return {}, {}, [api_url], diag
+
+    vals = _extract_validators(resp)
+    if vals:
+        diag["entry_validators"][api_url] = vals
+
+    try:
+        root = ET.fromstring(resp.content)
+        bill = root.find("bill")
+        if bill is None:
+            raise ValueError("BILLSTATUS XML 缺少 <bill> 節點")
+        bill_type = normalize_text(bill.findtext("type") or "HR")
+        bill_num = normalize_text(bill.findtext("number") or "")
+        congress = normalize_text(bill.findtext("congress") or "")
+        bill_title = normalize_text(bill.findtext("title") or name)
+        update_date = extract_iso_date(bill.findtext("updateDate") or "")
+        latest_date = extract_iso_date(bill.findtext("latestAction/actionDate") or "")
+        latest_text = normalize_text(bill.findtext("latestAction/text") or "")
+
+        action_lines: list[str] = []
+        for act in bill.findall("actions/item")[:15]:
+            a_dt = extract_iso_date(act.findtext("actionDate") or "")
+            a_txt = normalize_text(act.findtext("text") or "")
+            if a_txt:
+                action_lines.append(f"{a_dt}: {a_txt}" if a_dt else a_txt)
+
+        committees = [
+            normalize_text(c.findtext("name") or "")
+            for c in bill.findall("committees/item")
+            if normalize_text(c.findtext("name") or "")
+        ]
+        summary_el = bill.find("summaries/summary/text")
+        summary_txt = (
+            normalize_text(BeautifulSoup(summary_el.text, "html.parser").get_text(" ", strip=True))
+            if summary_el is not None and summary_el.text
+            else ""
+        )
+        full_title = f"H.R. {bill_num} - {bill_title}" if bill_type.upper() == "HR" and bill_num else bill_title
+        body_parts = [
+            f"U.S. Congress Official Bill Status ({congress}th Congress {bill_type}.{bill_num})",
+            f"Title: {full_title}",
+            f"Latest Action ({latest_date}): {latest_text}" if latest_text else "",
+            f"Committees: {', '.join(committees)}" if committees else "",
+            f"All Actions ({len(action_lines)}): " + " ; ".join(action_lines) if action_lines else "",
+            f"Summary: {summary_txt[:800]}" if summary_txt else "",
+        ]
+        text = normalize_text(" | ".join(p for p in body_parts if p))
+        pub_date = latest_date or update_date
+        checked_at = now_taipei().isoformat(timespec="seconds")
+
+        pages[display_url] = {
             "source": name,
-            "url": doc_url,
-            "title": raw_title,
-            "content_hash": make_content_hash(f"{raw_title}|{pub_date}", []),
+            "url": display_url,
+            "title": full_title,
+            "content_hash": make_content_hash(f"{full_title}|{latest_date}|{latest_text}|{len(action_lines)}", []),
             "attachments": [],
             "page_updated": pub_date,
             "last_checked": checked_at,
-            "via_channel": "google_news_rss",
+            **vals,
         }
-        page_texts[doc_url] = body[:3000]
-        if max_pages > 0 and len(pages) >= max_pages:
-            break
+        page_texts[display_url] = text[:3000]
+        print(
+            f"    GovInfo 官方 XML 解析成功：{full_title}（最新動作：{latest_date}｜共 {len(action_lines)} 筆紀錄）",
+            flush=True,
+        )
+    except Exception as exc:
+        print(f"    [警告] GovInfo BILLSTATUS XML 解析失敗：{exc}", flush=True)
+        diag["entry_errors"].append(
+            {
+                "url": api_url,
+                "http_status": r_diag["http_status"],
+                "error_type": "parse_error",
+                "reason": f"GovInfo XML 解析失敗（{type(exc).__name__}）",
+            }
+        )
+        diag["observed_count"] = 0
+        return {}, {}, [api_url], diag
 
     diag["observed_count"] = len(pages)
-    print(f"    [Google News RSS 備援] 擷取到 {len(pages)} 筆有效索引項目（原始 {len(feed_items)} 筆）", flush=True)
-    return pages, page_texts, [], diag
+    return pages, page_texts, failures, diag
 
 
-def crawl_via_api(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register REST API 與歐盟 EUR-Lex Cellar 官方 API）。"""
+def crawl_via_api(
+    source: dict,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register REST API、美國 GovInfo 國會法案 XML 與歐盟 EUR-Lex Cellar 官方 API）。"""
     api_type = str(source.get("api_type", "federal_register")).lower()
     if api_type == "eurlex_cellar":
         return _crawl_eurlex_cellar(source)
+    if api_type == "govinfo_billstatus":
+        return _crawl_govinfo_billstatus(
+            source, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+        )
 
     name = source["name"]
     api_url = str(source.get("api_url") or source.get("start_url") or "")
@@ -3201,16 +3260,11 @@ def detect_changes(
     page_texts: dict[str, str],
 ) -> list[dict]:
     old_state_by_norm: dict[str, dict] = {}
-    old_titles_by_source: set[tuple[str, str]] = set()
     for old_u, old_info in old_state.items():
         if isinstance(old_info, dict):
             norm_old = normalize_url_for_dedup(old_u)
             if norm_old and norm_old not in old_state_by_norm:
                 old_state_by_norm[norm_old] = old_info
-            o_src = str(old_info.get("source") or "")
-            o_t = normalize_text(str(old_info.get("title") or "")).lower()
-            if o_src and o_t:
-                old_titles_by_source.add((o_src, o_t))
 
     changes: list[dict] = []
     seen_norm_urls: set[str] = set()
@@ -3229,12 +3283,6 @@ def detect_changes(
         previous = old_state.get(url)
         if not isinstance(previous, dict):
             previous = old_state_by_norm.get(norm_u)
-        if (
-            not isinstance(previous, dict)
-            and page.get("via_channel") == "google_news_rss"
-            and (source_name, normalize_text(title).lower()) in old_titles_by_source
-        ):
-            continue
         change_types: list[str] = []
 
         if not isinstance(previous, dict):
@@ -4004,7 +4052,7 @@ def main() -> None:
             "checked_at": run_checked_at,
         }
 
-    def _try_gnews_fallback_or_degrade(
+    def _degrade_to_blue_manual(
         *,
         src: dict,
         mode: str,
@@ -4014,36 +4062,9 @@ def main() -> None:
         diagnosis_reason: str,
         cooldown_until: str,
         last_probe_at: str,
-    ) -> tuple[dict, dict[str, dict], dict[str, str], list[str]]:
-        """第二順位 Google News RSS 備援 → 若無回傳則自動執行第三順位降級藍燈（寫入 7 天冷卻期與確切病因）。"""
+    ) -> dict:
+        """純官方兩層架構：無官方 Feed/API 且直連受阻時，維持防戳熔斷（7 天冷卻期）並自動降級為藍燈手動檢視。"""
         src_name = src["name"]
-        allow_gnews = src.get("enable_gnews_fallback", True)
-        if allow_gnews:
-            gn_pages, gn_texts, gn_failures, gn_diag = crawl_via_google_news_rss(src)
-            if gn_pages:
-                health_entry = {
-                    "source": src_name,
-                    "mode": mode,
-                    "fetch_channel": "google_news_rss",
-                    "status": "ok",
-                    "label": "正常",
-                    "note": "運作正常（Google News 備援）",
-                    "http_status": 200,
-                    "direct_http_status": direct_http_status,
-                    "observed_count": len(gn_pages),
-                    "prev_success_count": prev_success_cnt,
-                    "last_success_count": len(gn_pages),
-                    "failure_count": len(gn_failures),
-                    "errors": [],
-                    "diagnosis": diagnosis,
-                    "diagnosis_reason": diagnosis_reason,
-                    "cooldown_until": cooldown_until,
-                    "last_direct_probe_at": last_probe_at,
-                    "checked_at": run_checked_at,
-                }
-                return health_entry, gn_pages, gn_texts, gn_failures
-
-        # 第三順位：自動降級藍燈手動檢視，保留 7 天冷卻期與系統判讀病因＋最後探測時間
         blue_entry = _build_blue_manual_entry(
             src_name=src_name,
             mode=mode,
@@ -4056,11 +4077,11 @@ def main() -> None:
             fallback_manual_note=str(src.get("manual_note") or ""),
         )
         print(
-            f"  [第三順位｜自動降級藍燈] 【{src_name}】備援通道無有效回傳，轉為「手動檢視」"
+            f"  [防戳熔斷｜降級藍燈] 【{src_name}】無可用官方自動化介面且直連受阻，轉為「手動檢視」"
             f"（{blue_entry['note']}），保留既有 {prev_success_cnt:,} 頁基準。",
             flush=True,
         )
-        return blue_entry, {}, {}, []
+        return blue_entry
 
     def _queue_changes_for_ai(src_name: str, pages: dict[str, dict], texts: dict[str, str]) -> None:
         src_changes = detect_changes(old_state, pages, texts)
@@ -4083,7 +4104,7 @@ def main() -> None:
         prev_channel = str(prev_rec.get("fetch_channel") or "")
         prev_validators = prev_rec.get("entry_validators") if isinstance(prev_rec.get("entry_validators"), dict) else {}
         raw_prev_success = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
-        # 若切換了抓取模式（例如由 sitemap 升級為官方 rss），當次不以舊頁數誤判 50% 數量驟減
+        # 若切換了抓取模式（例如升級為官方 rss/api），當次不以舊頁數誤判 50% 數量驟減
         mode_switched = bool(prev_mode and prev_mode != mode)
         prev_success_cnt = 0 if mode_switched else raw_prev_success
 
@@ -4109,7 +4130,7 @@ def main() -> None:
             source_stats.append((src_name, 0, 0, 0, "手動檢視", health_entry["note"]))
             continue
 
-        # 7 天冷卻期防戳保護：僅針對直連 HTML/探測模式生效（官方 RSS / API 不受直連冷卻限制）
+        # 7 天冷卻期防戳保護：冷卻期間跳過直連探測，直接維持藍燈手動檢視與病因紀錄（官方 RSS / API 不受直連冷卻限制）
         in_cooldown, existing_cooldown_until = _is_in_cooldown(prev_rec)
         if in_cooldown and mode not in ("rss", "api"):
             prev_diag = str(prev_rec.get("diagnosis") or "anti_bot_block")
@@ -4118,10 +4139,10 @@ def main() -> None:
             prev_http = prev_rec.get("direct_http_status") or prev_rec.get("http_status")
             print(
                 f"\n>>> [7天冷卻期｜跳過直連] 【{src_name}】冷卻至 {existing_cooldown_until}（原因：{prev_reason}），"
-                "跳過直連探測改走備援鏈。",
+                "維持藍燈手動檢視，不發送直連請求。",
                 flush=True,
             )
-            health_entry, pages, texts, failures = _try_gnews_fallback_or_degrade(
+            health_entry = _degrade_to_blue_manual(
                 src=src,
                 mode=mode,
                 prev_success_cnt=raw_prev_success,
@@ -4132,25 +4153,19 @@ def main() -> None:
                 last_probe_at=prev_probe_at,
             )
             source_health_map[src_name] = health_entry
-            total_failures += len(failures)
-            fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
-            source_stats.append(
-                (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
-            )
-            if pages:
-                all_pages.update(pages)
-                all_texts.update(texts)
-                _queue_changes_for_ai(src_name, pages, texts)
+            source_stats.append((src_name, 0, 0, 0, health_entry["label"], health_entry["note"]))
             continue
 
-        # 第一順位：依模式執行官方 Feed（RSS / API）或直連條件式巡查
+        # 純官方兩層架構：第一順位官方 RSS/API → 第二順位官方直連（支援 ETag / 304 條件式請求）
         try:
             if mode == "rss":
                 pages, texts, failures, diag = crawl_via_rss(
                     src, old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
                 )
             elif mode == "api":
-                pages, texts, failures, diag = crawl_via_api(src)
+                pages, texts, failures, diag = crawl_via_api(
+                    src, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+                )
             elif mode == "sitemap":
                 pages, texts, failures, diag = crawl_via_sitemap(
                     src, old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
@@ -4193,13 +4208,13 @@ def main() -> None:
                 "diagnosis_reason": exc_diag["reason"],
             }
 
-        # 熔斷觸發（防爬蟲封鎖 / SPA 動態前端 / probe_manual_review）→ 寫入 7 天冷卻期並啟動第二／第三順位備援鏈
+        # 熔斷觸發（防爬蟲封鎖 / SPA 動態前端 / probe_manual_review）→ 寫入 7 天冷卻期並自動降級藍燈手動檢視
         is_circuit_broken = bool(diag.get("circuit_broken") or diag.get("probe_manual_review"))
         if is_circuit_broken:
             new_cooldown_until = (now_taipei() + timedelta(days=COOLDOWN_DAYS)).strftime("%Y-%m-%d %H:%M")
             diag_code = str(diag.get("diagnosis") or "anti_bot_block")
             diag_reason = str(diag.get("diagnosis_reason") or diag.get("probe_reason") or src.get("manual_note") or "防爬蟲封鎖")
-            health_entry, fb_pages, fb_texts, fb_failures = _try_gnews_fallback_or_degrade(
+            health_entry = _degrade_to_blue_manual(
                 src=src,
                 mode=mode,
                 prev_success_cnt=raw_prev_success,
@@ -4210,15 +4225,7 @@ def main() -> None:
                 last_probe_at=run_checked_at,
             )
             source_health_map[src_name] = health_entry
-            total_failures += len(fb_failures)
-            fetched_cnt = sum(1 for p in fb_pages.values() if not p.get("baseline_only"))
-            source_stats.append(
-                (src_name, fetched_cnt, len(fb_pages), len(fb_failures), health_entry["label"], health_entry["note"])
-            )
-            if fb_pages:
-                all_pages.update(fb_pages)
-                all_texts.update(fb_texts)
-                _queue_changes_for_ai(src_name, fb_pages, fb_texts)
+            source_stats.append((src_name, 0, 0, 0, health_entry["label"], health_entry["note"]))
             continue
 
         cur_channel = str(diag.get("fetch_channel") or ("official_rss" if mode == "rss" else ("official_api" if mode == "api" else "direct_html")))

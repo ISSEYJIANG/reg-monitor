@@ -1698,7 +1698,7 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             if mode == "rss":
                 mode_desc = f"官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：{prefix_str}）"
             elif mode == "probe_crawl":
-                mode_desc = f"單次探測＋熔斷冷卻／Google News 備援（路徑：{prefix_str}）"
+                mode_desc = f"單次探測＋防戳熔斷（7 天冷卻自動降級藍燈｜路徑：{prefix_str}）"
             elif mode == "manual":
                 mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
             elif mode == "api":
