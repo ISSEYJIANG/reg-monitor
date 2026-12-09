@@ -281,8 +281,13 @@ def load_crawl_health(path: Path = HEALTH_PATH) -> dict:
 
 
 CRITICAL_HEALTH_ERROR_TYPES = {
+    "anti_bot_block",
+    "url_not_found",
+    "transient_server_error",
     "http_403",
     "http_404",
+    "http_410",
+    "http_429",
     "waf_challenge",
     "timeout",
     "dns_error",
@@ -298,7 +303,7 @@ CRITICAL_HEALTH_ERROR_TYPES = {
 def _extract_critical_health_error(errors: list) -> dict | None:
     if not isinstance(errors, list):
         return None
-    for target_type in ("http_403", "http_404", "waf_challenge", "timeout"):
+    for target_type in ("anti_bot_block", "url_not_found", "http_403", "http_404", "http_410", "waf_challenge", "transient_server_error", "timeout"):
         for err in errors:
             if not isinstance(err, dict):
                 continue
@@ -306,6 +311,8 @@ def _extract_critical_health_error(errors: list) -> dict | None:
                 target_type == "http_403" and err.get("http_status") == 403
             ) or (
                 target_type == "http_404" and err.get("http_status") == 404
+            ) or (
+                target_type == "http_410" and err.get("http_status") == 410
             ):
                 return err
     for err in errors:
@@ -313,7 +320,7 @@ def _extract_critical_health_error(errors: list) -> dict | None:
             continue
         if err.get("error_type") in CRITICAL_HEALTH_ERROR_TYPES or (
             isinstance(err.get("http_status"), int)
-            and err["http_status"] in (403, 404, 500, 502, 503, 504)
+            and err["http_status"] in (403, 404, 410, 429, 500, 502, 503, 504)
         ):
             return err
     return None
@@ -328,19 +335,39 @@ def resolve_source_health(
     """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。
 
     燈號判定優先級：
-    - manual / manual_review（藍燈「手動檢視」）：不計入異常警報；probe_crawl 來源在恢復 HTTP 200 且達基準 50% 以上時自動切回綠燈。
+    - manual / manual_review（藍燈「手動檢視」）：自動降級並顯示確切病因、冷卻期與最後探測時間。
+    - 多路徑備援（官方 RSS / 官方 API / Google News 備援）或條件式 HTTP 304 無異動：維持綠燈正常。
     - 自動巡查來源：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
     """
     cfg_dict = cfg if isinstance(cfg, dict) else {}
     cfg_mode = str(cfg_dict.get("mode", "")).lower()
     rec = health_sources.get(name) if isinstance(health_sources, dict) else None
     rec_status = str(rec.get("status", "")).lower() if isinstance(rec, dict) else ""
+    rec_channel = str(rec.get("fetch_channel", "")).lower() if isinstance(rec, dict) else ""
+
+    def _extra_diag_fields(raw_rec: dict | None) -> dict:
+        if not isinstance(raw_rec, dict):
+            return {
+                "fetch_channel": "direct_html",
+                "diagnosis": "",
+                "diagnosis_reason": "",
+                "cooldown_until": "",
+                "last_direct_probe_at": "",
+            }
+        return {
+            "fetch_channel": str(raw_rec.get("fetch_channel") or "direct_html"),
+            "diagnosis": str(raw_rec.get("diagnosis") or ""),
+            "diagnosis_reason": str(raw_rec.get("diagnosis_reason") or ""),
+            "cooldown_until": str(raw_rec.get("cooldown_until") or ""),
+            "last_direct_probe_at": str(raw_rec.get("last_direct_probe_at") or raw_rec.get("checked_at") or ""),
+        }
 
     def _make_manual_review(raw_rec: dict | None = None) -> dict:
+        raw_note = str(raw_rec.get("note") or "") if isinstance(raw_rec, dict) else ""
         manual_note = str(
-            cfg_dict.get("manual_note")
-            or (raw_rec.get("note") if isinstance(raw_rec, dict) else "")
-            or "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）"
+            raw_note
+            or cfg_dict.get("manual_note")
+            or "官網設防爬蟲或瀏覽器驗證（冷卻期間跳過直連）"
         )
         prev_cnt = (
             int(raw_rec.get("last_success_count") or raw_rec.get("prev_success_count") or page_count)
@@ -356,6 +383,7 @@ def resolve_source_health(
             "last_run_count": int(raw_rec.get("observed_count", page_count)) if isinstance(raw_rec, dict) else page_count,
             "prev_success_count": prev_cnt,
             "failure_count": 0,
+            **_extra_diag_fields(raw_rec),
         }
 
     if cfg_mode == "manual" or rec_status in ("manual_review", "manual"):
@@ -364,6 +392,18 @@ def resolve_source_health(
     if cfg_mode == "probe_crawl":
         if not isinstance(rec, dict):
             return _make_manual_review(None)
+        # 若透過 Google News 備援或官方 RSS 正常運作，維持綠燈不降級藍燈
+        if rec_status == "ok" and rec_channel in ("google_news_rss", "official_rss", "official_api"):
+            return {
+                "health_status": "ok",
+                "health_label": str(rec.get("label") or "正常"),
+                "health_note": str(rec.get("note") or "運作正常（Google News 備援）"),
+                "http_status": rec.get("http_status") or 200,
+                "last_run_count": int(rec.get("observed_count", page_count)),
+                "prev_success_count": int(rec.get("prev_success_count", 0)),
+                "failure_count": int(rec.get("failure_count", 0)),
+                **_extra_diag_fields(rec),
+            }
         p_obs = int(rec.get("observed_count", page_count))
         p_prev = int(rec.get("prev_success_count", 0))
         p_http = rec.get("http_status")
@@ -372,7 +412,7 @@ def resolve_source_health(
             rec_status != "ok"
             or p_obs <= 0
             or p_below_half
-            or (isinstance(p_http, int) and p_http in (202, 403))
+            or (isinstance(p_http, int) and p_http in (202, 403, 429))
         ):
             return _make_manual_review(rec)
 
@@ -385,13 +425,23 @@ def resolve_source_health(
         critical_err = _extract_critical_health_error(errors)
         raw_note = str(rec.get("note") or "")
 
-        # 強制執行紅燈最高優先級：HTTP 403 / 404 / WAF 驗證 / Timeout / 抓取 0 頁 一律優先判定為紅燈「連線異常」
-        has_red_signal = (
+        is_healthy_indirect = (
+            status == "ok"
+            and not errors
+            and (
+                rec_channel in ("official_rss", "official_api", "google_news_rss")
+                or http_status == 304
+            )
+            and observed_count > 0
+        )
+
+        # 強制執行紅燈最高優先級（但排除已走官方 RSS / Google News 備援或 HTTP 304 正常運作之來源）
+        has_red_signal = (not is_healthy_indirect) and (
             status == "error"
             or observed_count <= 0
-            or (isinstance(http_status, int) and http_status in (202, 403, 404, 500, 502, 503, 504))
+            or (isinstance(http_status, int) and http_status in (202, 403, 404, 410, 429, 500, 502, 503, 504))
             or critical_err is not None
-            or bool(re.search(r"HTTP\s*(202|403|404)|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0", raw_note, re.IGNORECASE))
+            or bool(re.search(r"HTTP\s*(202|403|404|410|429|502|503)|官網頁面異動|官網暫時無法連線|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0", raw_note, re.IGNORECASE))
         )
 
         if has_red_signal:
@@ -401,12 +451,18 @@ def resolve_source_health(
                 if critical_err.get("http_status") is not None:
                     http_status = critical_err.get("http_status")
                 base_reason = str(critical_err.get("reason") or raw_note or "連線異常")
-                if prev_success_count > 0 and observed_count < prev_success_count * 0.5 and "本次" not in base_reason:
+                if (
+                    prev_success_count > 0
+                    and observed_count < prev_success_count * 0.5
+                    and "本次" not in base_reason
+                    and "404" not in base_reason
+                    and "410" not in base_reason
+                ):
                     note = f"{base_reason}（本次僅抓到 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，已保留既有基準）"
                 else:
                     note = base_reason
             elif observed_count <= 0 and not raw_note:
-                note = "抓到頁面數為 0（疑似被阻擋或網址失效）"
+                note = "抓到頁面數為 0（疑似官網改版或連線異常）"
             else:
                 note = raw_note or "連線異常"
         else:
@@ -422,6 +478,7 @@ def resolve_source_health(
             "last_run_count": observed_count,
             "prev_success_count": prev_success_count,
             "failure_count": int(rec.get("failure_count", 0)),
+            **_extra_diag_fields(rec),
         }
 
     # 尚未產生 crawl_health.json 時，依現有基準線頁數自動備援判定
@@ -429,11 +486,12 @@ def resolve_source_health(
         return {
             "health_status": "error",
             "health_label": "連線異常",
-            "health_note": "抓到頁面數為 0（疑似被阻擋或網址失效）",
+            "health_note": "抓到頁面數為 0（疑似官網改版或連線異常）",
             "http_status": None,
             "last_run_count": 0,
             "prev_success_count": 0,
             "failure_count": 0,
+            **_extra_diag_fields(None),
         }
     return {
         "health_status": "ok",
@@ -443,6 +501,7 @@ def resolve_source_health(
         "last_run_count": page_count,
         "prev_success_count": page_count,
         "failure_count": 0,
+        **_extra_diag_fields(None),
     }
 
 
@@ -887,24 +946,34 @@ def build() -> None:
         mode = str(cfg.get("mode", "crawl"))
         target_url = str(
             cfg.get("display_url")
-            or (cfg.get("sitemap_url") if mode == "sitemap" else (cfg.get("api_url") if mode == "api" else cfg.get("start_url", "")))
+            or (
+                cfg.get("rss_url")
+                if mode == "rss"
+                else (
+                    cfg.get("sitemap_url")
+                    if mode == "sitemap"
+                    else (cfg.get("api_url") if mode == "api" else cfg.get("start_url", ""))
+                )
+            )
         )
         prefixes = cfg.get("allowed_prefixes") or []
         prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-        if mode == "probe_crawl":
-            mode_desc = f"單次禮貌探測／自動恢復（路徑：{prefix_str}）"
+        if mode == "rss":
+            mode_desc = f"官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：{prefix_str}）"
+        elif mode == "probe_crawl":
+            mode_desc = f"單次探測＋熔斷冷卻／Google News 備援（路徑：{prefix_str}）"
         elif mode == "manual":
             mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
         elif mode == "api":
             mode_desc = f"官方開放 API 巡查（路徑：{prefix_str}）"
         elif mode == "fixed_pages":
-            mode_desc = f"專區定點巡查（路徑：{prefix_str}）"
+            mode_desc = f"專區定點巡查（支援 ETag / 304｜路徑：{prefix_str}）"
         elif mode == "sitemap":
-            mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
+            mode_desc = f"Sitemap 智慧比對（支援 ETag / 304｜路徑：{prefix_str}）"
         elif mode == "board":
-            mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"
+            mode_desc = f"官方公告列表巡查（支援 ETag / 304｜路徑：{prefix_str}）"
         else:
-            mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
+            mode_desc = f"專區爬蟲巡查（支援 ETag / 304｜路徑：{prefix_str}）"
 
         region = str(cfg.get("region") or SOURCE_REGIONS.get(name, "其他"))
         sources_out.append(

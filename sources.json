@@ -2,11 +2,13 @@
   {
     "name": "水俣公約 Minamata Convention",
     "region": "國際公約",
-    "mode": "sitemap",
+    "mode": "rss",
+    "rss_url": "https://minamataconvention.org/en/rss.xml",
     "sitemap_url": "https://minamataconvention.org/sitemap.xml",
     "display_url": "https://minamataconvention.org/en/news",
     "allowed_host": "minamataconvention.org",
     "allowed_prefixes": ["/en/news/", "/en/meetings/"],
+    "gnews_query": "site:minamataconvention.org (mercury OR COP OR meeting OR convention) when:180d",
     "max_pages": 15
   },
   {
@@ -17,6 +19,7 @@
     "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
     "allowed_host": "chm.pops.int",
     "allowed_prefixes": [],
+    "gnews_query": "site:chm.pops.int (POPs OR POPRC OR COP OR PFAS OR exemption) when:180d",
     "max_pages": 100
   },
   {
@@ -31,6 +34,7 @@
       "/assessing-and-managing-chemicals-under-tsca",
       "/chemicals-under-tsca"
     ],
+    "gnews_query": "site:epa.gov (PFAS OR TSCA OR chemical OR mercury) when:180d",
     "max_pages": 15
   },
   {
@@ -42,6 +46,7 @@
     "display_url": "https://www.federalregister.gov/agencies/environmental-protection-agency",
     "allowed_host": "www.federalregister.gov",
     "allowed_prefixes": ["/documents/"],
+    "gnews_query": "site:federalregister.gov (EPA AND (TSCA OR PFAS)) when:180d",
     "max_pages": 15
   },
   {
@@ -53,7 +58,10 @@
     "allowed_host": "www.congress.gov",
     "allowed_prefixes": ["/bill/119th-congress/house-bill/8016"],
     "max_pages": 1,
-    "manual_note": "官網設 Cloudflare 瀏覽器驗證（系統定期單次禮貌探測，未放寬時請直達檢視 H.R. 8016 All Actions）",
+    "gnews_query": "site:congress.gov (\"H.R.8016\" OR \"H.R. 8016\")",
+    "gnews_required_keywords": ["8016"],
+    "gnews_max_pages": 5,
+    "manual_note": "官網設 Cloudflare 瀏覽器驗證（冷卻期跳過直連，優先改走 Google News 備援）",
     "manual_link_label": "請點擊開啟 H.R. 8016 All Actions ↗"
   },
   {
@@ -72,6 +80,10 @@
     "display_url": "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률",
     "allowed_host": "www.law.go.kr",
     "allowed_prefixes": ["/법령/화학물질"],
+    "gnews_query": "site:law.go.kr (화학물질 OR 화평법 OR 화관법) when:180d",
+    "gnews_hl": "ko",
+    "gnews_gl": "KR",
+    "gnews_ceid": "KR:ko",
     "max_pages": 6
   },
   {
@@ -86,6 +98,10 @@
     "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
     "allowed_host": "nics.mcee.go.kr",
     "allowed_prefixes": ["/sub.do", "/boardView.do"],
+    "gnews_query": "site:nics.mcee.go.kr (유해화학물질 OR 화학물질 OR 지정고시) when:180d",
+    "gnews_hl": "ko",
+    "gnews_gl": "KR",
+    "gnews_ceid": "KR:ko",
     "max_pages": 15
   },
   {
@@ -97,6 +113,10 @@
     "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
     "allowed_host": "kreach.mcee.go.kr",
     "allowed_prefixes": ["/repwrt/portal/"],
+    "gnews_query": "site:kreach.mcee.go.kr (화학물질 OR 화평법 OR 중점관리물질) when:180d",
+    "gnews_hl": "ko",
+    "gnews_gl": "KR",
+    "gnews_ceid": "KR:ko",
     "max_pages": 15
   },
   {
@@ -109,17 +129,26 @@
     "allowed_prefixes": [
       "/environment/protection/chemicals-management"
     ],
+    "gnews_query": "site:dcceew.gov.au (IChEMS OR PFAS OR mercury OR chemical) when:180d",
+    "gnews_hl": "en-AU",
+    "gnews_gl": "AU",
+    "gnews_ceid": "AU:en",
     "max_pages": 20,
     "use_cffi": true
   },
   {
     "name": "澳洲工業化學品署 AICIS",
     "region": "澳洲",
-    "mode": "sitemap",
+    "mode": "rss",
+    "rss_url": "https://www.industrialchemicals.gov.au/news/rss.xml",
     "sitemap_url": "https://www.industrialchemicals.gov.au/sitemap.xml",
     "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
     "allowed_host": "www.industrialchemicals.gov.au",
     "allowed_prefixes": ["/news-and-notices/"],
+    "gnews_query": "site:industrialchemicals.gov.au (PFAS OR Inventory OR assessment) when:180d",
+    "gnews_hl": "en-AU",
+    "gnews_gl": "AU",
+    "gnews_ceid": "AU:en",
     "max_pages": 15,
     "use_cffi": true
   },
@@ -137,35 +166,45 @@
     "display_url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
     "allowed_host": "nite.go.jp",
     "allowed_prefixes": ["/chem/chrip/", "/chem/kasinn/"],
+    "gnews_query": "site:nite.go.jp (化審法 OR CHRIP OR PFAS OR 特定化学物質) when:180d",
+    "gnews_hl": "ja",
+    "gnews_gl": "JP",
+    "gnews_ceid": "JP:ja",
     "max_pages": 6
   },
   {
     "name": "日本厚生勞動省 MHLW",
     "region": "日本",
-    "mode": "fixed_pages",
-    "start_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
-    "page_urls": [
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kashinhou_00001.html",
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kakanhou_00001.html",
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/edc.html",
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/dokugeki.html",
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/anzeneisei03.html"
+    "mode": "rss",
+    "rss_url": "https://www.mhlw.go.jp/stf/news.rdf",
+    "rss_keywords": [
+      "化学物質",
+      "化審法",
+      "化管法",
+      "毒物",
+      "劇物",
+      "安衛法",
+      "労働安全衛生",
+      "sds",
+      "pfas",
+      "pfos",
+      "pfoa",
+      "水銀",
+      "内分泌",
+      "有害"
     ],
-    "discover_from_urls": [
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/anzeneisei03.html",
-      "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/kashinhou_00001.html"
-    ],
-    "discover_href_regex": "/stf/(?:newpage_\\d+|seisakunitsuite/bunya/(?:koyou_roudou/roudoukijun/anzen|kenkou_iryou/iyakuhin)/newpage_\\d+)\\.html$",
     "display_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
     "allowed_host": "www.mhlw.go.jp",
     "allowed_prefixes": [
-      "/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
+      "/stf/news.rdf",
       "/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/",
-      "/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/",
-      "/stf/newpage_"
+      "/stf/seisakunitsuite/bunya/koyou_roudou/roudoukijun/anzen/"
     ],
-    "max_pages": 12
+    "gnews_query": "site:mhlw.go.jp (化学物質 OR 化審法 OR 安衛法 OR 毒物 OR PFAS) when:180d",
+    "gnews_hl": "ja",
+    "gnews_gl": "JP",
+    "gnews_ceid": "JP:ja",
+    "max_pages": 15
   },
   {
     "name": "日本環境省 MOE",
@@ -176,6 +215,10 @@
     "display_url": "https://www.env.go.jp/press/chemi/index.html",
     "allowed_host": "www.env.go.jp",
     "allowed_prefixes": ["/press/"],
+    "gnews_query": "site:env.go.jp (化学物質 OR 化審法 OR PFAS OR 水銀 OR POPs) when:180d",
+    "gnews_hl": "ja",
+    "gnews_gl": "JP",
+    "gnews_ceid": "JP:ja",
     "max_pages": 15
   },
   {
@@ -187,7 +230,12 @@
     "allowed_host": "www.meti.go.jp",
     "allowed_prefixes": ["/policy/chemical_management/kasinhou/"],
     "max_pages": 0,
-    "manual_note": "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
+    "gnews_query": "site:meti.go.jp (化審法 OR 化学物質 OR PFAS OR PFOS OR PFOA) when:180d",
+    "gnews_hl": "ja",
+    "gnews_gl": "JP",
+    "gnews_ceid": "JP:ja",
+    "gnews_max_pages": 6,
+    "manual_note": "官網設 AWS WAF 瀏覽器驗證（冷卻期跳過直連，優先改走 Google News 備援）",
     "manual_link_label": "請點擊開啟 METI 官網 ↗"
   },
   {
@@ -204,7 +252,10 @@
       "/regulations/"
     ],
     "max_pages": 15,
-    "manual_note": "官網設 Azure WAF 驗證擋板（系統定期單次禮貌探測，未放寬時請直達檢視 REACH / CLP 德英文動態）",
+    "gnews_query": "site:echa.europa.eu (REACH OR PFAS OR SVHC OR CLP OR restriction OR consultation) when:180d",
+    "gnews_exclude_patterns": ["^SOB\\s+\\d+", "Poison Centres$"],
+    "gnews_max_pages": 6,
+    "manual_note": "官網設 Azure WAF 驗證擋板（冷卻期跳過直連，優先改走 Google News 備援）",
     "manual_link_label": "請點擊開啟 ECHA 官網 ↗"
   },
   {
@@ -220,9 +271,10 @@
       "/legal-content/",
       "/browse/directories/legislation.html (15.10.20.50 Chemicals)"
     ],
+    "gnews_query": "site:eur-lex.europa.eu (REACH OR PFAS OR CLP OR 1907/2006) when:180d",
     "max_pages": 15,
     "fallback_manual_on_block": true,
-    "manual_note": "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
+    "manual_note": "官網仍設瀏覽器驗證（冷卻期跳過直連，優先改走官方 API／備援通道）",
     "manual_link_label": "請點擊開啟 EUR-Lex 化學品法規列表 ↗"
   },
   {
@@ -234,27 +286,26 @@
     "allowed_host": "chem.echa.europa.eu",
     "allowed_prefixes": ["/"],
     "max_pages": 5,
-    "manual_note": "官網採動態前端應用程式渲染（需瀏覽器互動查詢資料庫更新與清單變動，系統定期禮貌探測）",
+    "gnews_query": "site:chem.echa.europa.eu (REACH OR PFAS OR SVHC OR release OR update) when:180d",
+    "gnews_required_keywords": ["reach", "pfas", "svhc", "clp", "release", "update", "dossier"],
+    "gnews_max_pages": 5,
+    "manual_note": "官網採動態前端應用程式渲染（無法直連靜態解析）",
     "manual_link_label": "請點擊開啟 ECHA Chem ↗"
   },
   {
     "name": "歐盟執委會 European Commission",
     "region": "歐盟",
-    "mode": "sitemap",
+    "mode": "rss",
+    "rss_url": "https://commission.europa.eu/node/2/rss_en",
     "sitemap_url": "https://commission.europa.eu/sitemap.xml",
     "display_url": "https://commission.europa.eu/topics/environment_en",
     "allowed_host": "commission.europa.eu",
     "allowed_prefixes": [
+      "/node/2/rss_en",
       "/topics/environment",
-      "/strategy-and-policy/priorities-2019-2024/european-green-deal",
       "/news-and-media/news/"
     ],
-    "always_include_prefixes": [
-      "/topics/environment",
-      "/strategy-and-policy/priorities-2019-2024/european-green-deal"
-    ],
-    "url_suffix": "_en",
-    "url_keywords": [
+    "rss_keywords": [
       "environment",
       "chemical",
       "pfas",
@@ -262,23 +313,26 @@
       "clp",
       "mercury",
       "pollution",
-      "green-deal",
+      "green deal",
       "sustainab",
       "toxic",
       "hazardous",
-      "water-resilience"
+      "water resilience"
     ],
+    "gnews_query": "site:commission.europa.eu (chemical OR PFAS OR REACH OR mercury OR pollution) when:180d",
     "max_pages": 15
   },
   {
     "name": "歐盟執委會環境總署 EC",
     "region": "歐盟",
-    "mode": "sitemap",
+    "mode": "rss",
+    "rss_url": "https://environment.ec.europa.eu/node/686/rss_en",
     "sitemap_url": "https://environment.ec.europa.eu/sitemap.xml",
     "display_url": "https://environment.ec.europa.eu/topics/chemicals_en",
     "allowed_host": "environment.ec.europa.eu",
-    "allowed_prefixes": ["/news/", "/topics/chemicals"],
-    "max_pages": 0
+    "allowed_prefixes": ["/node/686/rss_en", "/news/", "/topics/chemicals"],
+    "gnews_query": "site:environment.ec.europa.eu (chemical OR PFAS OR REACH OR mercury OR pollution) when:180d",
+    "max_pages": 15
   },
   {
     "name": "歐盟官方入口 European Union",
@@ -294,6 +348,7 @@
       "/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-environment-agency"
     ],
     "url_suffix": "_en",
+    "gnews_query": "site:european-union.europa.eu (environment OR chemical OR PFAS) when:180d",
     "max_pages": 15
   }
 ]

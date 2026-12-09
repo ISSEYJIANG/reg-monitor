@@ -3899,7 +3899,7 @@
         return {
           status: "manual_review",
           label: s.health_label || "手動檢視",
-          note: s.health_note || "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
+          note: s.health_note || "官網設防爬蟲或瀏覽器驗證（冷卻期間跳過直連）",
           linkLabel: s.manual_link_label || "請點擊開啟官網 ↗",
         };
       }
@@ -3907,18 +3907,36 @@
       const rawNote = String(s.health_note || "");
       const httpCode = Number(s.http_status || 0);
       const runCount = s.last_run_count != null ? Number(s.last_run_count) : Number(s.page_count || 0);
+      const fetchChannel = String(s.fetch_channel || "").toLowerCase();
+      const isHealthyIndirect =
+        s.health_status === "ok" &&
+        runCount > 0 &&
+        (["official_rss", "official_api", "google_news_rss"].includes(fetchChannel) || httpCode === 304);
+
+      if (isHealthyIndirect) {
+        return {
+          status: "ok",
+          label: s.health_label || "正常",
+          note: rawNote || "正常（HTTP 200）",
+        };
+      }
+
       const isCriticalErr =
         s.health_status === "error" ||
         runCount <= 0 ||
         (s.last_run_count == null && Number(s.page_count || 0) <= 0) ||
-        [202, 403, 404, 500, 502, 503, 504].includes(httpCode) ||
-        /HTTP\s*(202|403|404)|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0/i.test(rawNote);
+        [202, 403, 404, 410, 429, 500, 502, 503, 504].includes(httpCode) ||
+        /HTTP\s*(202|403|404|410|429|502|503)|官網頁面異動|官網暫時無法連線|AWS\s*WAF|[防反]爬蟲驗證|Timeout|連線逾時|抓到頁面數為\s*0/i.test(rawNote);
 
       if (isCriticalErr) {
         return {
           status: "error",
           label: "連線異常",
-          note: rawNote || (httpCode === 403 ? "HTTP 403 遭官網防火牆阻擋" : (httpCode === 404 ? "HTTP 404 網址已失效" : "抓到頁面數為 0")),
+          note: rawNote || (
+            httpCode === 404 || httpCode === 410
+              ? `官網頁面異動（${httpCode}）`
+              : (httpCode === 502 || httpCode === 503 ? `HTTP ${httpCode} 官網暫時無法連線` : "抓到頁面數為 0")
+          ),
         };
       }
       if (s.health_status === "warning") {

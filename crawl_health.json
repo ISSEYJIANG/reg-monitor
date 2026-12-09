@@ -1,23 +1,32 @@
 {
-  "checked_at": "2026-12-09 09:59",
+  "checked_at": "2026-12-09 11:19",
   "sources": {
     "水俣公約 Minamata Convention": {
       "source": "水俣公約 Minamata Convention",
-      "mode": "sitemap",
+      "mode": "rss",
+      "fetch_channel": "official_rss",
       "status": "ok",
       "label": "正常",
-      "note": "正常（HTTP 200）",
+      "note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "observed_count": 805,
-      "prev_success_count": 803,
-      "last_success_count": 805,
+      "observed_count": 10,
+      "prev_success_count": 0,
+      "last_success_count": 10,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "entry_validators": {
+        "https://minamataconvention.org/en/rss.xml": {
+          "etag": "W/\"1796785102\"",
+          "last_modified": "Wed, 09 Dec 2026 02:58:22 GMT"
+        }
+      }
     },
     "斯德哥爾摩公約": {
       "source": "斯德哥爾摩公約",
       "mode": "crawl",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -27,11 +36,13 @@
       "last_success_count": 99,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "美國 US EPA": {
       "source": "美國 US EPA",
       "mode": "sitemap",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -41,39 +52,55 @@
       "last_success_count": 1036,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "entry_validators": {
+        "https://www.epa.gov/sitemap.xml": {
+          "etag": "W/\"1796786729\"",
+          "last_modified": "Wed, 09 Dec 2026 03:25:29 GMT"
+        }
+      }
     },
     "美國聯邦公報 Federal Register": {
       "source": "美國聯邦公報 Federal Register",
       "mode": "api",
+      "fetch_channel": "official_api",
       "status": "ok",
       "label": "正常",
-      "note": "正常（HTTP 200）",
+      "note": "運作正常（官方 API）",
       "http_status": 200,
       "observed_count": 15,
       "prev_success_count": 15,
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "美國國會法案 Congress.gov (H.R. 8016)": {
       "source": "美國國會法案 Congress.gov (H.R. 8016)",
       "mode": "probe_crawl",
-      "status": "manual_review",
-      "label": "手動檢視",
-      "note": "官網設 Cloudflare 瀏覽器驗證（系統定期單次禮貌探測，未放寬時請直達檢視 H.R. 8016 All Actions）",
-      "http_status": 403,
-      "observed_count": 0,
+      "fetch_channel": "google_news_rss",
+      "status": "ok",
+      "label": "正常",
+      "note": "運作正常（Google News 備援）",
+      "http_status": 200,
+      "direct_http_status": 403,
+      "observed_count": 1,
       "prev_success_count": 0,
-      "last_success_count": 0,
+      "last_success_count": 1,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "diagnosis": "anti_bot_block",
+      "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Cloudflare）",
+      "cooldown_until": "2026-12-16 11:25",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "checked_at": "2026-12-09 11:19"
     },
     "韓國國家法令情報中心": {
       "source": "韓國國家法令情報中心",
       "mode": "fixed_pages",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -83,11 +110,13 @@
       "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "韓國化學物質安全院 NICS": {
       "source": "韓國化學物質安全院 NICS",
       "mode": "board",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -97,11 +126,13 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "韓國 K-REACH 資訊系統": {
       "source": "韓國 K-REACH 資訊系統",
       "mode": "board",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -111,76 +142,57 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "澳洲環境部 IChEMS": {
       "source": "澳洲環境部 IChEMS",
       "mode": "crawl",
-      "status": "error",
-      "label": "連線異常",
-      "note": "連線逾時 Timeout",
-      "http_status": 200,
-      "observed_count": 13,
-      "prev_success_count": 20,
-      "last_success_count": 20,
-      "failure_count": 6,
-      "errors": [
-        {
-          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management",
-          "http_status": null,
-          "error_type": "timeout",
-          "reason": "連線逾時 Timeout"
-        },
-        {
-          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/pfas",
-          "http_status": null,
-          "error_type": "timeout",
-          "reason": "連線逾時 Timeout"
-        },
-        {
-          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/chemical-assessments",
-          "http_status": null,
-          "error_type": "timeout",
-          "reason": "連線逾時 Timeout"
-        },
-        {
-          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/compliance",
-          "http_status": null,
-          "error_type": "timeout",
-          "reason": "連線逾時 Timeout"
-        },
-        {
-          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/australian-pbt-criteria",
-          "http_status": null,
-          "error_type": "timeout",
-          "reason": "連線逾時 Timeout"
-        },
-        {
-          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-minimum-standards",
-          "http_status": null,
-          "error_type": "timeout",
-          "reason": "連線逾時 Timeout"
-        }
-      ],
-      "checked_at": "2026-12-09 09:59"
-    },
-    "澳洲工業化學品署 AICIS": {
-      "source": "澳洲工業化學品署 AICIS",
-      "mode": "sitemap",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
       "http_status": 200,
-      "observed_count": 286,
-      "prev_success_count": 286,
-      "last_success_count": 286,
+      "observed_count": 20,
+      "prev_success_count": 20,
+      "last_success_count": 20,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "entry_validators": {
+        "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard": {
+          "etag": "\"1796786867\"",
+          "last_modified": "Wed, 09 Dec 2026 03:27:47 GMT"
+        }
+      }
+    },
+    "澳洲工業化學品署 AICIS": {
+      "source": "澳洲工業化學品署 AICIS",
+      "mode": "rss",
+      "fetch_channel": "official_rss",
+      "status": "ok",
+      "label": "正常",
+      "note": "運作正常（官方 RSS）",
+      "http_status": 200,
+      "observed_count": 15,
+      "prev_success_count": 0,
+      "last_success_count": 15,
+      "failure_count": 0,
+      "errors": [],
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "entry_validators": {
+        "https://www.industrialchemicals.gov.au/news/rss.xml": {
+          "etag": "\"1796786934\"",
+          "last_modified": "Wed, 09 Dec 2026 03:28:54 GMT"
+        }
+      }
     },
     "日本製品評價技術基盤機構 NITE": {
       "source": "日本製品評價技術基盤機構 NITE",
       "mode": "fixed_pages",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -190,123 +202,164 @@
       "last_success_count": 4,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "日本厚生勞動省 MHLW": {
       "source": "日本厚生勞動省 MHLW",
-      "mode": "fixed_pages",
+      "mode": "rss",
+      "fetch_channel": "official_rss",
       "status": "ok",
       "label": "正常",
-      "note": "正常（HTTP 200）",
+      "note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "observed_count": 12,
-      "prev_success_count": 12,
-      "last_success_count": 12,
+      "observed_count": 137,
+      "prev_success_count": 0,
+      "last_success_count": 137,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "entry_validators": {
+        "https://www.mhlw.go.jp/stf/news.rdf": {
+          "etag": "\"f04b-6622a75e05c4f\"",
+          "last_modified": "Wed, 09 Dec 2026 02:46:06 GMT"
+        }
+      }
     },
     "日本環境省 MOE": {
       "source": "日本環境省 MOE",
       "mode": "board",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
       "http_status": 200,
       "observed_count": 8,
-      "prev_success_count": 9,
+      "prev_success_count": 8,
       "last_success_count": 8,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "entry_validators": {
+        "https://www.env.go.jp/press/chemi/index.html": {
+          "etag": "\"6fd2619dff89f84c1ab5ec6cba1943ea\"",
+          "last_modified": "Mon, 07 Dec 2026 07:09:05 GMT"
+        }
+      }
     },
     "日本經濟產業省 METI": {
       "source": "日本經濟產業省 METI",
       "mode": "probe_crawl",
-      "status": "manual_review",
-      "label": "手動檢視",
-      "note": "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）",
-      "http_status": 202,
+      "fetch_channel": "google_news_rss",
+      "status": "ok",
+      "label": "正常",
+      "note": "運作正常（Google News 備援）",
+      "http_status": 200,
+      "direct_http_status": 202,
       "observed_count": 6,
       "prev_success_count": 47,
-      "last_success_count": 47,
+      "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "diagnosis": "anti_bot_block",
+      "diagnosis_reason": "防爬蟲封鎖（HTTP 202 AWS WAF）",
+      "cooldown_until": "2026-12-16 11:29",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "checked_at": "2026-12-09 11:19"
     },
     "歐洲化學品管理局 ECHA": {
       "source": "歐洲化學品管理局 ECHA",
       "mode": "probe_crawl",
-      "status": "manual_review",
-      "label": "手動檢視",
-      "note": "官網設 Azure WAF 驗證擋板（系統定期單次禮貌探測，未放寬時請直達檢視 REACH / CLP 德英文動態）",
-      "http_status": 403,
-      "observed_count": 0,
+      "fetch_channel": "google_news_rss",
+      "status": "ok",
+      "label": "正常",
+      "note": "運作正常（Google News 備援）",
+      "http_status": 200,
+      "direct_http_status": 403,
+      "observed_count": 6,
       "prev_success_count": 0,
-      "last_success_count": 0,
+      "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "diagnosis": "anti_bot_block",
+      "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Azure WAF）",
+      "cooldown_until": "2026-12-16 11:29",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "checked_at": "2026-12-09 11:19"
     },
     "歐盟官方公報網 EUR-Lex": {
       "source": "歐盟官方公報網 EUR-Lex",
       "mode": "api",
+      "fetch_channel": "official_api",
       "status": "ok",
       "label": "正常",
-      "note": "正常（HTTP 200）",
+      "note": "運作正常（官方 API）",
       "http_status": 200,
       "observed_count": 15,
       "prev_success_count": 15,
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "歐盟化學品資料庫 ECHA Chem": {
       "source": "歐盟化學品資料庫 ECHA Chem",
       "mode": "probe_crawl",
+      "fetch_channel": "manual_review",
       "status": "manual_review",
       "label": "手動檢視",
-      "note": "官網採動態前端應用程式渲染（需瀏覽器互動查詢資料庫更新與清單變動，系統定期禮貌探測）",
+      "note": "官網採動態前端渲染或瀏覽器驗證（無法直連靜態解析）｜冷卻至 2026-12-16｜最後探測：2026-12-09 11:19",
       "http_status": 200,
       "observed_count": 0,
       "prev_success_count": 0,
       "last_success_count": 0,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "diagnosis": "spa_dynamic",
+      "diagnosis_reason": "官網採動態前端渲染或瀏覽器驗證（無法直連靜態解析）",
+      "cooldown_until": "2026-12-16 11:29",
+      "last_direct_probe_at": "2026-12-09 11:19",
+      "checked_at": "2026-12-09 11:19"
     },
     "歐盟執委會 European Commission": {
       "source": "歐盟執委會 European Commission",
-      "mode": "sitemap",
+      "mode": "rss",
+      "fetch_channel": "official_rss",
       "status": "ok",
       "label": "正常",
-      "note": "正常（HTTP 200）",
+      "note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "observed_count": 90,
-      "prev_success_count": 90,
-      "last_success_count": 90,
+      "observed_count": 30,
+      "prev_success_count": 0,
+      "last_success_count": 30,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "歐盟執委會環境總署 EC": {
       "source": "歐盟執委會環境總署 EC",
-      "mode": "sitemap",
+      "mode": "rss",
+      "fetch_channel": "official_rss",
       "status": "ok",
       "label": "正常",
-      "note": "正常（HTTP 200）",
+      "note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "observed_count": 831,
-      "prev_success_count": 827,
-      "last_success_count": 831,
+      "observed_count": 15,
+      "prev_success_count": 0,
+      "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     },
     "歐盟官方入口 European Union": {
       "source": "歐盟官方入口 European Union",
       "mode": "sitemap",
+      "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
       "note": "正常（HTTP 200）",
@@ -316,16 +369,17 @@
       "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-09 09:59"
+      "checked_at": "2026-12-09 11:19",
+      "last_direct_probe_at": "2026-12-09 11:19"
     }
   },
   "ai_audit": {
-    "changed_pages_detected": 26,
-    "ai_attempted": 26,
-    "ai_succeeded": 26,
-    "ai_irrelevant_filtered": 10,
-    "ai_relevant_matched": 16,
-    "ai_archived": 13,
+    "changed_pages_detected": 38,
+    "ai_attempted": 38,
+    "ai_succeeded": 38,
+    "ai_irrelevant_filtered": 16,
+    "ai_relevant_matched": 22,
+    "ai_archived": 17,
     "ai_failed": 0,
     "completion_rate": 100.0,
     "failures": []

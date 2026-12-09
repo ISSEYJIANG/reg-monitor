@@ -1682,25 +1682,35 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             mode = str(s.get("mode", "crawl"))
             target_url = str(
                 s.get("display_url")
-                or (s.get("sitemap_url") if mode == "sitemap" else (s.get("api_url") if mode == "api" else s.get("start_url", "")))
+                or (
+                    s.get("rss_url")
+                    if mode == "rss"
+                    else (
+                        s.get("sitemap_url")
+                        if mode == "sitemap"
+                        else (s.get("api_url") if mode == "api" else s.get("start_url", ""))
+                    )
+                )
             )
             safe_url = html.escape(target_url)
             prefixes = s.get("allowed_prefixes") or []
             prefix_str = "、".join(prefixes) if prefixes else "全站核心區塊"
-            if mode == "probe_crawl":
-                mode_desc = f"單次禮貌探測／自動恢復（路徑：{prefix_str}）"
+            if mode == "rss":
+                mode_desc = f"官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：{prefix_str}）"
+            elif mode == "probe_crawl":
+                mode_desc = f"單次探測＋熔斷冷卻／Google News 備援（路徑：{prefix_str}）"
             elif mode == "manual":
                 mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
             elif mode == "api":
                 mode_desc = f"官方開放 API 巡查（路徑：{prefix_str}）"
             elif mode == "fixed_pages":
-                mode_desc = f"專區定點巡查（路徑：{prefix_str}）"
+                mode_desc = f"專區定點巡查（支援 ETag / 304｜路徑：{prefix_str}）"
             elif mode == "sitemap":
-                mode_desc = f"Sitemap 智慧比對（路徑：{prefix_str}）"
+                mode_desc = f"Sitemap 智慧比對（支援 ETag / 304｜路徑：{prefix_str}）"
             elif mode == "board":
-                mode_desc = f"官方公告列表巡查（路徑：{prefix_str}）"
+                mode_desc = f"官方公告列表巡查（支援 ETag / 304｜路徑：{prefix_str}）"
             else:
-                mode_desc = f"專區爬蟲巡查（路徑：{prefix_str}）"
+                mode_desc = f"專區爬蟲巡查（支援 ETag / 304｜路徑：{prefix_str}）"
             definition = SOURCE_DEFINITIONS.get(
                 str(s.get("name", "")),
                 "監測該官方機構發布之 PFAS、POPs、汞、內分泌干擾物與化學品管制法規異動。",

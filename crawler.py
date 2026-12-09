@@ -20,8 +20,9 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import parse_qsl, quote, unquote, urlencode, urljoin, urlparse, urlunparse
+from urllib.parse import parse_qsl, quote, quote_plus, unquote, urlencode, urljoin, urlparse, urlunparse
 
 try:
     from zoneinfo import ZoneInfo
@@ -57,6 +58,10 @@ ARCHIVE_PATH = BASE_DIR / "archive.csv"
 LOG_PATH = BASE_DIR / "last_run.log"
 DASHBOARD_URL = "https://ISSEYJIANG.github.io/reg-monitor/"
 REQUEST_TIMEOUT = 20
+COOLDOWN_DAYS = 7
+TRANSIENT_RETRY_WAIT = 30
+TRANSIENT_MAX_RETRIES = 1
+TRANSIENT_SOURCE_BUDGET = 2
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -135,10 +140,58 @@ def normalize_text(value: str) -> str:
     return WHITESPACE_RE.sub(" ", value).strip()
 
 
+ENG_MONTH_MAP = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+ENG_DMY_RE = re.compile(
+    r"\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(20\d{2})\b",
+    re.IGNORECASE,
+)
+ENG_MDY_RE = re.compile(
+    r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(20\d{2})\b",
+    re.IGNORECASE,
+)
+
+
+def parse_taipei_dt(raw: str) -> datetime | None:
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    normalized = text.replace("Z", "+00:00") if text.endswith("Z") else text
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        dt = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                dt = datetime.strptime(text[:19], fmt)
+                break
+            except ValueError:
+                dt = None
+        if dt is None:
+            return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=TAIPEI_TZ)
+    return dt.astimezone(TAIPEI_TZ)
+
+
 def extract_iso_date(raw: str) -> str:
     if not raw:
         return ""
-    text = str(raw).translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+    text = str(raw).translate(str.maketrans("０１２３４５６７８９", "0123456789")).strip()
     m = ISO_DATE_RE.search(text)
     if m:
         return m.group(1)
@@ -151,6 +204,24 @@ def extract_iso_date(raw: str) -> str:
     m_dot = DOT_DATE_RE.search(text)
     if m_dot:
         return f"{int(m_dot.group(1)):04d}-{int(m_dot.group(2)):02d}-{int(m_dot.group(3)):02d}"
+    try:
+        dt_rfc = parsedate_to_datetime(text)
+        if dt_rfc is not None:
+            return dt_rfc.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    m_dmy = ENG_DMY_RE.search(text)
+    if m_dmy:
+        day, mon_s, yr = int(m_dmy.group(1)), m_dmy.group(2).lower(), int(m_dmy.group(3))
+        mon = ENG_MONTH_MAP.get(mon_s)
+        if mon:
+            return f"{yr:04d}-{mon:02d}-{day:02d}"
+    m_mdy = ENG_MDY_RE.search(text)
+    if m_mdy:
+        mon_s, day, yr = m_mdy.group(1).lower(), int(m_mdy.group(2)), int(m_mdy.group(3))
+        mon = ENG_MONTH_MAP.get(mon_s)
+        if mon:
+            return f"{yr:04d}-{mon:02d}-{day:02d}"
     return ""
 
 
@@ -583,21 +654,25 @@ def classify_fetch_error(
             except (TypeError, ValueError):
                 code = None
         if code is None:
-            m = re.search(r"\b(400|401|403|404|407|408|429|500|502|503|504)\b", str(exc))
+            m = re.search(r"\b(400|401|403|404|407|408|410|429|500|502|503|504)\b", str(exc))
             if m:
                 code = int(m.group(1))
 
     if code is not None:
         if code == 403:
-            return code, "http_403", "HTTP 403 遭官網防火牆阻擋"
-        if code == 404:
-            return code, "http_404", "HTTP 404 網址已失效"
+            return code, "anti_bot_block", "防爬蟲封鎖（HTTP 403 Access Denied）"
         if code == 429:
-            return code, "http_429", "HTTP 429 請求過於頻繁遭限流"
+            return code, "anti_bot_block", "防爬蟲封鎖（HTTP 429 請求限流）"
+        if code == 404:
+            return code, "url_not_found", "官網頁面異動（404）"
+        if code == 410:
+            return code, "url_not_found", "官網頁面異動（410）"
         if code in (401, 407):
             return code, f"http_{code}", f"HTTP {code} 存取權限受限"
-        if code in (500, 502, 503, 504):
-            return code, f"http_{code}", f"HTTP {code} 官網伺服器異常"
+        if code in (502, 503):
+            return code, "transient_server_error", f"HTTP {code} 官網暫時無法連線"
+        if code in (500, 504):
+            return code, f"http_{code}", f"HTTP {code} 官網暫時無法連線"
         if code >= 400:
             return code, f"http_{code}", f"HTTP {code} 請求異常"
 
@@ -605,7 +680,7 @@ def classify_fetch_error(
         exc_name = type(exc).__name__.lower()
         msg = str(exc).lower()
         if "timeout" in exc_name or "timed out" in msg or "timeout" in msg:
-            return None, "timeout", "連線逾時 Timeout"
+            return None, "timeout", "連線逾時（Timeout）官網暫時無法連線"
         if "ssl" in exc_name or "certificate" in msg or "ssl" in msg:
             return None, "ssl_error", "SSL 憑證驗證異常"
         if any(k in msg for k in ("name or service", "getaddrinfo", "nodename", "dns", "resolve")):
@@ -613,15 +688,20 @@ def classify_fetch_error(
         if any(k in exc_name for k in ("connection", "connect")) or any(
             k in msg for k in ("connection", "refused", "reset", "unreachable")
         ):
-            return None, "connection_error", "連線中斷或遭官網拒絕"
+            return None, "connection_error", "連線中斷（官網暫時無法連線）"
         return None, "unknown_error", f"抓取異常（{type(exc).__name__}）"
 
     return None, "unknown_error", "未知連線異常"
 
 
 CRITICAL_ERROR_TYPES = {
+    "anti_bot_block",
+    "url_not_found",
+    "transient_server_error",
     "http_403",
     "http_404",
+    "http_410",
+    "http_429",
     "waf_challenge",
     "timeout",
     "dns_error",
@@ -633,49 +713,204 @@ CRITICAL_ERROR_TYPES = {
     "http_504",
 }
 
+ANTI_BOT_BODY_PATTERNS: list[tuple[str, re.Pattern]] = [
+    ("Cloudflare", re.compile(r"(<title>\s*just a moment|cf-turnstile|challenge-platform|cloudflare\s+ray\s+id|attention required!\s*\|\s*cloudflare)", re.IGNORECASE)),
+    ("Azure WAF", re.compile(r"(<title>\s*azure waf|the requested url was rejected|support id is:|request rejected)", re.IGNORECASE)),
+    ("AWS WAF", re.compile(r"(awswaf|gokuprops|aws-waf-captcha)", re.IGNORECASE)),
+    ("Captcha 驗證", re.compile(r"(captcha|verify you are human|are you a robot|human verification|hcaptcha|recaptcha)", re.IGNORECASE)),
+    ("Access Denied", re.compile(r"(<title>\s*access denied|access denied\s*[-–|]|you don't have permission to access|403 forbidden|error 1020|bot protection|incapsula incident id)", re.IGNORECASE)),
+]
+
 
 def is_waf_challenge_response(resp) -> bool:
-    """偵測官網是否回傳 AWS WAF / Cloudflare / Azure WAF 反爬蟲驗證閘門。"""
-    waf_hdr = str(resp.headers.get("x-amzn-waf-action") or "").lower()
+    """偵測官網是否回傳 AWS WAF / Cloudflare / Azure WAF / Captcha / Access Denied 反爬蟲驗證閘門。"""
+    diag = diagnose_response(resp)
+    return diag["category"] == "anti_bot_block"
+
+
+def diagnose_response(resp) -> dict:
+    """自動病因診斷引擎（依 HTTP 狀態碼、回應標頭與頁面內容特徵分類，決定是否熔斷或容錯補抓）。"""
+    status_code = int(getattr(resp, "status_code", 0) or 0)
+    headers = getattr(resp, "headers", None) or {}
+    waf_hdr = str(headers.get("x-amzn-waf-action") or "").lower()
+    cf_hdr = str(headers.get("cf-mitigated") or "").lower()
+    content_bytes = getattr(resp, "content", b"") or b""
+    snippet = ""
+    if status_code != 304:
+        try:
+            snippet = (getattr(resp, "text", "") or "")[:4000]
+        except Exception:
+            snippet = ""
+
+    # 1. 條件式請求無異動（HTTP 304 Not Modified）
+    if status_code == 304:
+        return {
+            "category": "not_modified",
+            "http_status": 304,
+            "error_type": "not_modified",
+            "reason": "無異動（HTTP 304）",
+            "should_circuit_break": False,
+            "allow_transient_retry": False,
+        }
+
+    # 2. 防爬蟲封鎖（HTTP 403 / 429 / WAF 標頭 / 202 AWS WAF / 頁面含 Cloudflare / Access Denied / Captcha 特徵）→ 立即熔斷、零重試
+    matched_vendor = ""
     if "challenge" in waf_hdr or "captcha" in waf_hdr:
-        return True
-    cf_hdr = str(resp.headers.get("cf-mitigated") or "").lower()
-    if "challenge" in cf_hdr:
-        return True
-    status_code = getattr(resp, "status_code", None)
-    snippet = (getattr(resp, "text", "") or "")[:2000].lower()
-    if status_code == 202 and len(getattr(resp, "content", b"") or b"") < 5000:
-        if "awswaf" in snippet or "gokuprops" in snippet or "captcha" in snippet:
-            return True
+        matched_vendor = "AWS WAF"
+    elif "challenge" in cf_hdr:
+        matched_vendor = "Cloudflare"
+    else:
+        # 對於 200 正常長正文頁面（> 25KB）避免因頁尾隱私權提及 captcha/cloudflare 誤判
+        should_scan_body = (
+            status_code in (202, 403, 429)
+            or len(content_bytes) < 25000
+        )
+        if should_scan_body and snippet:
+            for vendor, pat in ANTI_BOT_BODY_PATTERNS:
+                if pat.search(snippet):
+                    matched_vendor = vendor
+                    break
+
+    if status_code == 429:
+        detail = f"防爬蟲封鎖（HTTP 429 {matched_vendor or '請求限流'}）"
+        return {
+            "category": "anti_bot_block",
+            "http_status": 429,
+            "error_type": "anti_bot_block",
+            "reason": detail,
+            "should_circuit_break": True,
+            "allow_transient_retry": False,
+        }
     if status_code == 403:
-        if any(
-            sig in snippet
-            for sig in (
-                "<title>just a moment...</title>",
-                "challenge-platform",
-                "cf-turnstile",
-                "<title>azure waf</title>",
-                "request rejected",
-                "the requested url was rejected",
-            )
-        ):
-            return True
-    return False
+        detail = f"防爬蟲封鎖（HTTP 403 {matched_vendor or 'Access Denied'}）"
+        return {
+            "category": "anti_bot_block",
+            "http_status": 403,
+            "error_type": "anti_bot_block",
+            "reason": detail,
+            "should_circuit_break": True,
+            "allow_transient_retry": False,
+        }
+    if status_code == 202 and (matched_vendor or len(content_bytes) < 5000):
+        detail = f"防爬蟲封鎖（HTTP 202 {matched_vendor or 'AWS WAF 瀏覽器驗證'}）"
+        return {
+            "category": "anti_bot_block",
+            "http_status": 202,
+            "error_type": "anti_bot_block",
+            "reason": detail,
+            "should_circuit_break": True,
+            "allow_transient_retry": False,
+        }
+    if matched_vendor:
+        detail = f"防爬蟲封鎖（HTTP {status_code} {matched_vendor}）"
+        return {
+            "category": "anti_bot_block",
+            "http_status": status_code,
+            "error_type": "anti_bot_block",
+            "reason": detail,
+            "should_circuit_break": True,
+            "allow_transient_retry": False,
+        }
+
+    # 3. 網址失效（HTTP 404 / 410）→ 立即停止重試，直接標註官網頁面異動
+    if status_code in (404, 410):
+        return {
+            "category": "url_not_found",
+            "http_status": status_code,
+            "error_type": "url_not_found",
+            "reason": f"官網頁面異動（{status_code}）",
+            "should_circuit_break": False,
+            "allow_transient_retry": False,
+        }
+
+    # 4. 伺服器暫時波動（HTTP 502 / 503）→ 允許間隔 30 秒最多補抓 1 次
+    if status_code in (502, 503):
+        return {
+            "category": "transient_server_error",
+            "http_status": status_code,
+            "error_type": "transient_server_error",
+            "reason": f"HTTP {status_code} 官網暫時無法連線",
+            "should_circuit_break": False,
+            "allow_transient_retry": True,
+        }
+
+    # 5. 其他 4xx / 5xx 錯誤 → 不盲目重試
+    if status_code >= 400:
+        code, err_type, reason = classify_fetch_error(status_code=status_code)
+        return {
+            "category": "other_error",
+            "http_status": code,
+            "error_type": err_type,
+            "reason": reason,
+            "should_circuit_break": False,
+            "allow_transient_retry": False,
+        }
+
+    return {
+        "category": "ok",
+        "http_status": status_code,
+        "error_type": "",
+        "reason": f"正常（HTTP {status_code}）",
+        "should_circuit_break": False,
+        "allow_transient_retry": False,
+    }
+
+
+def diagnose_exception(exc: Exception) -> dict:
+    """將網路連線例外轉為標準化病因（僅 Timeout 歸類為 transient_server_error 允許 30 秒後補抓 1 次）。"""
+    code, err_type, reason = classify_fetch_error(exc=exc)
+    if code in (403, 429):
+        return {
+            "category": "anti_bot_block",
+            "http_status": code,
+            "error_type": "anti_bot_block",
+            "reason": reason,
+            "should_circuit_break": True,
+            "allow_transient_retry": False,
+        }
+    if code in (404, 410):
+        return {
+            "category": "url_not_found",
+            "http_status": code,
+            "error_type": "url_not_found",
+            "reason": f"官網頁面異動（{code}）",
+            "should_circuit_break": False,
+            "allow_transient_retry": False,
+        }
+    if err_type == "timeout" or code in (502, 503):
+        return {
+            "category": "transient_server_error",
+            "http_status": code,
+            "error_type": "timeout" if err_type == "timeout" else "transient_server_error",
+            "reason": reason,
+            "should_circuit_break": False,
+            "allow_transient_retry": True,
+        }
+    return {
+        "category": "other_error",
+        "http_status": code,
+        "error_type": err_type,
+        "reason": reason,
+        "should_circuit_break": False,
+        "allow_transient_retry": False,
+    }
 
 
 def _find_critical_error(errors: list[dict]) -> dict | None:
-    """依優先級找出最關鍵的紅燈連線錯誤（HTTP 403 > HTTP 404 > WAF 驗證 > Timeout > 其他連線異常）。"""
-    for target_type in ("http_403", "http_404", "waf_challenge", "timeout"):
+    """依優先級找出最關鍵的連線錯誤（防爬蟲封鎖 > 網址失效 404/410 > 暫時波動/Timeout > 其他連線異常）。"""
+    for target_type in ("anti_bot_block", "url_not_found", "http_403", "http_404", "http_410", "waf_challenge", "transient_server_error", "timeout"):
         for err in errors:
             if err.get("error_type") == target_type or (
                 target_type == "http_403" and err.get("http_status") == 403
             ) or (
                 target_type == "http_404" and err.get("http_status") == 404
+            ) or (
+                target_type == "http_410" and err.get("http_status") == 410
             ):
                 return err
     for err in errors:
         if err.get("error_type") in CRITICAL_ERROR_TYPES or (
-            isinstance(err.get("http_status"), int) and err["http_status"] in (403, 404, 500, 502, 503, 504)
+            isinstance(err.get("http_status"), int) and err["http_status"] in (403, 404, 410, 429, 500, 502, 503, 504)
         ):
             return err
     return None
@@ -691,12 +926,16 @@ def evaluate_source_health(
     entry_errors: list[dict],
     page_errors: list[dict],
     checked_at: str,
+    fetch_channel: str = "direct_html",
+    not_modified_entry: bool = False,
+    not_modified_pages: int = 0,
+    entry_validators: dict | None = None,
+    diagnosis: str = "",
+    diagnosis_reason: str = "",
+    cooldown_until: str = "",
+    last_direct_probe_at: str = "",
 ) -> dict:
-    """綜合連線狀態、空內容、HTTP 錯誤碼與 50% 數量暴跌規則，產出單一機構健康度稽核紀錄。
-
-    狀態燈號優先級：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
-    只要偵測到 HTTP 403、HTTP 404、連線逾時或抓取頁數為 0，一律優先判定為紅燈「連線異常」。
-    """
+    """綜合連線狀態、304 條件式無異動、病因分類、HTTP 錯誤碼與 50% 數量暴跌規則，產出單一機構健康度稽核紀錄。"""
     all_errors = entry_errors + page_errors
     critical_err = _find_critical_error(all_errors)
     primary_err = critical_err or (entry_errors[0] if entry_errors else (page_errors[0] if page_errors else None))
@@ -709,8 +948,17 @@ def evaluate_source_health(
 
     is_drop = prev_success_count > 0 and observed_count < prev_success_count * 0.5
 
-    # 1. 最高優先級：紅燈（連線異常）— 抓到 0 頁、偵測到 403/404/Timeout 等重大連線錯誤、或入口失敗
-    if (
+    # 0. 條件式請求無異動（HTTP 304 Not Modified）→ 直接判定綠燈「正常」
+    if not_modified_entry and not all_errors:
+        status = "ok"
+        label = "正常"
+        http_status = 304
+        if fetch_channel == "official_rss":
+            note = "運作正常（官方 RSS｜無異動 HTTP 304）"
+        else:
+            note = "無異動（HTTP 304）"
+    # 1. 最高優先級：紅燈（連線異常）— 抓到 0 頁、偵測到 404/410/502/503/Timeout 等重大連線錯誤、或入口失敗
+    elif (
         observed_count == 0
         or critical_err is not None
         or (entry_errors and (http_status is None or http_status >= 400))
@@ -719,11 +967,23 @@ def evaluate_source_health(
         label = "連線異常"
         if primary_err:
             note = primary_err["reason"]
+            if not diagnosis:
+                diagnosis = str(primary_err.get("error_type") or "")
+            if not diagnosis_reason:
+                diagnosis_reason = str(primary_err.get("reason") or "")
         elif http_status and http_status >= 400:
-            _, _, note = classify_fetch_error(status_code=http_status)
+            _, err_t, note = classify_fetch_error(status_code=http_status)
+            if not diagnosis:
+                diagnosis = err_t
+            if not diagnosis_reason:
+                diagnosis_reason = note
         else:
-            note = "抓到頁面數為 0（疑似被阻擋或網址失效）"
-        if is_drop:
+            note = "抓到頁面數為 0（疑似官網改版或連線異常）"
+            if not diagnosis:
+                diagnosis = "empty_result"
+            if not diagnosis_reason:
+                diagnosis_reason = note
+        if is_drop and "404" not in note and "410" not in note:
             note += f"（本次僅抓到 {observed_count:,} 頁／上次 {prev_success_count:,} 頁，已保留既有基準）"
     # 2. 次高優先級：橘燈（數量驟減）— 無重大連線錯誤，但本次數量低於上次 50%
     elif is_drop:
@@ -735,21 +995,33 @@ def evaluate_source_health(
         )
         if primary_err:
             note += f"；另偵測到 {primary_err['reason']}"
-    # 3. 綠燈（正常）
+    # 3. 綠燈（正常）— 依實際抓取通道標示
     else:
         status = "ok"
         label = "正常"
         code_display = http_status if http_status else 200
-        if page_errors:
-            note = f"正常（HTTP {code_display}，另有 {len(page_errors):,} 筆子頁內容略過）"
+        if fetch_channel == "official_rss":
+            note = "運作正常（官方 RSS｜無異動 HTTP 304）" if code_display == 304 else "運作正常（官方 RSS）"
+        elif fetch_channel == "official_api":
+            note = "運作正常（官方 API）"
+        elif fetch_channel == "google_news_rss":
+            note = "運作正常（Google News 備援）"
+        elif not_modified_pages > 0 and not_modified_pages >= observed_count and observed_count > 0:
+            http_status = 304
+            note = f"無異動（HTTP 304，共驗證 {not_modified_pages:,} 頁）"
+        elif not_modified_pages > 0:
+            note = f"正常（HTTP {code_display}，其中 {not_modified_pages:,} 頁無異動 304）"
+        elif page_errors:
+            note = f"正常（HTTP {code_display}，另有 {len(page_errors):,} 筆子頁略過）"
         else:
             note = f"正常（HTTP {code_display}）"
 
     next_baseline = observed_count if (status == "ok" and observed_count > 0) else prev_success_count
 
-    return {
+    rec: dict = {
         "source": source_name,
         "mode": mode,
+        "fetch_channel": fetch_channel,
         "status": status,
         "label": label,
         "note": note,
@@ -761,6 +1033,17 @@ def evaluate_source_health(
         "errors": all_errors[:10],
         "checked_at": checked_at,
     }
+    if diagnosis:
+        rec["diagnosis"] = diagnosis
+    if diagnosis_reason:
+        rec["diagnosis_reason"] = diagnosis_reason
+    if cooldown_until:
+        rec["cooldown_until"] = cooldown_until
+    if last_direct_probe_at:
+        rec["last_direct_probe_at"] = last_direct_probe_at
+    if entry_validators:
+        rec["entry_validators"] = entry_validators
+    return rec
 
 
 def make_session() -> requests.Session:
@@ -810,6 +1093,101 @@ def _cffi_get(url: str, timeout: int, verify_ssl: bool, extra_headers: dict | No
         raise
 
 
+def _extract_validators(resp) -> dict[str, str]:
+    headers = getattr(resp, "headers", None) or {}
+    out: dict[str, str] = {}
+    etag = str(headers.get("ETag") or headers.get("etag") or "").strip()
+    lm = str(headers.get("Last-Modified") or headers.get("last-modified") or "").strip()
+    if etag:
+        out["etag"] = etag
+    if lm:
+        out["last_modified"] = lm
+    return out
+
+
+def http_get_smart(
+    session: requests.Session,
+    url: str,
+    *,
+    use_cffi: bool = False,
+    verify_ssl: bool = True,
+    timeout: int = REQUEST_TIMEOUT,
+    referer: str | None = None,
+    etag: str = "",
+    last_modified: str = "",
+    extra_headers: dict[str, str] | None = None,
+    allow_transient_retry: bool = True,
+    transient_budget: list[int] | None = None,
+) -> tuple[object | None, dict]:
+    """智慧型 HTTP GET 引擎（支援條件式請求 ETag / If-Modified-Since、自動病因診斷與熔斷機制）：
+    - HTTP 304 Not Modified：直接回傳無異動，不下載整頁內容。
+    - 防爬蟲封鎖（HTTP 403 / 429 / 202 WAF / Cloudflare / Access Denied / Captcha）：零重試立即熔斷。
+    - 網址失效（HTTP 404 / 410）：零重試立即回傳「官網頁面異動（404/410）」。
+    - 伺服器暫時波動（HTTP 502 / 503 / 單次 Timeout）：僅針對此類錯誤，間隔 30 秒最多補抓 1 次。
+    """
+    req_headers: dict[str, str] = {}
+    if extra_headers:
+        req_headers.update(extra_headers)
+    if referer:
+        req_headers["Referer"] = quote(str(referer), safe=":/?&=%#@+!$'()*,;")
+        req_headers["Sec-Fetch-Site"] = "same-origin"
+    if etag:
+        req_headers["If-None-Match"] = etag
+    if last_modified:
+        req_headers["If-Modified-Since"] = last_modified
+
+    def _single_request():
+        if use_cffi and cffi_requests is not None:
+            return _cffi_get(url, timeout=timeout, verify_ssl=verify_ssl, extra_headers=req_headers)
+        try:
+            return session.get(
+                url,
+                headers=req_headers or None,
+                timeout=timeout,
+                allow_redirects=True,
+                verify=verify_ssl,
+            )
+        except requests.exceptions.SSLError:
+            if cffi_requests is not None:
+                return _cffi_get(url, timeout=timeout, verify_ssl=False, extra_headers=req_headers)
+            raise
+
+    for attempt in range(TRANSIENT_MAX_RETRIES + 1):
+        try:
+            resp = _single_request()
+            diag = diagnose_response(resp)
+        except Exception as exc:
+            resp = None
+            diag = diagnose_exception(exc)
+
+        cat = diag["category"]
+        if cat in ("ok", "not_modified", "anti_bot_block", "url_not_found", "other_error"):
+            return resp, diag
+
+        # 僅針對伺服器暫時波動（HTTP 502 / 503 / 單次 Timeout）間隔 30 秒最多補抓 1 次
+        if cat == "transient_server_error" and allow_transient_retry and attempt < TRANSIENT_MAX_RETRIES:
+            if transient_budget is not None:
+                if transient_budget[0] <= 0:
+                    return resp, diag
+                transient_budget[0] -= 1
+            print(
+                f"    [暫時波動補抓 1/1] {diag['reason']}，等待 {TRANSIENT_RETRY_WAIT} 秒後補抓一次...",
+                flush=True,
+            )
+            time.sleep(TRANSIENT_RETRY_WAIT)
+            continue
+        return resp, diag
+
+    return None, {
+        "category": "other_error",
+        "http_status": None,
+        "error_type": "unknown_error",
+        "reason": f"無法連線至 {url}",
+        "should_circuit_break": False,
+        "allow_transient_retry": False,
+    }
+
+
 def http_get_with_retry(
     session: requests.Session,
     url: str,
@@ -817,81 +1195,22 @@ def http_get_with_retry(
     use_cffi: bool = False,
     verify_ssl: bool = True,
     timeout: int = REQUEST_TIMEOUT,
-    max_retries: int = 2,
+    max_retries: int = 1,
     referer: str | None = None,
 ):
-    """使用 Session 保持 Cookie 並模擬桌面 Chrome 標頭，針對 HTTP 403/429/503 與連線異常執行自動退避重試（最多重試 2 次）。"""
-    extra_headers: dict[str, str] = {}
-    if referer:
-        extra_headers["Referer"] = quote(str(referer), safe=":/?&=%#@+!$'()*,;")
-        extra_headers["Sec-Fetch-Site"] = "same-origin"
-
-    last_exc: Exception | None = None
-    total_attempts = max_retries + 1
-    force_cffi = use_cffi
-
-    for attempt in range(1, total_attempts + 1):
-        try:
-            if force_cffi and cffi_requests is not None:
-                resp = _cffi_get(
-                    url, timeout=timeout, verify_ssl=verify_ssl, extra_headers=extra_headers
-                )
-            else:
-                try:
-                    resp = session.get(
-                        url,
-                        headers=extra_headers or None,
-                        timeout=timeout,
-                        allow_redirects=True,
-                        verify=verify_ssl,
-                    )
-                except (requests.exceptions.SSLError, requests.exceptions.Timeout) as std_exc:
-                    if cffi_requests is not None:
-                        print(f"    [連線切換] 標準請求異常（{type(std_exc).__name__}），改用 curl_cffi 重試...", flush=True)
-                        resp = _cffi_get(
-                            url, timeout=timeout, verify_ssl=False, extra_headers=extra_headers
-                        )
-                    else:
-                        raise
-
-            if is_waf_challenge_response(resp):
-                return resp
-
-            if resp.status_code in (403, 429, 500, 502, 503, 504) and attempt < total_attempts:
-                retry_num = attempt
-                wait_sec = round(3.0 * (2 ** (retry_num - 1)) + random.uniform(0.5, 1.5), 1)
-                if resp.status_code in (403, 429) and cffi_requests is not None and not force_cffi:
-                    force_cffi = True
-                    print(
-                        f"    [退避重試 {retry_num}/{max_retries}] HTTP {resp.status_code}，"
-                        f"等待 {wait_sec} 秒後切換 Chrome TLS 指紋重試...",
-                        flush=True,
-                    )
-                else:
-                    print(
-                        f"    [退避重試 {retry_num}/{max_retries}] HTTP {resp.status_code}，"
-                        f"等待 {wait_sec} 秒後重試...",
-                        flush=True,
-                    )
-                time.sleep(wait_sec)
-                continue
-            return resp
-        except Exception as exc:
-            last_exc = exc
-            if attempt < total_attempts:
-                retry_num = attempt
-                wait_sec = round(2.5 * (2 ** (retry_num - 1)) + random.uniform(0.5, 1.5), 1)
-                print(
-                    f"    [退避重試 {retry_num}/{max_retries}] 連線異常（{type(exc).__name__}），"
-                    f"等待 {wait_sec} 秒後重試...",
-                    flush=True,
-                )
-                time.sleep(wait_sec)
-            else:
-                raise
-    if last_exc:
-        raise last_exc
-    raise RuntimeError(f"無法連線至 {url}")
+    """相容包裝層：全面改走 http_get_smart 病因診斷與熔斷邏輯，絕不對被擋網站盲目重試。"""
+    resp, diag = http_get_smart(
+        session,
+        url,
+        use_cffi=use_cffi,
+        verify_ssl=verify_ssl,
+        timeout=timeout,
+        referer=referer,
+        allow_transient_retry=max_retries > 0,
+    )
+    if resp is None:
+        raise RuntimeError(diag["reason"])
+    return resp
 
 
 def _parse_sitemap_tolerant(raw_bytes: bytes) -> tuple[str, list[str], list[tuple[str, str]]]:
@@ -988,28 +1307,69 @@ def fetch_sitemap_entries(
     url_keywords: list[str] | None = None,
     always_include_prefixes: list[str] | None = None,
     diag: dict | None = None,
+    prev_validators: dict | None = None,
+    transient_budget: list[int] | None = None,
+    is_root: bool = True,
 ) -> list[tuple[str, str]]:
     results: list[tuple[str, str]] = []
-    try:
-        resp = http_get_with_retry(
-            session, sitemap_url, use_cffi=use_cffi, verify_ssl=verify_ssl
-        )
-        if diag is not None and diag.get("entry_http_status") is None:
-            diag["entry_http_status"] = int(resp.status_code)
-        resp.raise_for_status()
-        kind, sub_locs, url_pairs = _parse_sitemap_tolerant(resp.content)
-    except Exception as exc:
-        print(f"    [警告] 讀取 Sitemap 失敗 ({sitemap_url})：{exc}", flush=True)
+    v_prev = (prev_validators or {}).get(sitemap_url) if is_root else None
+    etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
+    lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
+
+    resp, r_diag = http_get_smart(
+        session,
+        sitemap_url,
+        use_cffi=use_cffi,
+        verify_ssl=verify_ssl,
+        etag=etag,
+        last_modified=lm,
+        transient_budget=transient_budget,
+    )
+    if diag is not None and diag.get("entry_http_status") is None and r_diag["http_status"] is not None:
+        diag["entry_http_status"] = r_diag["http_status"]
+
+    if r_diag["category"] == "not_modified":
+        if diag is not None and is_root:
+            diag["not_modified_entry"] = True
+            diag["entry_http_status"] = 304
+            if v_prev:
+                diag.setdefault("entry_validators", {})[sitemap_url] = dict(v_prev)
+        print(f"    [HTTP 304] Sitemap 無異動（{sitemap_url}），直接結束連線。", flush=True)
+        return results
+
+    if r_diag["category"] != "ok" or resp is None:
+        print(f"    [警告] 讀取 Sitemap 失敗 ({sitemap_url})：{r_diag['reason']}", flush=True)
         if diag is not None:
-            code, err_type, reason = classify_fetch_error(exc)
-            if diag.get("entry_http_status") is None and code is not None:
-                diag["entry_http_status"] = code
+            if r_diag["should_circuit_break"]:
+                diag["circuit_broken"] = True
+                diag["diagnosis"] = r_diag["category"]
+                diag["diagnosis_reason"] = r_diag["reason"]
             diag.setdefault("entry_errors", []).append(
                 {
                     "url": sitemap_url,
-                    "http_status": code,
-                    "error_type": err_type,
-                    "reason": reason,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+        return results
+
+    if diag is not None and is_root:
+        vals = _extract_validators(resp)
+        if vals:
+            diag.setdefault("entry_validators", {})[sitemap_url] = vals
+
+    try:
+        kind, sub_locs, url_pairs = _parse_sitemap_tolerant(resp.content)
+    except Exception as exc:
+        print(f"    [警告] 解析 Sitemap 失敗 ({sitemap_url})：{exc}", flush=True)
+        if diag is not None:
+            diag.setdefault("entry_errors", []).append(
+                {
+                    "url": sitemap_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": "parse_error",
+                    "reason": f"Sitemap XML 解析失敗（{type(exc).__name__}）",
                 }
             )
         return results
@@ -1017,6 +1377,8 @@ def fetch_sitemap_entries(
     if kind == "sitemapindex":
         print(f"    發現分頁型 Sitemap Index，共 {len(sub_locs)} 個子清單，正在掃描...", flush=True)
         for sub_url in sub_locs:
+            if diag is not None and diag.get("circuit_broken"):
+                break
             results.extend(
                 fetch_sitemap_entries(
                     session,
@@ -1028,6 +1390,9 @@ def fetch_sitemap_entries(
                     url_keywords=url_keywords,
                     always_include_prefixes=always_include_prefixes,
                     diag=diag,
+                    prev_validators=None,
+                    transient_budget=transient_budget,
+                    is_root=False,
                 )
             )
     elif kind == "urlset":
@@ -1045,7 +1410,10 @@ def fetch_sitemap_entries(
 
 
 def crawl_via_sitemap(
-    source: dict, old_state: dict
+    source: dict,
+    old_state: dict,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     sitemap_url = source["sitemap_url"]
@@ -1059,7 +1427,19 @@ def crawl_via_sitemap(
     verify_ssl = bool(source.get("verify_ssl", True))
 
     session = make_session()
-    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
+    budget = [TRANSIENT_SOURCE_BUDGET]
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "direct_html",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
     print(f"\n>>> [Sitemap 模式] 開始掃描【{name}】({sitemap_url})", flush=True)
     entries = fetch_sitemap_entries(
         session,
@@ -1071,7 +1451,17 @@ def crawl_via_sitemap(
         url_keywords=url_keywords,
         always_include_prefixes=always_include_prefixes,
         diag=diag,
+        prev_validators=prev_validators if prev_success_cnt > 0 else None,
+        transient_budget=budget,
+        is_root=True,
     )
+    if diag["not_modified_entry"] and prev_success_cnt > 0:
+        diag["observed_count"] = prev_success_cnt
+        return {}, {}, [], diag
+    if diag["circuit_broken"]:
+        diag["observed_count"] = 0
+        return {}, {}, [sitemap_url], diag
+
     print(f"    符合專區路徑之網址共 {len(entries)} 筆", flush=True)
 
     to_fetch: list[tuple[str, str]] = []
@@ -1113,35 +1503,54 @@ def crawl_via_sitemap(
     else:
         print(f"    其中需要下載檢查（新增或 lastmod 異動）：{len(to_fetch)} 頁", flush=True)
 
-    consecutive_429 = 0
     for idx, (url, lastmod) in enumerate(to_fetch, start=1):
         if idx > 1:
             polite_sleep()
         print(f"  [{idx}/{len(to_fetch)}] {url}", flush=True)
-        try:
-            resp = http_get_with_retry(
-                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl, referer=sitemap_url
-            )
-            if resp.status_code == 429:
-                consecutive_429 += 1
-                code, err_type, reason = classify_fetch_error(status_code=429)
-                diag["page_errors"].append(
-                    {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
-                )
-                failures.append(url)
-                print("    [限流保護] 收到 429，暫停 5 秒...", flush=True)
-                time.sleep(5)
-                if consecutive_429 >= 3:
-                    print("    [限流保護] 連續 3 次 429，暫停此來源下載，其餘留待下次巡查。", flush=True)
-                    break
-                continue
-            resp.raise_for_status()
-            consecutive_429 = 0
-        except Exception as exc:
-            print(f"    [警告] 連線失敗：{exc}", flush=True)
-            code, err_type, reason = classify_fetch_error(exc)
+        prev_pg = old_state.get(url) if isinstance(old_state.get(url), dict) else {}
+        resp, r_diag = http_get_smart(
+            session,
+            url,
+            use_cffi=use_cffi,
+            verify_ssl=verify_ssl,
+            referer=sitemap_url,
+            etag=str(prev_pg.get("etag") or ""),
+            last_modified=str(prev_pg.get("last_modified") or ""),
+            transient_budget=budget,
+        )
+        if r_diag["category"] == "not_modified":
+            diag["not_modified_pages"] += 1
+            if prev_pg:
+                updated_pg = dict(prev_pg)
+                updated_pg["lastmod"] = lastmod or prev_pg.get("lastmod", "")
+                updated_pg["last_checked"] = now_taipei().isoformat(timespec="seconds")
+                pages[url] = updated_pg
+            print("    [HTTP 304] 頁面無異動，略過下載。", flush=True)
+            continue
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止] {r_diag['reason']}，立即停止後續請求。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
             diag["page_errors"].append(
-                {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+                {
+                    "url": url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(url)
+            break
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] 連線失敗：{r_diag['reason']}", flush=True)
+            diag["page_errors"].append(
+                {
+                    "url": url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
             )
             failures.append(url)
             continue
@@ -1175,6 +1584,7 @@ def crawl_via_sitemap(
                 continue
 
         page_updated = html_date or extract_iso_date(lastmod)
+        vals = _extract_validators(resp)
         pages[url] = {
             "source": name,
             "url": url,
@@ -1184,6 +1594,7 @@ def crawl_via_sitemap(
             "lastmod": lastmod,
             "page_updated": page_updated,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
+            **vals,
         }
         page_texts[url] = text[:3000]
 
@@ -1212,12 +1623,14 @@ def polite_single_get(
 def crawl_via_polite_probe(
     source: dict,
     prev_success_cnt: int,
+    old_state: dict | None = None,
+    prev_validators: dict | None = None,
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """單次禮貌探測自動恢復模式（嚴格不重試）：
-    - 情境 A（仍設驗證機制）：對目標網址發送單次標準 HTTP GET，若回傳 HTTP 202 / 403、偵測到 WAF 驗證、
-      連線失敗或抓取頁數低於既有基準 50%，立即停止後續動作，保留既有基準頁數與附件數，標記為 manual_review。
-    - 情境 B（官網已放寬）：若單次回傳 HTTP 200 且成功抓到既有基準 50% 以上頁數，
-      自動恢復正常更新流程並將狀態切回綠燈正常（HTTP 200）。
+    """單次禮貌探測自動恢復模式（嚴格不重試、支援條件式 304 與精確病因診斷）：
+    - 若遭防爬蟲封鎖（HTTP 403 / 429 / 202 WAF / Cloudflare / Access Denied / Captcha）或 SPA 動態前端：
+      立即熔斷停止（零重試），回傳確切病因以交由多路徑備援鏈處理（Google News RSS 或自動降級藍燈＋7 天冷卻期）。
+    - 若 HTTP 404 / 410：直接標註「官網頁面異動（404/410）」。
+    - 若恢復 HTTP 200 / 304 且達基準 50% 以上：自動恢復綠燈正常。
     """
     name = source["name"]
     start_url = canonicalize(source["start_url"])
@@ -1225,6 +1638,7 @@ def crawl_via_polite_probe(
     allowed_prefixes = source.get("allowed_prefixes") or []
     max_pages = int(source.get("max_pages", 0))
     verify_ssl = bool(source.get("verify_ssl", True))
+    old_state = old_state or {}
 
     session = make_session()
     pages: dict[str, dict] = {}
@@ -1235,48 +1649,75 @@ def crawl_via_polite_probe(
         "entry_errors": [],
         "page_errors": [],
         "observed_count": 0,
+        "fetch_channel": "direct_html",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
         "probe_manual_review": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
         "probe_reason": "",
     }
 
     print(
-        f"\n>>> [單次禮貌探測模式] 開始探測【{name}】({start_url})｜嚴格單次標準 HTTP GET（不重試）",
+        f"\n>>> [單次禮貌探測模式] 開始探測【{name}】({start_url})｜嚴格單次標準 HTTP GET（零重試熔斷）",
         flush=True,
     )
 
-    try:
-        entry_resp = polite_single_get(session, start_url, verify_ssl=verify_ssl)
-        entry_status = int(entry_resp.status_code)
-        diag["entry_http_status"] = entry_status
-    except Exception as exc:
-        code, _, reason = classify_fetch_error(exc)
-        diag["entry_http_status"] = code
-        diag["probe_manual_review"] = True
-        diag["probe_reason"] = reason
-        print(
-            f"  [情境 A｜維持手動檢視] 【{name}】單次探測連線受阻（{reason}），"
-            f"立即停止後續請求並保留既有 {prev_success_cnt:,} 頁基準（manual_review）。",
-            flush=True,
-        )
+    v_prev = (prev_validators or {}).get(start_url) if prev_success_cnt > 0 else None
+    etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
+    lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
+
+    entry_resp, r_diag = http_get_smart(
+        session,
+        start_url,
+        use_cffi=False,
+        verify_ssl=verify_ssl,
+        etag=etag,
+        last_modified=lm,
+        allow_transient_retry=False,
+    )
+    diag["entry_http_status"] = r_diag["http_status"]
+
+    if r_diag["category"] == "not_modified" and prev_success_cnt > 0:
+        diag["not_modified_entry"] = True
+        diag["observed_count"] = prev_success_cnt
+        print(f"  [HTTP 304] 【{name}】無異動（HTTP 304），直接結束連線。", flush=True)
         return {}, {}, [], diag
 
-    if entry_status in (202, 403) or is_waf_challenge_response(entry_resp) or entry_status != 200:
+    if r_diag["category"] == "url_not_found":
+        diag["diagnosis"] = "url_not_found"
+        diag["diagnosis_reason"] = r_diag["reason"]
+        diag["entry_errors"].append(
+            {
+                "url": start_url,
+                "http_status": r_diag["http_status"],
+                "error_type": "url_not_found",
+                "reason": r_diag["reason"],
+            }
+        )
+        print(f"  [網址失效] 【{name}】{r_diag['reason']}，停止重試。", flush=True)
+        return {}, {}, [start_url], diag
+
+    if r_diag["category"] != "ok" or entry_resp is None:
+        diag["circuit_broken"] = True
         diag["probe_manual_review"] = True
-        diag["probe_reason"] = f"HTTP {entry_status}"
+        diag["diagnosis"] = r_diag["category"]
+        diag["diagnosis_reason"] = r_diag["reason"]
+        diag["probe_reason"] = r_diag["reason"]
         print(
-            f"  [情境 A｜維持手動檢視] 【{name}】單次探測回傳 HTTP {entry_status}（仍設有驗證機制），"
-            f"立即停止後續請求並保留既有 {prev_success_cnt:,} 頁基準（manual_review）。",
+            f"  [熔斷觸發｜零重試] 【{name}】單次探測診斷：{r_diag['reason']}，立即停止直連並轉交備援通道。",
             flush=True,
         )
         return {}, {}, [], diag
 
     if "html" not in entry_resp.headers.get("Content-Type", "").lower():
+        diag["circuit_broken"] = True
         diag["probe_manual_review"] = True
-        diag["probe_reason"] = "非 HTML 回應"
-        print(
-            f"  [情境 A｜維持手動檢視] 【{name}】單次探測回應非 HTML，立即停止並保留既有 {prev_success_cnt:,} 頁基準。",
-            flush=True,
-        )
+        diag["diagnosis"] = "non_html"
+        diag["diagnosis_reason"] = "官網回應非 HTML 格式（無法靜態解析）"
+        diag["probe_reason"] = diag["diagnosis_reason"]
         return {}, {}, [], diag
 
     entry_html = decode_response_text(entry_resp)
@@ -1285,14 +1726,20 @@ def crawl_via_polite_probe(
         entry_html, entry_resp.url, allowed_host, allowed_prefixes
     )
     if is_unreadable_page(text):
+        diag["circuit_broken"] = True
         diag["probe_manual_review"] = True
-        diag["probe_reason"] = "頁面內容需瀏覽器驗證或過短"
+        diag["diagnosis"] = "spa_dynamic"
+        diag["diagnosis_reason"] = "官網採動態前端渲染或瀏覽器驗證（無法直連靜態解析）"
+        diag["probe_reason"] = diag["diagnosis_reason"]
         print(
-            f"  [情境 A｜維持手動檢視] 【{name}】HTTP 200 但內容受瀏覽器驗證限制，"
-            f"立即停止後續請求並保留既有 {prev_success_cnt:,} 頁基準（manual_review）。",
+            f"  [熔斷觸發｜動態前端] 【{name}】HTTP 200 但內容受瀏覽器/SPA 限制，停止直連並轉交備援通道。",
             flush=True,
         )
         return {}, {}, [], diag
+
+    entry_vals = _extract_validators(entry_resp)
+    if entry_vals:
+        diag["entry_validators"][start_url] = entry_vals
 
     pages[final_url] = {
         "source": name,
@@ -1302,6 +1749,7 @@ def crawl_via_polite_probe(
         "attachments": attachments,
         "page_updated": html_date,
         "last_checked": now_taipei().isoformat(timespec="seconds"),
+        **entry_vals,
     }
     page_texts[final_url] = text[:3000]
 
@@ -1314,7 +1762,7 @@ def crawl_via_polite_probe(
 
     print(
         f"  [單次探測 HTTP 200] 【{name}】入口頁正常可讀（發現 {len(queue)} 個子頁連結），"
-        "嘗試自動恢復巡查（全程不重試，遇 202/403 立即停止）...",
+        "嘗試自動恢復巡查（全程零重試，遇封鎖立即熔斷）...",
         flush=True,
     )
 
@@ -1325,27 +1773,36 @@ def crawl_via_polite_probe(
         polite_sleep()
         attempted += 1
         print(f"  [{attempted}] {url}", flush=True)
-        try:
-            resp = polite_single_get(
-                session,
-                url,
-                verify_ssl=verify_ssl,
-                extra_headers={"Referer": start_url, "Sec-Fetch-Site": "same-origin"},
-            )
-            st_code = int(resp.status_code)
-            if st_code in (202, 403) or is_waf_challenge_response(resp):
-                diag["entry_http_status"] = st_code
-                diag["probe_manual_review"] = True
-                diag["probe_reason"] = f"子頁回傳 HTTP {st_code}"
-                blocked_midway = True
-                print(
-                    f"    [單次探測停止] 子頁回傳 HTTP {st_code}（仍設有驗證機制），立即停止後續請求。",
-                    flush=True,
-                )
-                break
-            resp.raise_for_status()
-        except Exception as exc:
-            print(f"    [略過] 子頁連線失敗（不重試）：{exc}", flush=True)
+        prev_pg = old_state.get(url) if isinstance(old_state.get(url), dict) else {}
+        resp, sub_diag = http_get_smart(
+            session,
+            url,
+            use_cffi=False,
+            verify_ssl=verify_ssl,
+            referer=start_url,
+            etag=str(prev_pg.get("etag") or ""),
+            last_modified=str(prev_pg.get("last_modified") or ""),
+            allow_transient_retry=False,
+        )
+        if sub_diag["category"] == "not_modified":
+            diag["not_modified_pages"] += 1
+            if prev_pg:
+                updated_pg = dict(prev_pg)
+                updated_pg["last_checked"] = now_taipei().isoformat(timespec="seconds")
+                pages[url] = updated_pg
+            continue
+        if sub_diag["should_circuit_break"]:
+            diag["entry_http_status"] = sub_diag["http_status"]
+            diag["circuit_broken"] = True
+            diag["probe_manual_review"] = True
+            diag["diagnosis"] = sub_diag["category"]
+            diag["diagnosis_reason"] = sub_diag["reason"]
+            diag["probe_reason"] = sub_diag["reason"]
+            blocked_midway = True
+            print(f"    [熔斷停止] 子頁觸發 {sub_diag['reason']}，立即停止後續請求。", flush=True)
+            break
+        if sub_diag["category"] != "ok" or resp is None:
+            print(f"    [略過] 子頁連線失敗（不重試）：{sub_diag['reason']}", flush=True)
             failures.append(url)
             continue
 
@@ -1364,6 +1821,7 @@ def crawl_via_polite_probe(
         if is_unreadable_page(sub_text):
             continue
 
+        sub_vals = _extract_validators(resp)
         pages[sub_final_url] = {
             "source": name,
             "url": sub_final_url,
@@ -1372,6 +1830,7 @@ def crawl_via_polite_probe(
             "attachments": sub_atts,
             "page_updated": sub_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
+            **sub_vals,
         }
         page_texts[sub_final_url] = sub_text[:3000]
 
@@ -1385,25 +1844,27 @@ def crawl_via_polite_probe(
     below_half = prev_success_cnt > 0 and observed < prev_success_cnt * 0.5
 
     if blocked_midway or observed == 0 or below_half:
+        diag["circuit_broken"] = True
         diag["probe_manual_review"] = True
-        if not diag["probe_reason"]:
-            diag["probe_reason"] = f"抓取頁數 {observed:,} 頁低於既有基準 50%（基準 {prev_success_cnt:,} 頁）"
-        print(
-            f"  [情境 A｜維持手動檢視] 【{name}】{diag['probe_reason']}（本次 {observed:,} 頁／基準 {prev_success_cnt:,} 頁），"
-            f"保留既有 {prev_success_cnt:,} 頁基準與附件數，標記為 manual_review 且不計入異常警報。",
-            flush=True,
-        )
+        if not diag["diagnosis_reason"]:
+            diag["diagnosis"] = "anti_bot_block"
+            diag["diagnosis_reason"] = f"防爬蟲或部分阻擋（本次僅抓到 {observed:,} 頁／基準 {prev_success_cnt:,} 頁）"
+        diag["probe_reason"] = diag["diagnosis_reason"]
         return {}, {}, [], diag
 
     print(
-        f"  [情境 B｜自動恢復正常] 【{name}】單次探測 HTTP 200 且成功抓取 {observed:,} 頁"
-        f"（達既有基準 {prev_success_cnt:,} 頁之 50% 以上），自動恢復正常更新流程並切回綠燈（HTTP 200）。",
+        f"  [自動恢復正常] 【{name}】單次探測 HTTP 200 且成功抓取 {observed:,} 頁，切回綠燈正常。",
         flush=True,
     )
     return pages, page_texts, failures, diag
 
 
-def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+def crawl_via_bfs(
+    source: dict,
+    old_state: dict | None = None,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     start_url = canonicalize(source["start_url"])
     allowed_host = source["allowed_host"]
@@ -1411,14 +1872,27 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
     max_pages = int(source.get("max_pages", 0))
     use_cffi = bool(source.get("use_cffi", False))
     verify_ssl = bool(source.get("verify_ssl", True))
+    old_state = old_state or {}
 
     session = make_session()
+    budget = [TRANSIENT_SOURCE_BUDGET]
     queue: deque[str] = deque([start_url])
     seen: set[str] = {start_url}
     pages: dict[str, dict] = {}
     page_texts: dict[str, str] = {}
     failures: list[str] = []
-    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "direct_html",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
     attempted = 0
     limit_label = "無上限" if max_pages <= 0 else f"{max_pages} 頁"
 
@@ -1432,42 +1906,72 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
         attempted += 1
         print(f"  [{attempted}/{limit_label}] {url}", flush=True)
 
-        try:
-            response = http_get_with_retry(
-                session,
-                url,
-                use_cffi=use_cffi,
-                verify_ssl=verify_ssl,
-                referer=None if is_entry else start_url,
-            )
+        prev_pg = old_state.get(url) if isinstance(old_state.get(url), dict) else {}
+        v_prev = (prev_validators or {}).get(url) if (is_entry and prev_success_cnt > 0) else None
+        req_etag = str((v_prev or prev_pg).get("etag") or "") if (is_entry and prev_success_cnt > 0 or not is_entry) else ""
+        req_lm = str((v_prev or prev_pg).get("last_modified") or "") if (is_entry and prev_success_cnt > 0 or not is_entry) else ""
+
+        response, r_diag = http_get_smart(
+            session,
+            url,
+            use_cffi=use_cffi,
+            verify_ssl=verify_ssl,
+            referer=None if is_entry else start_url,
+            etag=req_etag,
+            last_modified=req_lm,
+            transient_budget=budget,
+        )
+        if is_entry and r_diag["http_status"] is not None:
+            diag["entry_http_status"] = r_diag["http_status"]
+
+        if r_diag["category"] == "not_modified":
+            if is_entry and prev_success_cnt > 0:
+                diag["not_modified_entry"] = True
+                diag["entry_http_status"] = 304
+                diag["observed_count"] = prev_success_cnt
+                print(f"    [HTTP 304] 入口頁無異動（{url}），直接判定無異動並結束連線。", flush=True)
+                return {}, {}, [], diag
+            diag["not_modified_pages"] += 1
+            if prev_pg:
+                updated_pg = dict(prev_pg)
+                updated_pg["last_checked"] = now_taipei().isoformat(timespec="seconds")
+                pages[url] = updated_pg
+            print("    [HTTP 304] 頁面無異動，略過下載。", flush=True)
+            continue
+
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] {r_diag['reason']}，立即停止此機構直連巡查。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
+            err_item = {
+                "url": url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
             if is_entry:
-                diag["entry_http_status"] = int(response.status_code)
-            if is_waf_challenge_response(response):
-                print("    [WAF 驗證阻擋] 偵測到官網 AWS WAF / 反爬蟲驗證閘門，停止此機構巡查並保留既有基準。", flush=True)
-                err_item = {
-                    "url": url,
-                    "http_status": int(response.status_code),
-                    "error_type": "waf_challenge",
-                    "reason": f"HTTP {int(response.status_code)} 遭官網 AWS WAF 反爬蟲驗證阻擋",
-                }
-                if is_entry:
-                    diag["entry_errors"].append(err_item)
-                else:
-                    diag["page_errors"].append(err_item)
-                failures.append(url)
-                break
-            response.raise_for_status()
-        except Exception as exc:
-            print(f"    [警告] 連線失敗：{exc}", flush=True)
-            code, err_type, reason = classify_fetch_error(exc)
-            err_item = {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
-            if is_entry:
-                if diag["entry_http_status"] is None and code is not None:
-                    diag["entry_http_status"] = code
                 diag["entry_errors"].append(err_item)
             else:
                 diag["page_errors"].append(err_item)
             failures.append(url)
+            break
+
+        if r_diag["category"] != "ok" or response is None:
+            print(f"    [警告] 連線失敗：{r_diag['reason']}", flush=True)
+            err_item = {
+                "url": url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
+            if is_entry:
+                diag["entry_errors"].append(err_item)
+            else:
+                diag["page_errors"].append(err_item)
+            failures.append(url)
+            if is_entry and r_diag["category"] == "url_not_found":
+                break
             continue
 
         if "html" not in response.headers.get("Content-Type", "").lower():
@@ -1506,6 +2010,10 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
                 failures.append(final_url)
                 continue
 
+        vals = _extract_validators(response)
+        if is_entry and vals:
+            diag["entry_validators"][start_url] = vals
+
         pages[final_url] = {
             "source": name,
             "url": final_url,
@@ -1514,6 +2022,7 @@ def crawl_via_bfs(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
             "attachments": attachments,
             "page_updated": html_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
+            **vals,
         }
         page_texts[final_url] = text[:3000]
 
@@ -1639,7 +2148,12 @@ def _parse_board_detail(
     return title or fallback_title, text, attachments, html_date
 
 
-def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+def crawl_via_board(
+    source: dict,
+    old_state: dict | None = None,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     board_type = str(source.get("board_type", "")).lower()
     list_urls = [source["start_url"]] + list(source.get("extra_list_urls") or [])
@@ -1648,36 +2162,93 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
     max_pages = int(source.get("max_pages", 15))
     use_cffi = bool(source.get("use_cffi", False))
     verify_ssl = bool(source.get("verify_ssl", True))
+    old_state = old_state or {}
 
     session = make_session()
+    budget = [TRANSIENT_SOURCE_BUDGET]
     print(f"\n>>> [公告列表模式] 開始巡查【{name}】({list_urls[0]})｜上限：{max_pages} 筆", flush=True)
 
     raw_entries: list[dict] = []
     failures: list[str] = []
-    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "direct_html",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
+    not_mod_lists = 0
     for l_idx, list_url in enumerate(list_urls, start=1):
         if l_idx > 1:
             polite_sleep()
-        try:
-            resp = http_get_with_retry(
-                session, list_url, use_cffi=use_cffi, verify_ssl=verify_ssl
-            )
-            if diag["entry_http_status"] is None:
-                diag["entry_http_status"] = int(resp.status_code)
-            resp.raise_for_status()
-            html_text = decode_response_text(resp)
-            found = _extract_board_entries(board_type, resp.url, html_text)
-            print(f"    列表頁 ({list_url}) 擷取到 {len(found)} 筆公告", flush=True)
-            raw_entries.extend(found)
-        except Exception as exc:
-            print(f"    [警告] 公告列表讀取失敗 ({list_url})：{exc}", flush=True)
-            code, err_type, reason = classify_fetch_error(exc)
-            if diag["entry_http_status"] is None and code is not None:
-                diag["entry_http_status"] = code
+        v_prev = (prev_validators or {}).get(list_url) if prev_success_cnt > 0 else None
+        etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
+        lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
+        resp, r_diag = http_get_smart(
+            session,
+            list_url,
+            use_cffi=use_cffi,
+            verify_ssl=verify_ssl,
+            etag=etag,
+            last_modified=lm,
+            transient_budget=budget,
+        )
+        if diag["entry_http_status"] is None and r_diag["http_status"] is not None:
+            diag["entry_http_status"] = r_diag["http_status"]
+
+        if r_diag["category"] == "not_modified":
+            not_mod_lists += 1
+            print(f"    [HTTP 304] 列表頁無異動 ({list_url})，略過下載。", flush=True)
+            continue
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] 列表頁觸發 {r_diag['reason']}，立即停止巡查。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
             diag["entry_errors"].append(
-                {"url": list_url, "http_status": code, "error_type": err_type, "reason": reason}
+                {
+                    "url": list_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
             )
             failures.append(list_url)
+            break
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] 公告列表讀取失敗 ({list_url})：{r_diag['reason']}", flush=True)
+            diag["entry_errors"].append(
+                {
+                    "url": list_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(list_url)
+            continue
+
+        vals = _extract_validators(resp)
+        if vals:
+            diag["entry_validators"][list_url] = vals
+        html_text = decode_response_text(resp)
+        found = _extract_board_entries(board_type, resp.url, html_text)
+        print(f"    列表頁 ({list_url}) 擷取到 {len(found)} 筆公告", flush=True)
+        raw_entries.extend(found)
+
+    if not_mod_lists == len(list_urls) and prev_success_cnt > 0 and not diag["entry_errors"]:
+        diag["not_modified_entry"] = True
+        diag["entry_http_status"] = 304
+        diag["observed_count"] = prev_success_cnt
+        return {}, {}, [], diag
+    if diag["circuit_broken"]:
+        diag["observed_count"] = 0
+        return {}, {}, failures, diag
 
     # 依網址與標準化標題雙重去重，避免跨分類（如 NICS 法令情報與行政預告）重複收錄
     deduped: list[dict] = []
@@ -1703,21 +2274,54 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
             polite_sleep()
         url = ent["url"]
         print(f"  [{idx}/{len(deduped)}] ({ent['date'] or '未標註'}) {ent['title'][:70]}", flush=True)
-        try:
-            resp = http_get_with_retry(
-                session, url, use_cffi=use_cffi, verify_ssl=verify_ssl, referer=list_urls[0]
-            )
-            resp.raise_for_status()
-            html_text = decode_response_text(resp)
-        except Exception as exc:
-            print(f"    [警告] 公告內頁連線失敗：{exc}", flush=True)
-            code, err_type, reason = classify_fetch_error(exc)
+        prev_pg = old_state.get(url) if isinstance(old_state.get(url), dict) else {}
+        resp, r_diag = http_get_smart(
+            session,
+            url,
+            use_cffi=use_cffi,
+            verify_ssl=verify_ssl,
+            referer=list_urls[0],
+            etag=str(prev_pg.get("etag") or ""),
+            last_modified=str(prev_pg.get("last_modified") or ""),
+            transient_budget=budget,
+        )
+        if r_diag["category"] == "not_modified":
+            diag["not_modified_pages"] += 1
+            if prev_pg:
+                updated_pg = dict(prev_pg)
+                updated_pg["last_checked"] = now_taipei().isoformat(timespec="seconds")
+                pages[url] = updated_pg
+            print("    [HTTP 304] 公告內頁無異動，略過下載。", flush=True)
+            continue
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] 內頁觸發 {r_diag['reason']}，立即停止後續請求。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
             diag["page_errors"].append(
-                {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+                {
+                    "url": url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(url)
+            break
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] 公告內頁連線失敗：{r_diag['reason']}", flush=True)
+            diag["page_errors"].append(
+                {
+                    "url": url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
             )
             failures.append(url)
             continue
 
+        html_text = decode_response_text(resp)
         title, text, attachments, page_date = _parse_board_detail(
             board_type,
             html_text,
@@ -1730,6 +2334,7 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
         if len(text) < 40:
             text = normalize_text(f"{title} {text}")
 
+        vals = _extract_validators(resp)
         pages[url] = {
             "source": name,
             "url": url,
@@ -1738,6 +2343,7 @@ def crawl_via_board(source: dict) -> tuple[dict[str, dict], dict[str, str], list
             "attachments": attachments,
             "page_updated": page_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
+            **vals,
         }
         page_texts[url] = text[:3000]
 
@@ -1762,7 +2368,11 @@ def _crawl_eurlex_cellar(source: dict) -> tuple[dict[str, dict], dict[str, str],
         "entry_http_status": None,
         "entry_errors": [],
         "page_errors": [],
+        "fetch_channel": "official_api",
+        "circuit_broken": False,
         "probe_manual_review": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
         "probe_reason": "",
     }
     pages: dict[str, dict] = {}
@@ -1900,17 +2510,369 @@ LIMIT 20
                         break
                 if pages:
                     diag["entry_errors"].clear()
+                    diag["fetch_channel"] = "official_rss"
                 print(f"    EUR-Lex 官方 RSS 命中化學品法規共 {len(pages)} 筆", flush=True)
         except Exception as exc:
             print(f"    [警告] EUR-Lex RSS 備援讀取異常：{exc}", flush=True)
 
     if not pages and blocked_by_waf:
+        diag["circuit_broken"] = True
         diag["probe_manual_review"] = True
+        diag["diagnosis"] = "anti_bot_block"
+        diag["diagnosis_reason"] = diag["probe_reason"] or "防爬蟲封鎖（HTTP 202/403）"
         diag["observed_count"] = 0
         return {}, {}, [], diag
 
     diag["observed_count"] = len(pages)
     return pages, page_texts, failures, diag
+
+
+def _parse_feed_items(raw_bytes: bytes) -> list[dict]:
+    """通用 RSS 2.0 / Atom / RSS 1.0 (RDF) 解析器，自動清除非法控制字元並萃取標題、連結、日期與摘要。"""
+    text = raw_bytes.decode("utf-8", errors="replace").lstrip("\ufeff")
+    cleaned = XML_ILLEGAL_CTRL_RE.sub("", text).strip()
+    items_out: list[dict] = []
+
+    def _strip_html(val: str) -> str:
+        if not val:
+            return ""
+        if "<" in val and ">" in val:
+            return normalize_text(BeautifulSoup(val, "html.parser").get_text(" ", strip=True))
+        return normalize_text(val)
+
+    try:
+        root = ET.fromstring(cleaned.encode("utf-8"))
+        nodes = (
+            root.findall(".//item")
+            or root.findall(".//{http://www.w3.org/2005/Atom}entry")
+            or root.findall(".//{http://purl.org/rss/1.0/}item")
+        )
+        for node in nodes:
+            title = (
+                node.findtext("title")
+                or node.findtext("{http://www.w3.org/2005/Atom}title")
+                or node.findtext("{http://purl.org/rss/1.0/}title")
+                or ""
+            )
+            link = (
+                node.findtext("link")
+                or node.findtext("{http://purl.org/rss/1.0/}link")
+                or ""
+            ).strip()
+            if not link:
+                for lk in node.findall("{http://www.w3.org/2005/Atom}link"):
+                    href = (lk.get("href") or "").strip()
+                    rel = (lk.get("rel") or "alternate").lower()
+                    if href and rel in ("alternate", ""):
+                        link = href
+                        break
+                    if href and not link:
+                        link = href
+            desc = (
+                node.findtext("description")
+                or node.findtext("{http://www.w3.org/2005/Atom}summary")
+                or node.findtext("{http://www.w3.org/2005/Atom}content")
+                or node.findtext("{http://purl.org/rss/1.0/}description")
+                or node.findtext("{http://purl.org/rss/1.0/modules/content/}encoded")
+                or ""
+            )
+            pub_raw = (
+                node.findtext("pubDate")
+                or node.findtext("{http://www.w3.org/2005/Atom}updated")
+                or node.findtext("{http://www.w3.org/2005/Atom}published")
+                or node.findtext("{http://purl.org/dc/elements/1.1/}date")
+                or ""
+            )
+            source_el = node.find("source")
+            source_name = normalize_text(source_el.text or "") if source_el is not None else ""
+            attachments: list[str] = []
+            for enc in node.findall("enclosure"):
+                eu = (enc.get("url") or "").strip()
+                if eu and ATTACHMENT_RE.search(eu):
+                    attachments.append(canonicalize(eu))
+            items_out.append(
+                {
+                    "title": _strip_html(title),
+                    "link": link,
+                    "description": _strip_html(desc),
+                    "pub_date": extract_iso_date(pub_raw),
+                    "feed_source": source_name,
+                    "attachments": attachments,
+                }
+            )
+        if items_out:
+            return items_out
+    except ET.ParseError:
+        pass
+
+    # BeautifulSoup 寬鬆降級解析
+    soup = BeautifulSoup(cleaned, "html.parser")
+    nodes = soup.find_all("item") or soup.find_all("entry")
+    for node in nodes:
+        t_el = node.find("title")
+        l_el = node.find("link")
+        d_el = node.find("description") or node.find("summary") or node.find("content")
+        dt_el = node.find("pubdate") or node.find("updated") or node.find("published") or node.find("dc:date")
+        link = ""
+        if l_el:
+            link = (l_el.get("href") or l_el.get_text(strip=True) or "").strip()
+        items_out.append(
+            {
+                "title": _strip_html(t_el.get_text(" ", strip=True) if t_el else ""),
+                "link": link,
+                "description": _strip_html(d_el.get_text(" ", strip=True) if d_el else ""),
+                "pub_date": extract_iso_date(dt_el.get_text(" ", strip=True) if dt_el else ""),
+                "feed_source": "",
+                "attachments": [],
+            }
+        )
+    return items_out
+
+
+def crawl_via_rss(
+    source: dict,
+    old_state: dict | None = None,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """第一順位官方 RSS / Atom / RDF 訂閱源監測模式（支援 ETag / If-Modified-Since HTTP 304 條件式請求與關鍵字過濾）。"""
+    name = source["name"]
+    rss_url = str(source.get("rss_url") or source.get("start_url") or "")
+    max_pages = int(source.get("max_pages", 15))
+    use_cffi = bool(source.get("use_cffi", False))
+    verify_ssl = bool(source.get("verify_ssl", True))
+    rss_keywords = [str(k).lower() for k in (source.get("rss_keywords") or []) if str(k).strip()]
+
+    session = make_session()
+    session.headers["Accept"] = "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"
+    budget = [TRANSIENT_SOURCE_BUDGET]
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "official_rss",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+
+    print(f"\n>>> [官方 RSS 模式] 開始訂閱【{name}】({rss_url})", flush=True)
+    v_prev = (prev_validators or {}).get(rss_url) if prev_success_cnt > 0 else None
+    etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
+    lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
+
+    resp, r_diag = http_get_smart(
+        session,
+        rss_url,
+        use_cffi=use_cffi,
+        verify_ssl=verify_ssl,
+        etag=etag,
+        last_modified=lm,
+        transient_budget=budget,
+    )
+    diag["entry_http_status"] = r_diag["http_status"]
+
+    if r_diag["category"] == "not_modified" and prev_success_cnt > 0:
+        diag["not_modified_entry"] = True
+        diag["entry_http_status"] = 304
+        diag["observed_count"] = prev_success_cnt
+        print(f"    [HTTP 304] 官方 RSS 無異動，直接結束連線（綠燈）。", flush=True)
+        return {}, {}, [], diag
+
+    if r_diag["should_circuit_break"]:
+        print(f"    [熔斷停止｜零重試] 官方 RSS 觸發 {r_diag['reason']}。", flush=True)
+        diag["circuit_broken"] = True
+        diag["diagnosis"] = r_diag["category"]
+        diag["diagnosis_reason"] = r_diag["reason"]
+        diag["entry_errors"].append(
+            {
+                "url": rss_url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
+        )
+        diag["observed_count"] = 0
+        return {}, {}, [rss_url], diag
+
+    if r_diag["category"] != "ok" or resp is None:
+        print(f"    [警告] 官方 RSS 讀取失敗：{r_diag['reason']}", flush=True)
+        diag["entry_errors"].append(
+            {
+                "url": rss_url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
+        )
+        diag["observed_count"] = 0
+        return {}, {}, [rss_url], diag
+
+    vals = _extract_validators(resp)
+    if vals:
+        diag["entry_validators"][rss_url] = vals
+
+    feed_items = _parse_feed_items(resp.content)
+    print(f"    官方 RSS 解析完成，共 {len(feed_items)} 筆項目", flush=True)
+    checked_at = now_taipei().isoformat(timespec="seconds")
+
+    matched_items: list[dict] = []
+    for it in feed_items:
+        title = it["title"]
+        link = it["link"]
+        if not link or not title:
+            continue
+        if is_static_nav_page(link, title):
+            continue
+        if rss_keywords:
+            blob = f"{title} {it['description']} {link}".lower()
+            if not any(kw in blob for kw in rss_keywords):
+                continue
+        matched_items.append(it)
+
+    if rss_keywords:
+        print(f"    經化學品法規關鍵字過濾後命中 {len(matched_items)} 筆", flush=True)
+
+    if max_pages > 0:
+        matched_items = matched_items[:max_pages]
+
+    for it in matched_items:
+        doc_url = canonicalize(it["link"])
+        title = it["title"]
+        desc = it["description"]
+        pub_date = it["pub_date"] or extract_iso_date(doc_url)
+        attachments = list(it.get("attachments") or [])
+        body = normalize_text(f"Official RSS Feed | {name} | Date: {pub_date} | Title: {title} | Summary: {desc}")
+        pages[doc_url] = {
+            "source": name,
+            "url": doc_url,
+            "title": title,
+            "content_hash": make_content_hash(body, attachments),
+            "attachments": attachments,
+            "page_updated": pub_date,
+            "last_checked": checked_at,
+        }
+        page_texts[doc_url] = body[:3000]
+
+    # 以 Feed 實際回傳總筆數作為健康度觀測值（避免全站型 Feed 當週無化學關鍵字時誤判為 0 頁連線異常）
+    diag["observed_count"] = len(feed_items) if rss_keywords else len(pages)
+    return pages, page_texts, failures, diag
+
+
+GNEWS_GENERIC_TITLE_RE = re.compile(
+    r"^(home\b|homepage\b|echa chem\s*[-–|]\s*echa chem|apply for a job|経済産業省のwebサイト|congress\.gov\s*[-–|]|sign in|login)",
+    re.IGNORECASE,
+)
+
+
+def crawl_via_google_news_rss(
+    source: dict,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """第二順位搜尋索引側錄備援：透過 Google News RSS（site:{網域}＋法規關鍵字）間接追蹤被防爬蟲封鎖之官方來源。"""
+    name = source["name"]
+    allowed_host = str(source.get("allowed_host") or "").strip()
+    gnews_query = str(source.get("gnews_query") or "").strip()
+    if not gnews_query and allowed_host:
+        gnews_query = f"site:{allowed_host} (PFAS OR POPs OR REACH OR TSCA OR mercury OR chemical) when:180d"
+    hl = str(source.get("gnews_hl") or "en-US")
+    gl = str(source.get("gnews_gl") or "US")
+    ceid = str(source.get("gnews_ceid") or "US:en")
+    max_pages = int(source.get("gnews_max_pages") or min(int(source.get("max_pages") or 10) or 10, 10))
+    req_kws = [str(k).lower() for k in (source.get("gnews_required_keywords") or []) if str(k).strip()]
+    excl_pats = [re.compile(p, re.IGNORECASE) for p in (source.get("gnews_exclude_patterns") or []) if str(p).strip()]
+
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "google_news_rss",
+        "observed_count": 0,
+    }
+    if not gnews_query:
+        return {}, {}, [], diag
+
+    gnews_url = f"https://news.google.com/rss/search?q={quote_plus(gnews_query)}&hl={hl}&gl={gl}&ceid={ceid}"
+    session = make_session()
+    session.headers["Accept"] = "application/rss+xml, application/xml, text/xml, */*"
+
+    print(f"  >>> [Google News RSS 備援通道] 側錄【{name}】查詢：{gnews_query}", flush=True)
+    resp, r_diag = http_get_smart(
+        session,
+        gnews_url,
+        use_cffi=False,
+        verify_ssl=True,
+        timeout=15,
+        allow_transient_retry=False,
+    )
+    diag["entry_http_status"] = r_diag["http_status"]
+    if r_diag["category"] != "ok" or resp is None:
+        print(f"    [備援失敗] Google News RSS 回傳異常：{r_diag['reason']}", flush=True)
+        diag["entry_errors"].append(
+            {
+                "url": gnews_url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
+        )
+        return {}, {}, [gnews_url], diag
+
+    feed_items = _parse_feed_items(resp.content)
+    checked_at = now_taipei().isoformat(timespec="seconds")
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    seen_titles: set[str] = set()
+
+    for it in feed_items:
+        raw_title = it["title"]
+        link = it["link"]
+        desc = it["description"]
+        if not raw_title or not link:
+            continue
+        if GNEWS_GENERIC_TITLE_RE.search(raw_title):
+            continue
+        if any(p.search(raw_title) for p in excl_pats):
+            continue
+        if is_static_nav_page(link, raw_title):
+            continue
+        blob = f"{raw_title} {desc}".lower()
+        if req_kws and not any(kw in blob for kw in req_kws):
+            continue
+        # 去除重複標題（Google News 常對同一頁面產生不同追蹤連結）
+        norm_t = normalize_text(re.sub(r"\s+[-–|]\s+[^-–|]{1,40}$", "", raw_title)).lower()
+        if not norm_t or norm_t in seen_titles:
+            continue
+        seen_titles.add(norm_t)
+
+        pub_date = it["pub_date"]
+        doc_url = canonicalize(link)
+        body = normalize_text(
+            f"Google News RSS Index Fallback | Official Agency: {name} | Query: {gnews_query} | "
+            f"Date: {pub_date} | Title: {raw_title} | Snippet: {desc}"
+        )
+        pages[doc_url] = {
+            "source": name,
+            "url": doc_url,
+            "title": raw_title,
+            "content_hash": make_content_hash(f"{raw_title}|{pub_date}", []),
+            "attachments": [],
+            "page_updated": pub_date,
+            "last_checked": checked_at,
+            "via_channel": "google_news_rss",
+        }
+        page_texts[doc_url] = body[:3000]
+        if max_pages > 0 and len(pages) >= max_pages:
+            break
+
+    diag["observed_count"] = len(pages)
+    print(f"    [Google News RSS 備援] 擷取到 {len(pages)} 筆有效索引項目（原始 {len(feed_items)} 筆）", flush=True)
+    return pages, page_texts, [], diag
 
 
 def crawl_via_api(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
@@ -1927,38 +2889,68 @@ def crawl_via_api(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
 
     session = make_session()
     session.headers["Accept"] = "application/json, text/plain, */*"
-    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
+    budget = [TRANSIENT_SOURCE_BUDGET]
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "official_api",
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
     pages: dict[str, dict] = {}
     page_texts: dict[str, str] = {}
     failures: list[str] = []
 
-    print(f"\n>>> [API 模式] 開始查詢【{name}】({api_url[:110]}...)", flush=True)
-    try:
-        resp = http_get_with_retry(
-            session, api_url, use_cffi=use_cffi, verify_ssl=verify_ssl
+    print(f"\n>>> [官方 API 模式] 開始查詢【{name}】({api_url[:110]}...)", flush=True)
+    resp, r_diag = http_get_smart(
+        session,
+        api_url,
+        use_cffi=use_cffi,
+        verify_ssl=verify_ssl,
+        transient_budget=budget,
+    )
+    diag["entry_http_status"] = r_diag["http_status"]
+    if r_diag["should_circuit_break"]:
+        diag["circuit_broken"] = True
+        diag["diagnosis"] = r_diag["category"]
+        diag["diagnosis_reason"] = r_diag["reason"]
+        diag["entry_errors"].append(
+            {
+                "url": api_url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
         )
-        diag["entry_http_status"] = int(resp.status_code)
-        if is_waf_challenge_response(resp):
-            diag["entry_errors"].append(
-                {
-                    "url": api_url,
-                    "http_status": int(resp.status_code),
-                    "error_type": "waf_challenge",
-                    "reason": f"HTTP {int(resp.status_code)} 遭官網驗證阻擋",
-                }
-            )
-            failures.append(api_url)
-            diag["observed_count"] = 0
-            return pages, page_texts, failures, diag
-        resp.raise_for_status()
+        failures.append(api_url)
+        diag["observed_count"] = 0
+        return pages, page_texts, failures, diag
+    if r_diag["category"] != "ok" or resp is None:
+        print(f"    [警告] API 讀取失敗：{r_diag['reason']}", flush=True)
+        diag["entry_errors"].append(
+            {
+                "url": api_url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
+        )
+        failures.append(api_url)
+        diag["observed_count"] = 0
+        return pages, page_texts, failures, diag
+    try:
         payload = resp.json()
     except Exception as exc:
-        print(f"    [警告] API 讀取失敗：{exc}", flush=True)
-        code, err_type, reason = classify_fetch_error(exc)
-        if diag["entry_http_status"] is None and code is not None:
-            diag["entry_http_status"] = code
+        print(f"    [警告] API JSON 解析失敗：{exc}", flush=True)
         diag["entry_errors"].append(
-            {"url": api_url, "http_status": code, "error_type": err_type, "reason": reason}
+            {
+                "url": api_url,
+                "http_status": r_diag["http_status"],
+                "error_type": "parse_error",
+                "reason": f"API JSON 解析失敗（{type(exc).__name__}）",
+            }
         )
         failures.append(api_url)
         diag["observed_count"] = 0
@@ -2026,8 +3018,13 @@ def crawl_via_api(source: dict) -> tuple[dict[str, dict], dict[str, str], list[s
     return pages, page_texts, failures, diag
 
 
-def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """指定官方專區／條文頁巡查模式：僅抓取清單中鎖定的法規頁面（並可選從指定入口頁擴充符合正則的最新子公告），絕不抓進無關一般新聞。"""
+def crawl_via_fixed_pages(
+    source: dict,
+    old_state: dict | None = None,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """指定官方專區／條文頁巡查模式：支援 ETag / If-Modified-Since (HTTP 304) 條件式請求、防爬蟲熔斷與精確病因診斷。"""
     name = source["name"]
     raw_urls = list(source.get("page_urls") or [])
     if not raw_urls and source.get("start_url"):
@@ -2041,8 +3038,10 @@ def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str]
     max_pages = int(source.get("max_pages", len(raw_urls) or 10))
     use_cffi = bool(source.get("use_cffi", False))
     verify_ssl = bool(source.get("verify_ssl", True))
+    old_state = old_state or {}
 
     session = make_session()
+    budget = [TRANSIENT_SOURCE_BUDGET]
     queue: deque[str] = deque()
     seen: set[str] = set()
     for u in raw_urls:
@@ -2054,7 +3053,18 @@ def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str]
     pages: dict[str, dict] = {}
     page_texts: dict[str, str] = {}
     failures: list[str] = []
-    diag: dict = {"entry_http_status": None, "entry_errors": [], "page_errors": []}
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "direct_html",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
     attempted = 0
 
     print(
@@ -2070,38 +3080,56 @@ def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str]
         attempted += 1
         print(f"  [{attempted}/{max_pages or len(queue) + attempted}] {unquote(url)}", flush=True)
 
-        try:
-            resp = http_get_with_retry(
-                session,
-                url,
-                use_cffi=use_cffi,
-                verify_ssl=verify_ssl,
-                referer=None if is_entry else raw_urls[0],
-            )
+        prev_pg = old_state.get(url) if isinstance(old_state.get(url), dict) else {}
+        resp, r_diag = http_get_smart(
+            session,
+            url,
+            use_cffi=use_cffi,
+            verify_ssl=verify_ssl,
+            referer=None if is_entry else raw_urls[0],
+            etag=str(prev_pg.get("etag") or ""),
+            last_modified=str(prev_pg.get("last_modified") or ""),
+            transient_budget=budget,
+        )
+        if is_entry and r_diag["http_status"] is not None:
+            diag["entry_http_status"] = r_diag["http_status"]
+
+        if r_diag["category"] == "not_modified":
+            diag["not_modified_pages"] += 1
+            if prev_pg:
+                updated_pg = dict(prev_pg)
+                updated_pg["last_checked"] = now_taipei().isoformat(timespec="seconds")
+                pages[url] = updated_pg
+            print("    [HTTP 304] 頁面無異動，結束單頁下載（綠燈）。", flush=True)
+            continue
+
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] {r_diag['reason']}，立即停止此機構巡查。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
+            err_item = {
+                "url": url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
             if is_entry:
-                diag["entry_http_status"] = int(resp.status_code)
-            if is_waf_challenge_response(resp):
-                print("    [WAF 驗證阻擋] 偵測到官網反爬蟲驗證閘門，立即停止此機構巡查。", flush=True)
-                err_item = {
-                    "url": url,
-                    "http_status": int(resp.status_code),
-                    "error_type": "waf_challenge",
-                    "reason": f"HTTP {int(resp.status_code)} 遭官網反爬蟲驗證阻擋",
-                }
-                if is_entry:
-                    diag["entry_errors"].append(err_item)
-                else:
-                    diag["page_errors"].append(err_item)
-                failures.append(url)
-                break
-            resp.raise_for_status()
-        except Exception as exc:
-            print(f"    [警告] 連線失敗：{exc}", flush=True)
-            code, err_type, reason = classify_fetch_error(exc)
-            err_item = {"url": url, "http_status": code, "error_type": err_type, "reason": reason}
+                diag["entry_errors"].append(err_item)
+            else:
+                diag["page_errors"].append(err_item)
+            failures.append(url)
+            break
+
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] 連線失敗：{r_diag['reason']}", flush=True)
+            err_item = {
+                "url": url,
+                "http_status": r_diag["http_status"],
+                "error_type": r_diag["error_type"],
+                "reason": r_diag["reason"],
+            }
             if is_entry:
-                if diag["entry_http_status"] is None and code is not None:
-                    diag["entry_http_status"] = code
                 diag["entry_errors"].append(err_item)
             else:
                 diag["page_errors"].append(err_item)
@@ -2138,7 +3166,6 @@ def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str]
                 rev_header = m_rev.group(0)
                 dates_in_rev = re.findall(r"(20\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?", rev_header)
                 if dates_in_rev:
-                    # 優先取第二個（公布／修訂日）或第一個（施行日）
                     y, mo, d = dates_in_rev[-1]
                     html_date = f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
                 text = normalize_text(f"{title} {rev_header} {text}")
@@ -2151,6 +3178,7 @@ def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str]
             continue
 
         final_url = canonicalize(resp.url)
+        vals = _extract_validators(resp)
         pages[final_url] = {
             "source": name,
             "url": final_url,
@@ -2159,6 +3187,7 @@ def crawl_via_fixed_pages(source: dict) -> tuple[dict[str, dict], dict[str, str]
             "attachments": attachments,
             "page_updated": html_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
+            **vals,
         }
         page_texts[final_url] = text[:3000]
 
@@ -2172,11 +3201,16 @@ def detect_changes(
     page_texts: dict[str, str],
 ) -> list[dict]:
     old_state_by_norm: dict[str, dict] = {}
+    old_titles_by_source: set[tuple[str, str]] = set()
     for old_u, old_info in old_state.items():
         if isinstance(old_info, dict):
             norm_old = normalize_url_for_dedup(old_u)
             if norm_old and norm_old not in old_state_by_norm:
                 old_state_by_norm[norm_old] = old_info
+            o_src = str(old_info.get("source") or "")
+            o_t = normalize_text(str(old_info.get("title") or "")).lower()
+            if o_src and o_t:
+                old_titles_by_source.add((o_src, o_t))
 
     changes: list[dict] = []
     seen_norm_urls: set[str] = set()
@@ -2195,6 +3229,12 @@ def detect_changes(
         previous = old_state.get(url)
         if not isinstance(previous, dict):
             previous = old_state_by_norm.get(norm_u)
+        if (
+            not isinstance(previous, dict)
+            and page.get("via_channel") == "google_news_rss"
+            and (source_name, normalize_text(title).lower()) in old_titles_by_source
+        ):
+            continue
         change_types: list[str] = []
 
         if not isinstance(previous, dict):
@@ -2463,7 +3503,7 @@ def build_alert_email(
                 f'<div style="font-size:15px;font-weight:bold;color:#0F172A;margin-bottom:6px;">{title}</div>'
                 f'<div style="font-size:14px;color:#334155;line-height:1.55;margin-bottom:6px;"><b>重點摘要：</b>{summary}</div>'
                 f'<div style="font-size:13px;color:#0F172A;background:#FFFFFF;border:1px solid #FBCFE8;'
-                f'padding:8px 10px;border-radius:6px;margin-bottom:8px;"><b>建議處置：</b>{action}</div>'
+                f'padding:8px 10px;border-radius:6px;margin-bottom:8px;"><b>研析建議：</b>{action}</div>'
                 f'<div><a href="{url}" target="_blank" rel="noopener noreferrer" '
                 'style="color:#0284C7;font-size:13px;text-decoration:none;font-weight:bold;">🔗 前往官方原文頁面 ↗</a></div>'
                 '</div>'
@@ -2471,7 +3511,7 @@ def build_alert_email(
             plain_lines.append(
                 f"🔴 [{r.get('來源機構')}] 【{r.get('細分類')}】 {r.get('頁面標題')} ({r.get('頁面更新時間')})\n"
                 f"   摘要：{r.get('中文摘要')}\n"
-                f"   處置：{r.get('建議處置') or '建議啟動後續研析'}\n"
+                f"   研析建議：{r.get('建議處置') or '建議啟動後續研析'}\n"
                 f"   網址：{r.get('網址')}\n"
             )
 
@@ -2915,206 +3955,116 @@ def main() -> None:
     source_health_map: dict[str, dict] = {}
     run_checked_at = now_taipei().strftime("%Y-%m-%d %H:%M")
 
-    for src in sources:
+    def _is_in_cooldown(prev_entry: dict) -> tuple[bool, str]:
+        raw_until = str(prev_entry.get("cooldown_until") or "").strip()
+        if not raw_until:
+            return False, ""
+        dt_until = parse_taipei_dt(raw_until)
+        if dt_until is None:
+            return False, ""
+        return now_taipei() < dt_until, raw_until
+
+    def _build_blue_manual_entry(
+        *,
+        src_name: str,
+        mode: str,
+        prev_success_cnt: int,
+        http_status: int | None,
+        diagnosis: str,
+        diagnosis_reason: str,
+        cooldown_until: str,
+        last_probe_at: str,
+        fallback_manual_note: str,
+    ) -> dict:
+        reason_text = diagnosis_reason or fallback_manual_note or "防爬蟲或瀏覽器驗證限制"
+        cd_date = cooldown_until[:10] if cooldown_until else ""
+        note_parts = [reason_text]
+        if cd_date:
+            note_parts.append(f"冷卻至 {cd_date}")
+        if last_probe_at:
+            note_parts.append(f"最後探測：{last_probe_at}")
+        final_note = "｜".join(note_parts)
+        return {
+            "source": src_name,
+            "mode": mode,
+            "fetch_channel": "manual_review",
+            "status": "manual_review",
+            "label": "手動檢視",
+            "note": final_note,
+            "http_status": http_status,
+            "observed_count": 0,
+            "prev_success_count": prev_success_cnt,
+            "last_success_count": prev_success_cnt,
+            "failure_count": 0,
+            "errors": [],
+            "diagnosis": diagnosis or "anti_bot_block",
+            "diagnosis_reason": reason_text,
+            "cooldown_until": cooldown_until,
+            "last_direct_probe_at": last_probe_at,
+            "checked_at": run_checked_at,
+        }
+
+    def _try_gnews_fallback_or_degrade(
+        *,
+        src: dict,
+        mode: str,
+        prev_success_cnt: int,
+        direct_http_status: int | None,
+        diagnosis: str,
+        diagnosis_reason: str,
+        cooldown_until: str,
+        last_probe_at: str,
+    ) -> tuple[dict, dict[str, dict], dict[str, str], list[str]]:
+        """第二順位 Google News RSS 備援 → 若無回傳則自動執行第三順位降級藍燈（寫入 7 天冷卻期與確切病因）。"""
         src_name = src["name"]
-        mode = src.get("mode", "crawl")
-        prev_rec = prev_health_sources.get(src_name) if isinstance(prev_health_sources.get(src_name), dict) else {}
-        prev_success_cnt = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
-
-        # 單次禮貌探測自動恢復模式（不重試）：若仍設驗證或頁數不足 50% 則保留基準並標記 manual_review；若恢復 HTTP 200 且達基準 50% 以上則自動恢復綠燈正常
-        if mode == "probe_crawl":
-            manual_note = str(
-                src.get("manual_note") or "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）"
-            )
-            try:
-                pages, texts, failures, diag = crawl_via_polite_probe(src, prev_success_cnt)
-            except Exception as exc:
-                code, _, reason = classify_fetch_error(exc)
-                print(
-                    f"  [情境 A｜維持手動檢視] 【{src_name}】單次探測過程異常（{reason}），保留既有 {prev_success_cnt:,} 頁基準。",
-                    flush=True,
-                )
-                pages, texts, failures = {}, {}, []
-                diag = {
-                    "entry_http_status": code,
-                    "observed_count": 0,
-                    "probe_manual_review": True,
-                    "probe_reason": reason,
-                }
-
-            if diag.get("probe_manual_review"):
+        allow_gnews = src.get("enable_gnews_fallback", True)
+        if allow_gnews:
+            gn_pages, gn_texts, gn_failures, gn_diag = crawl_via_google_news_rss(src)
+            if gn_pages:
                 health_entry = {
                     "source": src_name,
-                    "mode": "probe_crawl",
-                    "status": "manual_review",
-                    "label": "手動檢視",
-                    "note": manual_note,
-                    "http_status": diag.get("entry_http_status"),
-                    "observed_count": int(diag.get("observed_count", 0)),
+                    "mode": mode,
+                    "fetch_channel": "google_news_rss",
+                    "status": "ok",
+                    "label": "正常",
+                    "note": "運作正常（Google News 備援）",
+                    "http_status": 200,
+                    "direct_http_status": direct_http_status,
+                    "observed_count": len(gn_pages),
                     "prev_success_count": prev_success_cnt,
-                    "last_success_count": prev_success_cnt,
-                    "failure_count": 0,
+                    "last_success_count": len(gn_pages),
+                    "failure_count": len(gn_failures),
                     "errors": [],
+                    "diagnosis": diagnosis,
+                    "diagnosis_reason": diagnosis_reason,
+                    "cooldown_until": cooldown_until,
+                    "last_direct_probe_at": last_probe_at,
                     "checked_at": run_checked_at,
                 }
-                source_health_map[src_name] = health_entry
-                source_stats.append((src_name, 0, 0, 0, "手動檢視", manual_note))
-                continue
+                return health_entry, gn_pages, gn_texts, gn_failures
 
-            # 情境 B：自動恢復正常更新流程並切回綠燈正常（HTTP 200）
-            health_entry = {
-                "source": src_name,
-                "mode": "probe_crawl",
-                "status": "ok",
-                "label": "正常",
-                "note": "正常（HTTP 200）",
-                "http_status": 200,
-                "observed_count": len(pages),
-                "prev_success_count": prev_success_cnt,
-                "last_success_count": len(pages),
-                "failure_count": len(failures),
-                "errors": [],
-                "checked_at": run_checked_at,
-            }
-            source_health_map[src_name] = health_entry
-            total_failures += len(failures)
-            fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
-            source_stats.append(
-                (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
-            )
-            all_pages.update(pages)
-            all_texts.update(texts)
-
-            src_changes = detect_changes(old_state, pages, texts)
-            src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
-            if len(src_changes) > 10:
-                print(
-                    f"  [基準保護] 【{src_name}】本次偵測到 {len(src_changes)} 頁新基準，"
-                    "先抽樣最新前 3 頁送 AI 判讀，其餘直接寫入基準線。",
-                    flush=True,
-                )
-                changes_for_ai.extend(src_changes[:3])
-            else:
-                changes_for_ai.extend(src_changes)
-            continue
-
-        # 純手動檢視模式：停止發送自動化 HTTP 請求，完整保留既有歷史基準與已收錄卡片，改記錄需人工檢視官方公告頁
-        if mode == "manual":
-            manual_note = str(
-                src.get("manual_note") or "需人工檢視官方公告頁"
-            )
-            print(
-                f"\n>>> [手動檢視模式] 【{src_name}】已停止自動請求（保留既有 {prev_success_cnt:,} 頁基準；需人工檢視官方公告頁）",
-                flush=True,
-            )
-            health_entry = {
-                "source": src_name,
-                "mode": "manual",
-                "status": "manual_review",
-                "label": "手動檢視",
-                "note": manual_note,
-                "http_status": None,
-                "observed_count": prev_success_cnt,
-                "prev_success_count": prev_success_cnt,
-                "last_success_count": prev_success_cnt,
-                "failure_count": 0,
-                "errors": [],
-                "checked_at": run_checked_at,
-            }
-            source_health_map[src_name] = health_entry
-            source_stats.append((src_name, 0, 0, 0, "手動檢視", manual_note))
-            continue
-
-        try:
-            if mode == "sitemap":
-                pages, texts, failures, diag = crawl_via_sitemap(src, old_state)
-            elif mode == "board":
-                pages, texts, failures, diag = crawl_via_board(src)
-            elif mode == "api":
-                pages, texts, failures, diag = crawl_via_api(src)
-            elif mode == "fixed_pages":
-                pages, texts, failures, diag = crawl_via_fixed_pages(src)
-            else:
-                pages, texts, failures, diag = crawl_via_bfs(src)
-        except Exception as exc:
-            # 單一機構發生未預期錯誤時絕不中斷其他機構巡查，完整寫入異常紀錄
-            print(f"  [嚴重異常] 【{src_name}】巡查過程中斷（已隔離不影響其他機構）：{exc}", flush=True)
-            code, err_type, reason = classify_fetch_error(exc)
-            pages, texts, failures = {}, {}, [src.get("sitemap_url") or src.get("start_url") or src_name]
-            diag = {
-                "entry_http_status": code,
-                "entry_errors": [
-                    {
-                        "url": src.get("sitemap_url") or src.get("start_url") or "",
-                        "http_status": code,
-                        "error_type": err_type,
-                        "reason": reason,
-                    }
-                ],
-                "page_errors": [],
-                "observed_count": 0,
-            }
-
-        if src.get("fallback_manual_on_block") and diag.get("probe_manual_review"):
-            manual_note = str(
-                src.get("manual_note") or "官網仍設瀏覽器驗證（系統每週自動探測是否放寬）"
-            )
-            print(
-                f"  [降級手動檢視] 【{src_name}】遇到官網驗證擋板（{diag.get('probe_reason') or 'HTTP 202/403'}），"
-                f"立即停止重試並轉為藍燈手動檢視（保留既有 {prev_success_cnt:,} 頁基準）。",
-                flush=True,
-            )
-            health_entry = {
-                "source": src_name,
-                "mode": mode,
-                "status": "manual_review",
-                "label": "手動檢視",
-                "note": manual_note,
-                "http_status": diag.get("entry_http_status"),
-                "observed_count": 0,
-                "prev_success_count": prev_success_cnt,
-                "last_success_count": prev_success_cnt,
-                "failure_count": 0,
-                "errors": [],
-                "checked_at": run_checked_at,
-            }
-            source_health_map[src_name] = health_entry
-            source_stats.append((src_name, 0, 0, 0, "手動檢視", manual_note))
-            continue
-
-        health_entry = evaluate_source_health(
-            source_name=src_name,
+        # 第三順位：自動降級藍燈手動檢視，保留 7 天冷卻期與系統判讀病因＋最後探測時間
+        blue_entry = _build_blue_manual_entry(
+            src_name=src_name,
             mode=mode,
-            observed_count=int(diag.get("observed_count", len(pages))),
-            prev_success_count=prev_success_cnt,
-            entry_http_status=diag.get("entry_http_status"),
-            entry_errors=diag.get("entry_errors") or [],
-            page_errors=diag.get("page_errors") or [],
-            checked_at=run_checked_at,
+            prev_success_cnt=prev_success_cnt,
+            http_status=direct_http_status,
+            diagnosis=diagnosis,
+            diagnosis_reason=diagnosis_reason,
+            cooldown_until=cooldown_until,
+            last_probe_at=last_probe_at,
+            fallback_manual_note=str(src.get("manual_note") or ""),
         )
-        source_health_map[src_name] = health_entry
-        total_failures += len(failures)
-
-        fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
-        source_stats.append(
-            (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
+        print(
+            f"  [第三順位｜自動降級藍燈] 【{src_name}】備援通道無有效回傳，轉為「手動檢視」"
+            f"（{blue_entry['note']}），保留既有 {prev_success_cnt:,} 頁基準。",
+            flush=True,
         )
+        return blue_entry, {}, {}, []
 
-        # 異常保護：若本次發生連線異常（如 HTTP 403）或抓取數量驟減超過 50%，保留上一次正常巡查基準不被殘缺資料覆蓋
-        if health_entry["status"] in ("error", "warning") and prev_success_cnt > 0:
-            print(
-                f"  [異常保護] 【{src_name}】本次巡查判定為「{health_entry['label']}」，"
-                f"保留上一次正常巡查之 {prev_success_cnt:,} 頁基準紀錄，不覆蓋既有資料。",
-                flush=True,
-            )
-            continue
-
-        all_pages.update(pages)
-        all_texts.update(texts)
-
+    def _queue_changes_for_ai(src_name: str, pages: dict[str, dict], texts: dict[str, str]) -> None:
         src_changes = detect_changes(old_state, pages, texts)
         src_changes.sort(key=lambda c: c.get("known_date") or "", reverse=True)
-
         if len(src_changes) > 10:
             print(
                 f"  [基準保護] 【{src_name}】本次偵測到 {len(src_changes)} 頁新基準，"
@@ -3124,6 +4074,194 @@ def main() -> None:
             changes_for_ai.extend(src_changes[:3])
         else:
             changes_for_ai.extend(src_changes)
+
+    for src in sources:
+        src_name = src["name"]
+        mode = src.get("mode", "crawl")
+        prev_rec = prev_health_sources.get(src_name) if isinstance(prev_health_sources.get(src_name), dict) else {}
+        prev_mode = str(prev_rec.get("mode") or "")
+        prev_channel = str(prev_rec.get("fetch_channel") or "")
+        prev_validators = prev_rec.get("entry_validators") if isinstance(prev_rec.get("entry_validators"), dict) else {}
+        raw_prev_success = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
+        # 若切換了抓取模式（例如由 sitemap 升級為官方 rss），當次不以舊頁數誤判 50% 數量驟減
+        mode_switched = bool(prev_mode and prev_mode != mode)
+        prev_success_cnt = 0 if mode_switched else raw_prev_success
+
+        # 純手動檢視模式：不發送自動請求
+        if mode == "manual":
+            manual_note = str(src.get("manual_note") or "需人工檢視官方公告頁")
+            print(
+                f"\n>>> [手動檢視模式] 【{src_name}】已停止自動請求（保留既有 {raw_prev_success:,} 頁基準）",
+                flush=True,
+            )
+            health_entry = _build_blue_manual_entry(
+                src_name=src_name,
+                mode="manual",
+                prev_success_cnt=raw_prev_success,
+                http_status=None,
+                diagnosis="manual",
+                diagnosis_reason=manual_note,
+                cooldown_until="",
+                last_probe_at=str(prev_rec.get("last_direct_probe_at") or run_checked_at),
+                fallback_manual_note=manual_note,
+            )
+            source_health_map[src_name] = health_entry
+            source_stats.append((src_name, 0, 0, 0, "手動檢視", health_entry["note"]))
+            continue
+
+        # 7 天冷卻期防戳保護：僅針對直連 HTML/探測模式生效（官方 RSS / API 不受直連冷卻限制）
+        in_cooldown, existing_cooldown_until = _is_in_cooldown(prev_rec)
+        if in_cooldown and mode not in ("rss", "api"):
+            prev_diag = str(prev_rec.get("diagnosis") or "anti_bot_block")
+            prev_reason = str(prev_rec.get("diagnosis_reason") or src.get("manual_note") or "防爬蟲封鎖")
+            prev_probe_at = str(prev_rec.get("last_direct_probe_at") or prev_rec.get("checked_at") or run_checked_at)
+            prev_http = prev_rec.get("direct_http_status") or prev_rec.get("http_status")
+            print(
+                f"\n>>> [7天冷卻期｜跳過直連] 【{src_name}】冷卻至 {existing_cooldown_until}（原因：{prev_reason}），"
+                "跳過直連探測改走備援鏈。",
+                flush=True,
+            )
+            health_entry, pages, texts, failures = _try_gnews_fallback_or_degrade(
+                src=src,
+                mode=mode,
+                prev_success_cnt=raw_prev_success,
+                direct_http_status=prev_http,
+                diagnosis=prev_diag,
+                diagnosis_reason=prev_reason,
+                cooldown_until=existing_cooldown_until,
+                last_probe_at=prev_probe_at,
+            )
+            source_health_map[src_name] = health_entry
+            total_failures += len(failures)
+            fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
+            source_stats.append(
+                (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
+            )
+            if pages:
+                all_pages.update(pages)
+                all_texts.update(texts)
+                _queue_changes_for_ai(src_name, pages, texts)
+            continue
+
+        # 第一順位：依模式執行官方 Feed（RSS / API）或直連條件式巡查
+        try:
+            if mode == "rss":
+                pages, texts, failures, diag = crawl_via_rss(
+                    src, old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+                )
+            elif mode == "api":
+                pages, texts, failures, diag = crawl_via_api(src)
+            elif mode == "sitemap":
+                pages, texts, failures, diag = crawl_via_sitemap(
+                    src, old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+                )
+            elif mode == "board":
+                pages, texts, failures, diag = crawl_via_board(
+                    src, old_state=old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+                )
+            elif mode == "fixed_pages":
+                pages, texts, failures, diag = crawl_via_fixed_pages(
+                    src, old_state=old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+                )
+            elif mode == "probe_crawl":
+                pages, texts, failures, diag = crawl_via_polite_probe(
+                    src, prev_success_cnt, old_state=old_state, prev_validators=prev_validators
+                )
+            else:
+                pages, texts, failures, diag = crawl_via_bfs(
+                    src, old_state=old_state, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+                )
+        except Exception as exc:
+            print(f"  [嚴重異常] 【{src_name}】巡查過程中斷（已隔離不影響其他機構）：{exc}", flush=True)
+            exc_diag = diagnose_exception(exc)
+            pages, texts, failures = {}, {}, [src.get("rss_url") or src.get("sitemap_url") or src.get("start_url") or src_name]
+            diag = {
+                "entry_http_status": exc_diag["http_status"],
+                "entry_errors": [
+                    {
+                        "url": src.get("rss_url") or src.get("sitemap_url") or src.get("start_url") or "",
+                        "http_status": exc_diag["http_status"],
+                        "error_type": exc_diag["error_type"],
+                        "reason": exc_diag["reason"],
+                    }
+                ],
+                "page_errors": [],
+                "observed_count": 0,
+                "fetch_channel": "official_rss" if mode == "rss" else ("official_api" if mode == "api" else "direct_html"),
+                "circuit_broken": exc_diag["should_circuit_break"],
+                "diagnosis": exc_diag["category"],
+                "diagnosis_reason": exc_diag["reason"],
+            }
+
+        # 熔斷觸發（防爬蟲封鎖 / SPA 動態前端 / probe_manual_review）→ 寫入 7 天冷卻期並啟動第二／第三順位備援鏈
+        is_circuit_broken = bool(diag.get("circuit_broken") or diag.get("probe_manual_review"))
+        if is_circuit_broken:
+            new_cooldown_until = (now_taipei() + timedelta(days=COOLDOWN_DAYS)).strftime("%Y-%m-%d %H:%M")
+            diag_code = str(diag.get("diagnosis") or "anti_bot_block")
+            diag_reason = str(diag.get("diagnosis_reason") or diag.get("probe_reason") or src.get("manual_note") or "防爬蟲封鎖")
+            health_entry, fb_pages, fb_texts, fb_failures = _try_gnews_fallback_or_degrade(
+                src=src,
+                mode=mode,
+                prev_success_cnt=raw_prev_success,
+                direct_http_status=diag.get("entry_http_status"),
+                diagnosis=diag_code,
+                diagnosis_reason=diag_reason,
+                cooldown_until=new_cooldown_until,
+                last_probe_at=run_checked_at,
+            )
+            source_health_map[src_name] = health_entry
+            total_failures += len(fb_failures)
+            fetched_cnt = sum(1 for p in fb_pages.values() if not p.get("baseline_only"))
+            source_stats.append(
+                (src_name, fetched_cnt, len(fb_pages), len(fb_failures), health_entry["label"], health_entry["note"])
+            )
+            if fb_pages:
+                all_pages.update(fb_pages)
+                all_texts.update(fb_texts)
+                _queue_changes_for_ai(src_name, fb_pages, fb_texts)
+            continue
+
+        cur_channel = str(diag.get("fetch_channel") or ("official_rss" if mode == "rss" else ("official_api" if mode == "api" else "direct_html")))
+        effective_prev_cnt = 0 if (prev_channel and prev_channel != cur_channel) else prev_success_cnt
+
+        health_entry = evaluate_source_health(
+            source_name=src_name,
+            mode=mode,
+            observed_count=int(diag.get("observed_count", len(pages))),
+            prev_success_count=effective_prev_cnt,
+            entry_http_status=diag.get("entry_http_status"),
+            entry_errors=diag.get("entry_errors") or [],
+            page_errors=diag.get("page_errors") or [],
+            checked_at=run_checked_at,
+            fetch_channel=cur_channel,
+            not_modified_entry=bool(diag.get("not_modified_entry", False)),
+            not_modified_pages=int(diag.get("not_modified_pages", 0)),
+            entry_validators=diag.get("entry_validators") or None,
+            diagnosis=str(diag.get("diagnosis") or ""),
+            diagnosis_reason=str(diag.get("diagnosis_reason") or ""),
+            last_direct_probe_at=run_checked_at,
+        )
+        source_health_map[src_name] = health_entry
+        total_failures += len(failures)
+
+        fetched_cnt = sum(1 for p in pages.values() if not p.get("baseline_only"))
+        source_stats.append(
+            (src_name, fetched_cnt, len(pages), len(failures), health_entry["label"], health_entry["note"])
+        )
+
+        # 異常保護：若本次發生連線異常（如 404 / 503 / Timeout）或抓取數量驟減超過 50%，保留上一次正常巡查基準
+        if health_entry["status"] in ("error", "warning") and raw_prev_success > 0:
+            print(
+                f"  [異常保護] 【{src_name}】本次巡查判定為「{health_entry['label']}」（{health_entry['note']}），"
+                f"保留上一次正常巡查之 {raw_prev_success:,} 頁基準紀錄，不覆蓋既有資料。",
+                flush=True,
+            )
+            continue
+
+        if pages:
+            all_pages.update(pages)
+            all_texts.update(texts)
+            _queue_changes_for_ai(src_name, pages, texts)
 
     print("\n========== 多國巡查健康度總結 ==========", flush=True)
     for s_name, fetched_cnt, total_cnt, fail_cnt, h_label, h_note in source_stats:
