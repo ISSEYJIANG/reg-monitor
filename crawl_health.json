@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-07 11:02",
+  "checked_at": "2026-12-09 09:59",
   "sources": {
     "水俣公約 Minamata Convention": {
       "source": "水俣公約 Minamata Convention",
@@ -8,12 +8,12 @@
       "label": "正常",
       "note": "正常（HTTP 200）",
       "http_status": 200,
-      "observed_count": 803,
+      "observed_count": 805,
       "prev_success_count": 803,
-      "last_success_count": 803,
+      "last_success_count": 805,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "斯德哥爾摩公約": {
       "source": "斯德哥爾摩公約",
@@ -27,7 +27,7 @@
       "last_success_count": 99,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "美國 US EPA": {
       "source": "美國 US EPA",
@@ -37,11 +37,11 @@
       "note": "正常（HTTP 200）",
       "http_status": 200,
       "observed_count": 1036,
-      "prev_success_count": 1038,
+      "prev_success_count": 1036,
       "last_success_count": 1036,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "美國聯邦公報 Federal Register": {
       "source": "美國聯邦公報 Federal Register",
@@ -55,7 +55,7 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "美國國會法案 Congress.gov (H.R. 8016)": {
       "source": "美國國會法案 Congress.gov (H.R. 8016)",
@@ -69,7 +69,7 @@
       "last_success_count": 0,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "韓國國家法令情報中心": {
       "source": "韓國國家法令情報中心",
@@ -83,7 +83,7 @@
       "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "韓國化學物質安全院 NICS": {
       "source": "韓國化學物質安全院 NICS",
@@ -97,7 +97,7 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "韓國 K-REACH 資訊系統": {
       "source": "韓國 K-REACH 資訊系統",
@@ -111,21 +111,58 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "澳洲環境部 IChEMS": {
       "source": "澳洲環境部 IChEMS",
       "mode": "crawl",
-      "status": "ok",
-      "label": "正常",
-      "note": "正常（HTTP 200）",
+      "status": "error",
+      "label": "連線異常",
+      "note": "連線逾時 Timeout",
       "http_status": 200,
-      "observed_count": 20,
+      "observed_count": 13,
       "prev_success_count": 20,
       "last_success_count": 20,
-      "failure_count": 0,
-      "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "failure_count": 6,
+      "errors": [
+        {
+          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時 Timeout"
+        },
+        {
+          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/pfas",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時 Timeout"
+        },
+        {
+          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/chemical-assessments",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時 Timeout"
+        },
+        {
+          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/compliance",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時 Timeout"
+        },
+        {
+          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/australian-pbt-criteria",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時 Timeout"
+        },
+        {
+          "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-minimum-standards",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時 Timeout"
+        }
+      ],
+      "checked_at": "2026-12-09 09:59"
     },
     "澳洲工業化學品署 AICIS": {
       "source": "澳洲工業化學品署 AICIS",
@@ -139,7 +176,7 @@
       "last_success_count": 286,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "日本製品評價技術基盤機構 NITE": {
       "source": "日本製品評價技術基盤機構 NITE",
@@ -153,7 +190,7 @@
       "last_success_count": 4,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "日本厚生勞動省 MHLW": {
       "source": "日本厚生勞動省 MHLW",
@@ -167,7 +204,7 @@
       "last_success_count": 12,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "日本環境省 MOE": {
       "source": "日本環境省 MOE",
@@ -176,12 +213,12 @@
       "label": "正常",
       "note": "正常（HTTP 200）",
       "http_status": 200,
-      "observed_count": 9,
+      "observed_count": 8,
       "prev_success_count": 9,
-      "last_success_count": 9,
+      "last_success_count": 8,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "日本經濟產業省 METI": {
       "source": "日本經濟產業省 METI",
@@ -195,7 +232,7 @@
       "last_success_count": 47,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "歐洲化學品管理局 ECHA": {
       "source": "歐洲化學品管理局 ECHA",
@@ -209,7 +246,7 @@
       "last_success_count": 0,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "歐盟官方公報網 EUR-Lex": {
       "source": "歐盟官方公報網 EUR-Lex",
@@ -223,7 +260,7 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "歐盟化學品資料庫 ECHA Chem": {
       "source": "歐盟化學品資料庫 ECHA Chem",
@@ -237,7 +274,7 @@
       "last_success_count": 0,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "歐盟執委會 European Commission": {
       "source": "歐盟執委會 European Commission",
@@ -251,7 +288,7 @@
       "last_success_count": 90,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "歐盟執委會環境總署 EC": {
       "source": "歐盟執委會環境總署 EC",
@@ -260,12 +297,12 @@
       "label": "正常",
       "note": "正常（HTTP 200）",
       "http_status": 200,
-      "observed_count": 827,
-      "prev_success_count": 822,
-      "last_success_count": 827,
+      "observed_count": 831,
+      "prev_success_count": 827,
+      "last_success_count": 831,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     },
     "歐盟官方入口 European Union": {
       "source": "歐盟官方入口 European Union",
@@ -279,16 +316,16 @@
       "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-07 11:02"
+      "checked_at": "2026-12-09 09:59"
     }
   },
   "ai_audit": {
-    "changed_pages_detected": 14,
-    "ai_attempted": 14,
-    "ai_succeeded": 14,
-    "ai_irrelevant_filtered": 5,
-    "ai_relevant_matched": 9,
-    "ai_archived": 7,
+    "changed_pages_detected": 26,
+    "ai_attempted": 26,
+    "ai_succeeded": 26,
+    "ai_irrelevant_filtered": 10,
+    "ai_relevant_matched": 16,
+    "ai_archived": 13,
     "ai_failed": 0,
     "completion_rate": 100.0,
     "failures": []
