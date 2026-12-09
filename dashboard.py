@@ -510,26 +510,7 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
     background: #1A2740;
     border-radius: 11px;
 }
-/* 爬蟲健康度警示橫幅與純 CSS 狀態圓點 */
-.health-banner {
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.48);
-    border-left: 4px solid #F59E0B;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 14px;
-}
-.health-banner-title {
-    color: #FCD34D;
-    font-weight: 800;
-    font-size: 0.95rem;
-    margin-bottom: 4px;
-}
-.health-banner-detail {
-    color: #FEF3C7;
-    font-size: 0.86rem;
-    line-height: 1.5;
-}
+/* 爬蟲健康度純 CSS 狀態圓點 */
 .health-status-cell {
     display: inline-flex;
     align-items: center;
@@ -1203,26 +1184,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- 頂部巡查健康度異常警示橫幅（全數正常時隱藏） ---
-health_alerts = health_summary.get("alerts") or []
 ai_audit = health_summary.get("ai_audit") or {}
 ai_failed_cnt = int(ai_audit.get("ai_failed", 0))
-if health_alerts or ai_failed_cnt > 0:
-    alert_parts = [
-        f"{html.escape(str(a['source']))}（{html.escape(str(a['note']))}）"
-        for a in health_alerts
-    ]
-    if ai_failed_cnt > 0:
-        alert_parts.append(f"AI 判讀未完成 {ai_failed_cnt:,} 筆")
-    st.markdown(
-        f"""
-<div class="health-banner">
-  <div class="health-banner-title">巡查健康度警示（連線異常 {health_summary['error_count']:,} 機構｜數量驟減 {health_summary['warning_count']:,} 機構）</div>
-  <div class="health-banner-detail">最近一次巡查偵測到潛在漏抓風險：{'；'.join(alert_parts)}。請展開下方「各國／機構監測狀態總表」檢視詳細狀態與錯誤碼。</div>
-</div>
-""",
-        unsafe_allow_html=True,
-    )
 
 # --- 頂部區域板塊與機構視角切換卡片 ---
 st.caption("1. 點擊下方板塊快速切換檢視區域（目前亮框為作用中板塊）：")
@@ -1337,7 +1300,16 @@ if warn_total_cnt > 0:
 tooltip_parts.append(f"異常 {err_total_cnt:,}")
 if ai_failed_cnt > 0:
     tooltip_parts.append(f"AI 失敗 {ai_failed_cnt:,}")
-health_btn_help = f"{'｜'.join(tooltip_parts)}（點擊捲動並展開底部「各國／機構監測狀態總表」）"
+error_source_names = [
+    name
+    for name in source_names
+    if source_health_map.get(name, {}).get("health_status") == "error"
+]
+tooltip_lines = ["｜".join(tooltip_parts)]
+if error_source_names:
+    tooltip_lines.append(f"異常機構：{'、'.join(error_source_names)}")
+tooltip_lines.append("點擊捲動並展開底部「各國／機構監測狀態總表」")
+health_btn_help = "  \n".join(tooltip_lines)
 
 c1, c2, c3 = st.columns([1.15, 1.15, 1.35])
 c1.metric("監測中官方頁面", f"{total_pages:,} 頁")
