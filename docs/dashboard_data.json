@@ -1,31 +1,24 @@
 {
-  "generated_at": "2026-12-09 12:00",
-  "last_updated": "2026-12-09 11:59",
-  "last_run_log": "最後排程/執行完成時間：2026-12-09 11:59:50\n寫入基準頁面：217｜失敗：1｜新增有效動態：1｜健康度異常：1｜數量驟減警告：0｜AI 完整率：100.0%",
+  "generated_at": "2026-12-10 18:22",
+  "last_updated": "2026-12-10 18:21",
+  "last_run_log": "最後排程/執行完成時間：2026-12-10 18:22:04\n寫入基準頁面：235｜失敗：0｜新增有效動態：5｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
-    "checked_at": "2026-12-09 11:48",
+    "checked_at": "2026-12-10 18:12",
     "has_audit_log": true,
-    "overall_status": "error",
-    "error_count": 1,
+    "overall_status": "ok",
+    "error_count": 0,
     "warning_count": 0,
-    "manual_count": 3,
+    "manual_count": 4,
     "ok_count": 16,
     "attention_count": 4,
-    "alerts": [
-      {
-        "source": "韓國化學物質安全院 NICS",
-        "status": "error",
-        "label": "連線異常",
-        "note": "連線中斷（官網暫時無法連線）"
-      }
-    ],
+    "alerts": [],
     "ai_audit": {
-      "changed_pages_detected": 2,
-      "ai_attempted": 2,
-      "ai_succeeded": 2,
-      "ai_irrelevant_filtered": 1,
-      "ai_relevant_matched": 1,
-      "ai_archived": 1,
+      "changed_pages_detected": 16,
+      "ai_attempted": 16,
+      "ai_succeeded": 16,
+      "ai_irrelevant_filtered": 6,
+      "ai_relevant_matched": 10,
+      "ai_archived": 5,
       "ai_failed": 0,
       "completion_rate": 100.0,
       "failures": []
@@ -136,19 +129,20 @@
       "display_url": "https://minamataconvention.org/en/news",
       "page_count": 807,
       "attachment_count": 2,
-      "last_checked": "2026-12-09 11:48",
-      "health_status": "ok",
-      "health_label": "正常",
-      "health_note": "運作正常（官方 RSS）",
-      "http_status": 200,
-      "last_run_count": 10,
+      "last_checked": "2026-12-10 18:12",
+      "health_status": "manual_review",
+      "health_label": "手動檢視",
+      "health_note": "防爬蟲封鎖（HTTP 403 Cloudflare）｜冷卻至 2026-12-17｜最後探測：2026-12-10 18:12",
+      "manual_link_label": "請點擊開啟官網 ↗",
+      "http_status": 403,
+      "last_run_count": 0,
       "prev_success_count": 10,
       "failure_count": 0,
-      "fetch_channel": "official_rss",
-      "diagnosis": "",
-      "diagnosis_reason": "",
-      "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "fetch_channel": "manual_review",
+      "diagnosis": "anti_bot_block",
+      "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Cloudflare）",
+      "cooldown_until": "2026-12-17 18:12",
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "斯德哥爾摩公約",
@@ -160,7 +154,7 @@
       "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
       "page_count": 99,
       "attachment_count": 990,
-      "last_checked": "2026-12-09 11:54",
+      "last_checked": "2026-12-10 18:17",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -172,7 +166,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "美國 US EPA",
@@ -184,11 +178,11 @@
       "display_url": "https://www.epa.gov/chemicals-under-tsca",
       "page_count": 1045,
       "attachment_count": 63,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:17",
       "health_status": "ok",
       "health_label": "正常",
-      "health_note": "無異動（HTTP 304）",
-      "http_status": 304,
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
       "last_run_count": 1036,
       "prev_success_count": 1036,
       "failure_count": 0,
@@ -196,7 +190,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "美國聯邦公報 Federal Register",
@@ -208,7 +202,7 @@
       "display_url": "https://www.federalregister.gov/agencies/environmental-protection-agency",
       "page_count": 15,
       "attachment_count": 15,
-      "last_checked": "2026-12-09 11:54",
+      "last_checked": "2026-12-10 18:17",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API）",
@@ -220,7 +214,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "美國國會法案 Congress.gov (H.R. 8016)",
@@ -232,19 +226,19 @@
       "display_url": "https://www.congress.gov/bill/119th-congress/house-bill/8016/all-actions",
       "page_count": 1,
       "attachment_count": 0,
-      "last_checked": "2026-12-09 11:54",
+      "last_checked": "2026-12-10 18:12",
       "health_status": "ok",
       "health_label": "正常",
-      "health_note": "運作正常（官方 API）",
-      "http_status": 200,
+      "health_note": "運作正常（官方 API｜無異動 HTTP 304）",
+      "http_status": 304,
       "last_run_count": 1,
-      "prev_success_count": 0,
+      "prev_success_count": 1,
       "failure_count": 0,
       "fetch_channel": "official_api",
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "韓國國家法令情報中心",
@@ -256,7 +250,7 @@
       "display_url": "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률",
       "page_count": 6,
       "attachment_count": 0,
-      "last_checked": "2026-12-09 11:55",
+      "last_checked": "2026-12-10 18:17",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -268,7 +262,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "韓國化學物質安全院 NICS",
@@ -280,31 +274,7 @@
       "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
       "page_count": 16,
       "attachment_count": 36,
-      "last_checked": "2026-12-09 11:48",
-      "health_status": "error",
-      "health_label": "連線異常",
-      "health_note": "連線中斷（官網暫時無法連線）",
-      "http_status": 200,
-      "last_run_count": 14,
-      "prev_success_count": 15,
-      "failure_count": 1,
-      "fetch_channel": "direct_html",
-      "diagnosis": "connection_error",
-      "diagnosis_reason": "連線中斷（官網暫時無法連線）",
-      "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
-    },
-    {
-      "name": "韓國 K-REACH 資訊系統",
-      "short_name": "韓國 K-REACH",
-      "region": "韓國",
-      "definition": "韓國化學物質資訊處理系統（K-REACH／화평법）官方公告專區，監測化學物質登錄、重點管理物質（중점관리물질）、豁免特例與試驗指引意見徵集。",
-      "mode": "board",
-      "mode_desc": "官方公告列表巡查（支援 ETag / 304｜路徑：/repwrt/portal/）",
-      "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
-      "page_count": 17,
-      "attachment_count": 22,
-      "last_checked": "2026-12-09 11:57",
+      "last_checked": "2026-12-10 18:18",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -316,7 +286,31 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
+    },
+    {
+      "name": "韓國 K-REACH 資訊系統",
+      "short_name": "韓國 K-REACH",
+      "region": "韓國",
+      "definition": "韓國化學物質資訊處理系統（K-REACH／화평법）官方公告專區，監測化學物質登錄、重點管理物質（중점관리물질）、豁免特例與試驗指引意見徵集。",
+      "mode": "board",
+      "mode_desc": "官方公告列表巡查（支援 ETag / 304｜路徑：/repwrt/portal/）",
+      "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
+      "page_count": 19,
+      "attachment_count": 22,
+      "last_checked": "2026-12-10 18:19",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "正常（HTTP 200）",
+      "http_status": 200,
+      "last_run_count": 15,
+      "prev_success_count": 15,
+      "failure_count": 0,
+      "fetch_channel": "direct_html",
+      "diagnosis": "",
+      "diagnosis_reason": "",
+      "cooldown_until": "",
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "澳洲環境部 IChEMS",
@@ -328,7 +322,7 @@
       "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management",
       "page_count": 20,
       "attachment_count": 62,
-      "last_checked": "2026-12-09 11:59",
+      "last_checked": "2026-12-10 18:20",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -340,7 +334,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "澳洲工業化學品署 AICIS",
@@ -352,7 +346,7 @@
       "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
       "page_count": 286,
       "attachment_count": 4,
-      "last_checked": "2026-12-09 11:59",
+      "last_checked": "2026-12-10 18:20",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
@@ -364,7 +358,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "日本製品評價技術基盤機構 NITE",
@@ -376,7 +370,7 @@
       "display_url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
       "page_count": 4,
       "attachment_count": 110,
-      "last_checked": "2026-12-09 11:59",
+      "last_checked": "2026-12-10 18:20",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 304，其中 2 頁無異動 304）",
@@ -388,7 +382,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "日本厚生勞動省 MHLW",
@@ -400,19 +394,19 @@
       "display_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
       "page_count": 13,
       "attachment_count": 143,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:20",
       "health_status": "ok",
       "health_label": "正常",
-      "health_note": "運作正常（官方 RSS｜無異動 HTTP 304）",
-      "http_status": 304,
-      "last_run_count": 137,
+      "health_note": "運作正常（官方 RSS）",
+      "http_status": 200,
+      "last_run_count": 140,
       "prev_success_count": 137,
       "failure_count": 0,
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "日本環境省 MOE",
@@ -422,13 +416,13 @@
       "mode": "board",
       "mode_desc": "官方公告列表巡查（支援 ETag / 304｜路徑：/press/）",
       "display_url": "https://www.env.go.jp/press/chemi/index.html",
-      "page_count": 20,
+      "page_count": 21,
       "attachment_count": 15,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:21",
       "health_status": "ok",
       "health_label": "正常",
-      "health_note": "無異動（HTTP 304）",
-      "http_status": 304,
+      "health_note": "正常（HTTP 200，其中 7 頁無異動 304）",
+      "http_status": 200,
       "last_run_count": 8,
       "prev_success_count": 8,
       "failure_count": 0,
@@ -436,7 +430,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "日本經濟產業省 METI",
@@ -448,7 +442,7 @@
       "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
       "page_count": 47,
       "attachment_count": 19,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:12",
       "health_status": "manual_review",
       "health_label": "手動檢視",
       "health_note": "防爬蟲封鎖（HTTP 202 AWS WAF）｜冷卻至 2026-12-16｜最後探測：2026-12-09 11:19",
@@ -473,7 +467,7 @@
       "display_url": "https://echa.europa.eu/de/home",
       "page_count": 0,
       "attachment_count": 0,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:12",
       "health_status": "manual_review",
       "health_label": "手動檢視",
       "health_note": "防爬蟲封鎖（HTTP 403 Azure WAF）｜冷卻至 2026-12-16｜最後探測：2026-12-09 11:19",
@@ -498,7 +492,7 @@
       "display_url": "https://eur-lex.europa.eu/browse/directories/legislation.html?root_default=CC_1_CODED%3D15%2CCC_2_CODED%3D1510%2CCC_3_CODED%3D151020&displayProfile=allRelAllConsDocProfile&classification=in-force#arrow_15102050",
       "page_count": 16,
       "attachment_count": 16,
-      "last_checked": "2026-12-09 11:59",
+      "last_checked": "2026-12-10 18:21",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API）",
@@ -510,7 +504,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "歐盟化學品資料庫 ECHA Chem",
@@ -522,7 +516,7 @@
       "display_url": "https://chem.echa.europa.eu/",
       "page_count": 0,
       "attachment_count": 0,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:12",
       "health_status": "manual_review",
       "health_label": "手動檢視",
       "health_note": "官網採動態前端渲染或瀏覽器驗證（無法直連靜態解析）｜冷卻至 2026-12-16｜最後探測：2026-12-09 11:19",
@@ -547,7 +541,7 @@
       "display_url": "https://commission.europa.eu/topics/environment_en",
       "page_count": 92,
       "attachment_count": 7,
-      "last_checked": "2026-12-09 11:59",
+      "last_checked": "2026-12-10 18:21",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
@@ -559,7 +553,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "歐盟執委會環境總署 EC",
@@ -569,9 +563,9 @@
       "mode": "rss",
       "mode_desc": "官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：/node/686/rss_en、/news/、/topics/chemicals）",
       "display_url": "https://environment.ec.europa.eu/topics/chemicals_en",
-      "page_count": 847,
+      "page_count": 848,
       "attachment_count": 0,
-      "last_checked": "2026-12-09 11:59",
+      "last_checked": "2026-12-10 18:21",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
@@ -583,7 +577,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     },
     {
       "name": "歐盟官方入口 European Union",
@@ -595,7 +589,7 @@
       "display_url": "https://european-union.europa.eu/priorities-and-actions/actions-topic/environment_en",
       "page_count": 6,
       "attachment_count": 0,
-      "last_checked": "2026-12-09 11:48",
+      "last_checked": "2026-12-10 18:12",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -607,7 +601,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-09 11:48"
+      "last_direct_probe_at": "2026-12-10 18:12"
     }
   ],
   "records": [
@@ -639,6 +633,21 @@
       "crawl_time": "2026-12-05 07:19",
       "eff_date": "2025-07-18",
       "month_key": "2025-07",
+      "color": "red"
+    },
+    {
+      "page_updated": "2025-01-10",
+      "source": "美國 US EPA",
+      "title": "美EPA發布四氯乙烯(PCE)TSCA風險管理規則合規指南｜EPA Releases Compliance Guides for PCE Risk Management Rule | US EPA",
+      "url": "https://www.epa.gov/assessing-and-managing-chemicals-under-tsca/epa-releases-compliance-guides-pce-risk-management-rule",
+      "change_type": "內容更新",
+      "level": "重大",
+      "sub_category": "管制加嚴",
+      "summary": "美國EPA針對有毒物質管制法（TSCA）下四氯乙烯（PCE）的最終風險管理規則，發布乾洗及帶電電氣清潔的合規指南。該規則禁止PCE的大多數消費及商業用途，並對乾洗用途訂定10年內逐步淘汰之期程，以保護公眾與工作者免受其健康危害。",
+      "action": "建議全面盤查企業內部涉及四氯乙烯（PCE）之乾洗、零件清洗或相關商業與工業製程，確認其使用限制與分階段淘汰時程，並依新規要求落實合規評估與因應。",
+      "crawl_time": "2026-12-10 18:21",
+      "eff_date": "2025-01-10",
+      "month_key": "2025-01",
       "color": "red"
     },
     {
@@ -714,6 +723,21 @@
       "crawl_time": "2026-12-05 07:19",
       "eff_date": "2025-07-21",
       "month_key": "2025-07",
+      "color": "red"
+    },
+    {
+      "page_updated": "2025-01-02",
+      "source": "美國 US EPA",
+      "title": "美國 EPA 完成甲醛之 TSCA 風險評估｜EPA Finalizes TSCA Risk Evaluation for Formaldehyde | US EPA",
+      "url": "https://www.epa.gov/chemicals-under-tsca/epa-finalizes-tsca-risk-evaluation-formaldehyde",
+      "change_type": "內容更新",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "美國環保署（US EPA）依據有毒物質管制法（TSCA）正式發布甲醛的最終風險評估結果。EPA 認定甲醛在其使用條件下，對工人及消費者的健康構成不合理風險，短期暴露會引起感官刺激、眼部及呼吸道發炎，長期慢性暴露則會降低肺功能並增加氣喘、過敏及癌症風險。",
+      "action": "建議全面清查供應鏈中涉及甲醛製造、加工、分銷與使用的相關產品及物件（如複合木製品、塗料、黏著劑等），評估工作場所與消費者的暴露風險，並密切關注後續可能祭出的 TSCA 限制或風險管理規則。",
+      "crawl_time": "2026-12-10 18:21",
+      "eff_date": "2025-01-02",
+      "month_key": "2025-01",
       "color": "red"
     },
     {
@@ -1152,6 +1176,21 @@
       "color": "yellow"
     },
     {
+      "page_updated": "2025-01-08",
+      "source": "美國 US EPA",
+      "title": "美國EPA舉辦減少動物實驗與替代方法網路研討會預告｜Register for Upcoming Webinar on Reducing Animal Testing | US EPA",
+      "url": "https://www.epa.gov/chemicals-under-tsca/register-upcoming-webinar-reducing-animal-testing-2",
+      "change_type": "內容更新",
+      "level": "重要",
+      "sub_category": "會議預告",
+      "summary": "美國EPA將於2025年1月29日舉辦關於化學品風險評估中減少動物實驗與替代方法的網路研討會。",
+      "action": "",
+      "crawl_time": "2026-12-10 18:21",
+      "eff_date": "2025-01-08",
+      "month_key": "2025-01",
+      "color": "yellow"
+    },
+    {
       "page_updated": "2021-01-12",
       "source": "美國 US EPA",
       "title": "美國 EPA 舉辦 1,4-二噁烷 TSCA 風險管理網路研討會公告｜Register for the February 2 Webinar on 1,4-Dioxane | US EPA",
@@ -1362,6 +1401,21 @@
       "color": "yellow"
     },
     {
+      "page_updated": "2026-10-16",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲政府針對參議院PFAS最終報告之官方回應",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/pfas/publications/au-gov-response-senate-select-committee-pfas",
+      "change_type": "內容更新",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "澳洲政府發布對參議院PFAS特別委員會最終報告之官方回應，涵蓋PFAS汙染調查、管制與管理建議。議會已於2026年10月16日提交此回應報告。",
+      "action": "",
+      "crawl_time": "2026-12-10 18:21",
+      "eff_date": "2026-10-16",
+      "month_key": "2026-10",
+      "color": "yellow"
+    },
+    {
       "page_updated": "2026-10-06",
       "source": "韓國國家法令情報中心",
       "title": "韓國《化學物質管理法施行令》修正｜화학물질관리법 시행령 > 법령 > 본문 | 국가법령정보센터",
@@ -1554,6 +1608,21 @@
       "crawl_time": "2026-12-03 09:57",
       "eff_date": "2025-07-23",
       "month_key": "2025-07",
+      "color": "yellow"
+    },
+    {
+      "page_updated": "2025-01-03",
+      "source": "美國 US EPA",
+      "title": "美國 EPA 完成鄰苯二甲酸二異癸酯 (DIDP) 之 TSCA 風險評估｜EPA Finalizes TSCA Risk Evaluation for Diisodecyl Phthalate (DIDP) | US EPA",
+      "url": "https://www.epa.gov/chemicals-under-tsca/epa-finalizes-tsca-risk-evaluation-diisodecyl-phthalate-didp",
+      "change_type": "內容更新",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "美國 EPA 依據 TSCA 完成 DIDP 風險評估，認定其對生殖期女性勞工具發育毒性等不合理風險，將進入後續管制研議程序。",
+      "action": "",
+      "crawl_time": "2026-12-10 18:21",
+      "eff_date": "2025-01-03",
+      "month_key": "2025-01",
       "color": "yellow"
     },
     {
