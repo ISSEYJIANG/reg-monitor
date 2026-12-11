@@ -2023,6 +2023,8 @@ def crawl_via_bfs(
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     name = source["name"]
     start_url = canonicalize(source["start_url"])
+    extra_seeds = [canonicalize(u) for u in (source.get("extra_seed_urls") or []) if str(u or "").strip()]
+    exclude_substrings = [str(s).lower() for s in (source.get("exclude_url_substrings") or []) if str(s).strip()]
     allowed_host = source["allowed_host"]
     allowed_prefixes = source.get("allowed_prefixes") or []
     max_pages = int(source.get("max_pages", 0))
@@ -2034,6 +2036,10 @@ def crawl_via_bfs(
     budget = [TRANSIENT_SOURCE_BUDGET]
     queue: deque[str] = deque([start_url])
     seen: set[str] = {start_url}
+    for seed_u in extra_seeds:
+        if seed_u not in seen:
+            seen.add(seed_u)
+            queue.append(seed_u)
     pages: dict[str, dict] = {}
     page_texts: dict[str, str] = {}
     failures: list[str] = []
@@ -2052,7 +2058,11 @@ def crawl_via_bfs(
     attempted = 0
     limit_label = "無上限" if max_pages <= 0 else f"{max_pages} 頁"
 
-    print(f"\n>>> [爬蟲模式] 開始巡查【{name}】({start_url})｜上限：{limit_label}", flush=True)
+    print(
+        f"\n>>> [爬蟲模式] 開始巡查【{name}】({start_url})｜上限：{limit_label}"
+        + (f"（含 {len(extra_seeds)} 頁核心種子）" if extra_seeds else ""),
+        flush=True,
+    )
 
     while queue and (max_pages <= 0 or attempted < max_pages):
         url = queue.popleft()
@@ -2081,7 +2091,7 @@ def crawl_via_bfs(
             diag["entry_http_status"] = r_diag["http_status"]
 
         if r_diag["category"] == "not_modified":
-            if is_entry and prev_success_cnt > 0:
+            if is_entry and prev_success_cnt > 0 and not extra_seeds:
                 diag["not_modified_entry"] = True
                 diag["entry_http_status"] = 304
                 diag["observed_count"] = prev_success_cnt
@@ -2184,6 +2194,8 @@ def crawl_via_bfs(
         page_texts[final_url] = text[:3000]
 
         for link in page_links:
+            if exclude_substrings and any(sub in link.lower() for sub in exclude_substrings):
+                continue
             if link not in seen:
                 seen.add(link)
                 queue.append(link)
@@ -3371,12 +3383,175 @@ def _crawl_echa_chem(
     return pages, page_texts, failures, diag
 
 
+def _crawl_japan_egov_laws(
+    source: dict,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """日本數位廳 e-Gov 法令 API v2（官方公開 JSON）：追蹤化審法本法、化審法施行令與毒物及劇物指定令最新修訂版本與施行日期。"""
+    name = source["name"]
+    base_api = str(source.get("api_url") or "https://laws.e-gov.go.jp/api/2/law_revisions/").rstrip("/") + "/"
+    law_ids = [str(x).strip() for x in (source.get("law_ids") or ["349CO0000000202", "348AC0000000117", "340CO0000000002"]) if str(x).strip()]
+    verify_ssl = bool(source.get("verify_ssl", True))
+
+    session = make_session()
+    session.headers["Accept"] = "application/json, text/plain, */*"
+    budget = [TRANSIENT_SOURCE_BUDGET]
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "official_api",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+
+    print(
+        f"\n>>> [官方 API 模式｜日本 e-Gov] 開始查詢【{name}】（共 {len(law_ids)} 部化學品法令修訂紀錄）",
+        flush=True,
+    )
+    checked_at = now_taipei().isoformat(timespec="seconds")
+
+    for idx, law_id in enumerate(law_ids, start=1):
+        if idx > 1:
+            polite_sleep()
+        api_url = f"{base_api}{law_id}"
+        web_url = canonicalize(f"https://laws.e-gov.go.jp/law/{law_id}")
+        resp, r_diag = http_get_smart(
+            session,
+            api_url,
+            use_cffi=False,
+            verify_ssl=verify_ssl,
+            referer="https://laws.e-gov.go.jp/",
+            transient_budget=budget,
+        )
+        if diag["entry_http_status"] is None or r_diag["http_status"] == 200:
+            diag["entry_http_status"] = r_diag["http_status"]
+
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] e-Gov API ({law_id}) 觸發 {r_diag['reason']}。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
+            diag["entry_errors"].append(
+                {
+                    "url": api_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(api_url)
+            break
+
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] e-Gov API ({law_id}) 讀取失敗：{r_diag['reason']}", flush=True)
+            diag["page_errors"].append(
+                {
+                    "url": api_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(api_url)
+            continue
+
+        try:
+            payload = resp.json()
+        except Exception as exc:
+            print(f"    [警告] e-Gov API ({law_id}) JSON 解析失敗：{exc}", flush=True)
+            diag["page_errors"].append(
+                {
+                    "url": api_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": "parse_error",
+                    "reason": f"e-Gov JSON 解析失敗（{type(exc).__name__}）",
+                }
+            )
+            failures.append(api_url)
+            continue
+
+        law_info = payload.get("law_info") if isinstance(payload, dict) else {}
+        revs = payload.get("revisions") if isinstance(payload, dict) else []
+        if not isinstance(revs, list) or not revs:
+            failures.append(api_url)
+            continue
+
+        latest = revs[0] if isinstance(revs[0], dict) else {}
+        law_num = normalize_text(str((law_info or {}).get("law_num") or ""))
+        law_title = normalize_text(str(latest.get("law_title") or law_id))
+        abbrev = normalize_text(str(latest.get("abbrev") or ""))
+        rev_id = str(latest.get("law_revision_id") or "").strip()
+        amend_num = normalize_text(str(latest.get("amendment_law_num") or ""))
+        amend_title = normalize_text(str(latest.get("amendment_law_title") or ""))
+        prom_date = extract_iso_date(str(latest.get("amendment_promulgate_date") or ""))
+        enf_date = extract_iso_date(str(latest.get("amendment_enforcement_date") or latest.get("amendment_scheduled_enforcement_date") or ""))
+        rev_status = str(latest.get("current_revision_status") or "").strip()
+
+        rev_lines: list[str] = []
+        for rv in revs[:5]:
+            if not isinstance(rv, dict):
+                continue
+            r_id = str(rv.get("law_revision_id") or "").strip()
+            r_prom = extract_iso_date(str(rv.get("amendment_promulgate_date") or ""))
+            r_enf = extract_iso_date(str(rv.get("amendment_enforcement_date") or rv.get("amendment_scheduled_enforcement_date") or ""))
+            r_num = normalize_text(str(rv.get("amendment_law_num") or ""))
+            r_ttl = normalize_text(str(rv.get("amendment_law_title") or ""))
+            r_st = str(rv.get("current_revision_status") or "").strip()
+            rev_lines.append(
+                f"{r_id} | 公布: {r_prom or '-'} | 施行: {r_enf or '-'} | 狀態: {r_st or '-'} | {r_num} {r_ttl}".strip()
+            )
+
+        display_title = f"{law_title}（{abbrev}）" if abbrev and abbrev not in law_title else law_title
+        header_lines = [
+            f"Japan e-Gov Official Law API v2: {display_title}",
+            f"Law ID: {law_id} | Law Number: {law_num}",
+            f"Latest Revision ID: {rev_id} | Status: {rev_status}",
+            f"Latest Amendment: {amend_num} {amend_title}".strip(),
+            f"Promulgation Date: {prom_date or 'N/A'} | Enforcement Date: {enf_date or 'N/A'}",
+            f"Total Revisions Recorded: {len(revs)}",
+            "Recent Revisions:",
+        ]
+        structured_text = "\n".join(header_lines + rev_lines)
+        flat_text = normalize_text(" | ".join(header_lines + rev_lines))
+        hash_payload = f"{law_id}|{rev_id}|{prom_date}|{enf_date}|{amend_num}|{amend_title}|{len(revs)}"
+        pub_date = prom_date or enf_date
+
+        pages[web_url] = {
+            "source": name,
+            "url": web_url,
+            "title": display_title,
+            "content_hash": make_content_hash(hash_payload, []),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
+            "attachments": [],
+            "page_updated": pub_date,
+            "law_revision_id": rev_id,
+            "last_checked": checked_at,
+        }
+        page_texts[web_url] = flat_text[:3000]
+        print(
+            f"    [{law_id}] HTTP 200｜{display_title}｜最新公布：{prom_date or '-'}｜施行：{enf_date or '-'}｜{amend_num}",
+            flush=True,
+        )
+
+    diag["observed_count"] = len(pages)
+    return pages, page_texts, failures, diag
+
+
 def crawl_via_api(
     source: dict,
     prev_validators: dict | None = None,
     prev_success_cnt: int = 0,
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register REST API、美國 GovInfo 國會法案 XML、歐盟 EUR-Lex Cellar 官方 API 與 ECHA Chem 官方清單 API）。"""
+    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register、美國 GovInfo、歐盟 EUR-Lex Cellar、ECHA Chem 與日本 e-Gov 法令 API v2）。"""
     api_type = str(source.get("api_type", "federal_register")).lower()
     if api_type == "eurlex_cellar":
         return _crawl_eurlex_cellar(source)
@@ -3386,6 +3561,10 @@ def crawl_via_api(
         )
     if api_type == "echa_chem":
         return _crawl_echa_chem(
+            source, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+        )
+    if api_type == "japan_egov_laws":
+        return _crawl_japan_egov_laws(
             source, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
         )
 
@@ -3670,7 +3849,8 @@ def crawl_via_fixed_pages(
         )
 
         # 針對韓國國家法令情報中心（law.go.kr）特別擷取修訂號與施行／公布日期
-        if "law.go.kr" in (urlparse(resp.url).hostname or "").lower():
+        parsed_host = (urlparse(resp.url).hostname or "").lower()
+        if "law.go.kr" in parsed_host:
             m_rev = re.search(r"\[시행[^\]]+\]\s*\[[^\]]+\]", text)
             if m_rev:
                 rev_header = m_rev.group(0)
@@ -3680,6 +3860,25 @@ def crawl_via_fixed_pages(
                     html_date = f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
                 text = normalize_text(f"{title} {rev_header} {text}")
                 structured_text = f"{title}\n{rev_header}\n{structured_text}".strip()
+        elif "chem-info.nite.go.jp" in parsed_host and "cmpinflst" in (urlparse(resp.url).path or "").lower():
+            qmap = dict(parse_qsl(urlparse(resp.url).query))
+            sc_code = qmap.get("slScNm", "")
+            cat_code = qmap.get("ltCatFl", "")
+            nite_label_map = {
+                ("RJ_01_001", ""): "NITE-CHRIP 化審法 第一種特定化學物質清單",
+                ("RJ_01_002", ""): "NITE-CHRIP 化審法 第二種特定化學物質清單",
+                ("RJ_01_010", ""): "NITE-CHRIP 化審法 監視化學物質清單",
+                ("RJ_01_020", ""): "NITE-CHRIP 化審法 優先評估化學物質（PACSs）清單",
+                ("RJ_03_001", "4"): "NITE-CHRIP 毒劇法 毒物清單",
+                ("RJ_03_001", "5"): "NITE-CHRIP 毒劇法 特定毒物清單",
+                ("RJ_03_001", "6"): "NITE-CHRIP 毒劇法 劇物清單",
+            }
+            nite_label = nite_label_map.get((sc_code, cat_code))
+            if nite_label:
+                m_tot = re.search(r"\b1\s*-\s*\d+\s*/\s*(\d[\d,]*)", text)
+                cnt_hint = f"（共 {m_tot.group(1)} 項）" if m_tot else ""
+                title = f"{nite_label}{cnt_hint}"
+                structured_text = f"{title}\n{structured_text}".strip()
         elif not html_date:
             html_date = extract_iso_date(text[:600])
 
@@ -3828,14 +4027,14 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 
 核心監測主題與各國管制範圍：
 1. PFAS（全氟及多氟烷基物質／日文：ペルフルオロ／韓文：과불화화합물、PFOS、PFOA、PFHxS、PFCA 等）
-2. POPs（持久性有機污染物／斯德哥爾摩公約／澳洲 DCCEEW IChEMS 附表高關注持久性化學品環境管理標準）與 **汞管制（水俣公約 Minamata Convention on Mercury、COP 締約方會議與決議）**
+2. POPs（持久性有機污染物／斯德哥爾摩公約／鹿特丹公約 PIC Annex III 事前知情同意程序與 CRC 化學品審查委員會／澳洲 DCCEEW IChEMS 附表高關注持久性化學品環境管理標準）與 **汞管制（水俣公約 Minamata Convention on Mercury、COP 締約方會議與決議）**
 3. 內分泌干擾物（Endocrine Disruptors / EDs）與各國高關注化學品危害審查、登錄、安全標示及列管動態：
-   - 美國：US EPA（化學品安全／TSCA／PFAS）、聯邦公報 Federal Register（EPA 化學物質規則、提案與 SNUR）、國會法案 Congress.gov（如 H.R. 8016 審議進度與日期變動）
+   - 美國：US EPA（化學品安全／TSCA／TSCA Inventory／CDR／EPCRA TRI／PFAS／汞出口禁令）、聯邦公報 Federal Register（EPA 化學物質規則、提案與 SNUR）、國會法案 Congress.gov（如 H.R. 8016 審議進度與日期變動）
    - 韓國：國家法令情報中心（K-REACH 化學物質登錄及評估法、化學物質管理法 CCA 修訂）、NICS 危害性審查（유해성심사）與有害化學物質指定告示（지정고시）、K-REACH 重點管理物質（중점관리물질）
-   - 澳洲：DCCEEW IChEMS 工業化學品環境管理標準與化學品法規、AICIS 評估報告與工業化學品名錄變動
-   - 日本：NITE 化學物質綜合情報（CHRIP 更新／化審法第一種特定化學物質增修）、厚生勞動省 MHLW（化學物質安全對策、化審法、安衛法 SDS／標籤義務、內分泌干擾物質）、環境省 MOE、經濟產業省 METI
+   - 澳洲：DCCEEW IChEMS 工業化學品環境管理標準、Online Register 附表清單（Schedule 6/7 等）與化學品法規、AICIS 評估報告與工業化學品名錄變動
+   - 日本：NITE 化學物質綜合情報（CHRIP 更新／化審法第一種・第二種特定化學物質、監視化學物質、優先評估化學物質 PACSs 及毒劇法毒物・劇物清單）、日本數位廳 e-Gov 法令 API（化審法本法、化審法施行令與毒物劇物指定令修正）、厚生勞動省 MHLW（化學物質安全對策、化審法、安衛法 SDS／標籤義務、內分泌干擾物質）、環境省 MOE、經濟產業省 METI
    - 歐盟：ECHA（REACH / CLP 德英文法規動態與新聞，如 Beschränkung、Zulassung、Kandidatenliste / SVHC）、歐盟官方公報網 EUR-Lex（Regulation / Delegated Regulation / Implementing Regulation，涵蓋 REACH 1907/2006、CLP 1272/2008、POPs 2019/1021、PFAS、汞及 15.10.20.50 Chemicals 目錄）、ECHA Chem 資料庫四大受管義務清單（SVHC 候選清單、Annex XIV 授權清單、Annex XVII 限制清單、POPs 清單）、歐盟執委會（環境與化學品永續策略）、歐盟執委會環境總署、歐盟官方入口環境與化學品政策新聞
-   - 英國：GOV.UK / HSE / Defra（UK REACH 授權清單建議與決定、SVHC 候選與優先審查、限制提案、替代過渡登錄模式 ATRm 公眾諮詢、GB CLP、PFAS 與英國化學品環境管制動態）
+   - 英國：GOV.UK / HSE / Defra（UK REACH 授權清單建議與決定、SVHC 候選與優先審查、限制提案、替代過渡登錄模式 ATRm 公眾諮詢、GB CLP、PFAS 與英國化學品環境管制動態）與英國國家法規庫 Legislation.gov.uk（UK REACH、UK POPs 與化學品管制法定文書 Statutory Instruments 修訂）
 4. REACH Annex XVII（歐盟 REACH 法規附錄 17／德文 Anhang XVII 限制物質清單之新增、修訂或豁免變動；注意：韓國 K-REACH 與英國 UK REACH 不屬於歐盟 REACH Annex XVII）
 
 【來源機構】：{item["source"]}
@@ -4651,6 +4850,12 @@ def main() -> None:
         prev_mode = str(prev_rec.get("mode") or "")
         prev_channel = str(prev_rec.get("fetch_channel") or "")
         prev_validators = prev_rec.get("entry_validators") if isinstance(prev_rec.get("entry_validators"), dict) else {}
+        cur_prefixes_sig = hashlib.sha256(
+            json.dumps(sorted(src.get("allowed_prefixes") or []), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()[:12]
+        prev_prefixes_sig = str(prev_rec.get("prefixes_sig") or "")
+        if mode == "sitemap" and prev_prefixes_sig != cur_prefixes_sig:
+            prev_validators = {}
         raw_prev_success = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
         # 若切換了抓取模式（例如升級為官方 rss/api），當次不以舊頁數誤判 50% 數量驟減
         mode_switched = bool(prev_mode and prev_mode != mode)
@@ -4674,6 +4879,7 @@ def main() -> None:
                 last_probe_at=str(prev_rec.get("last_direct_probe_at") or run_checked_at),
                 fallback_manual_note=manual_note,
             )
+            health_entry["prefixes_sig"] = cur_prefixes_sig
             source_health_map[src_name] = health_entry
             source_stats.append((src_name, 0, 0, 0, "手動檢視", health_entry["note"]))
             continue
@@ -4700,6 +4906,7 @@ def main() -> None:
                 cooldown_until=existing_cooldown_until,
                 last_probe_at=prev_probe_at,
             )
+            health_entry["prefixes_sig"] = cur_prefixes_sig
             source_health_map[src_name] = health_entry
             source_stats.append((src_name, 0, 0, 0, health_entry["label"], health_entry["note"]))
             continue
@@ -4772,6 +4979,7 @@ def main() -> None:
                 cooldown_until=new_cooldown_until,
                 last_probe_at=run_checked_at,
             )
+            health_entry["prefixes_sig"] = cur_prefixes_sig
             source_health_map[src_name] = health_entry
             source_stats.append((src_name, 0, 0, 0, health_entry["label"], health_entry["note"]))
             continue
@@ -4796,6 +5004,7 @@ def main() -> None:
             diagnosis_reason=str(diag.get("diagnosis_reason") or ""),
             last_direct_probe_at=run_checked_at,
         )
+        health_entry["prefixes_sig"] = cur_prefixes_sig
         source_health_map[src_name] = health_entry
         total_failures += len(failures)
 

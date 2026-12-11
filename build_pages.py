@@ -92,6 +92,7 @@ SOURCE_REGIONS: dict[str, str] = {
     "澳洲環境部 IChEMS": "澳洲",
     "澳洲工業化學品署 AICIS": "澳洲",
     "日本製品評價技術基盤機構 NITE": "日本",
+    "日本 e-Gov 法令 API（化審法・毒劇法）": "日本",
     "日本厚生勞動省 MHLW": "日本",
     "日本環境省 MOE": "日本",
     "日本經濟產業省 METI": "日本",
@@ -103,7 +104,9 @@ SOURCE_REGIONS: dict[str, str] = {
     "歐盟官方入口 European Union": "歐盟",
     "水俣公約 Minamata Convention": "國際公約",
     "斯德哥爾摩公約": "國際公約",
+    "鹿特丹公約 Rotterdam Convention": "國際公約",
     "英國 UK REACH (GOV.UK / HSE)": "英國",
+    "英國國家法規庫 Legislation.gov.uk": "英國",
 }
 
 SOURCE_SHORT_NAMES: dict[str, str] = {
@@ -116,6 +119,7 @@ SOURCE_SHORT_NAMES: dict[str, str] = {
     "澳洲環境部 IChEMS": "澳洲 DCCEEW (IChEMS)",
     "澳洲工業化學品署 AICIS": "澳洲 AICIS",
     "日本製品評價技術基盤機構 NITE": "日本 NITE 化學情報",
+    "日本 e-Gov 法令 API（化審法・毒劇法）": "日本 e-Gov 法令 API",
     "日本厚生勞動省 MHLW": "日本厚勞省 MHLW",
     "日本環境省 MOE": "日本環境省 MOE",
     "日本經濟產業省 METI": "日本經產省 METI",
@@ -127,19 +131,22 @@ SOURCE_SHORT_NAMES: dict[str, str] = {
     "歐盟官方入口 European Union": "歐盟官方入口 EU",
     "水俣公約 Minamata Convention": "水俣公約 Minamata",
     "斯德哥爾摩公約": "斯德哥爾摩公約",
+    "鹿特丹公約 Rotterdam Convention": "鹿特丹公約 PIC",
     "英國 UK REACH (GOV.UK / HSE)": "英國 UK REACH",
+    "英國國家法規庫 Legislation.gov.uk": "英國 Legislation.gov.uk",
 }
 
 SOURCE_DEFINITIONS: dict[str, str] = {
-    "美國 US EPA": "美國環境保護署（EPA）化學品安全、TSCA 與 PFAS 專責管制專區，追蹤聯邦飲用水標準、TSCA 化學物質評估與限制規範、PFAS 清單更新及執法政策。",
+    "美國 US EPA": "美國環境保護署（EPA）化學品安全專責管制專區，涵蓋 TSCA 評估與清冊（Inventory）、化學物質資料報告（CDR）、EPCRA 毒性物質釋放清冊（TRI）、PFAS 與汞出口禁令。",
     "美國聯邦公報 Federal Register": "美國聯邦公報官方公開 API，專責監測 US EPA 發布之 TSCA、PFAS、汞及有毒化學物質最終規則（Rule）、提案（Proposed Rule）與官方公告。",
     "美國國會法案 Congress.gov (H.R. 8016)": "美國國會官方法案系統，專門追蹤第 119 屆國會 H.R. 8016 法案 All Actions 最新審議進度、委員會動作與日期變動。",
     "韓國國家法令情報中心": "韓國法制處國家法令情報中心（law.go.kr），鎖定《化學物質登錄及評估法（K-REACH）》與《化學物質管理法（CCA）》本法、施行令及施行規則修訂動態。",
     "韓國化學物質安全院 NICS": "韓國氣候能源環境部化學物質安全院（NICS）法令情報與行政預告專區，監測有害化學物質指定告示、化學物質危害性審查結果（유해성심사）及分類標示修訂。",
     "韓國 K-REACH 資訊系統": "韓國化學物質資訊處理系統（K-REACH／화평법）官方公告專區，監測化學物質登錄、重點管理物質（중점관리물질）、豁免特例與試驗指引意見徵集。",
-    "澳洲環境部 IChEMS": "澳洲氣候變遷、能源、環境與水資源部（DCCEEW）工業化學品環境管理標準（IChEMS）與化學品法規專區，追蹤高關注持久性物質附表管制標準、PFAS 與修法路線圖。",
+    "澳洲環境部 IChEMS": "澳洲氣候變遷、能源、環境與水資源部（DCCEEW）工業化學品環境管理標準（IChEMS）與 Online Register 核心附表（Schedule 6/7、PFHxS 等）專區，追蹤高關注持久性物質管制標準、PFAS 與修法路線圖。",
     "澳洲工業化學品署 AICIS": "澳洲工業化學品導入計畫（AICIS）官方新聞與公告中心，監測工業化學品評估報告（含 PFAS 草案評估）、名錄（Inventory）增修與公眾諮詢。",
-    "日本製品評價技術基盤機構 NITE": "日本 NITE 化學物質綜合情報提供系統（NITE-CHRIP）更新履歷與化審法專區，追蹤化審法第一種特定化學物質增修、政令改定及資料庫最新更新。",
+    "日本製品評價技術基盤機構 NITE": "日本 NITE 化學物質綜合情報提供系統（NITE-CHRIP）更新履歷與七大法定清單（化審法第一種／第二種特定、監視、優先評估 PACSs 及毒劇法毒物／特定毒物／劇物清單）。",
+    "日本 e-Gov 法令 API（化審法・毒劇法）": "日本數位廳 e-Gov 官方公開法令 API v2（laws.e-gov.go.jp），即時監測《化審法》本法、《化審法施行令》與《毒物及劇物指定令》之最新政令公布日、施行日與修訂履歷。",
     "日本厚生勞動省 MHLW": "日本厚生勞動省化學物質安全對策、化審法、化管法、內分泌干擾物質、毒物劇物及勞動安全衛生法（安衛法 SDS／標籤義務）專區與最新公告。",
     "日本環境省 MOE": "日本環境省化學物質審查與環境風險評估新聞專區，監測化審法審議結果、POPs 國內實施計畫、PFOS／PFOA 與甲基汞環境基準及調查報告。",
     "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
@@ -151,7 +158,9 @@ SOURCE_DEFINITIONS: dict[str, str] = {
     "歐盟官方入口 European Union": "歐盟官方總入口（european-union.europa.eu）環境政策與焦點新聞專區，追蹤跨機構環境與化學品治理重大政策新聞。",
     "水俣公約 Minamata Convention": "聯合國《關於汞的水俣公約》官方網站，監測最新新聞（News）、締約方大會（COP）會議議程、汞產品／製程淘汰時程與決議文件更新。",
     "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
+    "鹿特丹公約 Rotterdam Convention": "聯合國《鹿特丹公約（PIC）》官方英文主站，監測附錄 III 事前知情同意管制清單、建議列管／候選化學品、化學品審查委員會（CRC）及締約方大會（COP）最新動態。",
     "英國 UK REACH (GOV.UK / HSE)": "英國政府官方網站（GOV.UK）與健康安全執行局（HSE）／環境食品及鄉村事務部（Defra）官方 Atom 訂閱源，監測 UK REACH 授權清單建議與決定、優先審查物質、替代過渡登錄（ATRm）公眾諮詢及 PFAS／化學品環境管制動態。",
+    "英國國家法規庫 Legislation.gov.uk": "英國國家檔案館官方國家法規庫（Legislation.gov.uk）Atom 訂閱源，直接追蹤 UK REACH、UK POPs 持久性有機污染物與化學品管制法定文書（Statutory Instruments）之最新修法與生效。",
 }
 
 
@@ -669,7 +678,7 @@ def generate_pdf_report(
     generated_at: str,
     last_updated: str,
     out_path: Path | None = None,
-    source_count: int = 21,
+    source_count: int = 24,
     region_count: int = 7,
 ) -> bytes:
     """產出橫向 A4 專業摘要 PDF 報表（支援中／日／韓與可點擊超連結）。"""

@@ -21,6 +21,34 @@
     "max_pages": 100
   },
   {
+    "name": "鹿特丹公約 Rotterdam Convention",
+    "region": "國際公約",
+    "mode": "crawl",
+    "start_url": "https://www.pic.int/",
+    "extra_seed_urls": [
+      "https://www.pic.int/TheConvention/Chemicals/AnnexIIIChemicals/tabid/1132/language/en-US/Default.aspx",
+      "https://www.pic.int/TheConvention/Chemicals/RecommendedforListing/tabid/1185/language/en-US/Default.aspx",
+      "https://www.pic.int/TheConvention/Chemicals/CandidateChemicals/tabid/1061/language/en-US/Default.aspx",
+      "https://www.pic.int/TheConvention/ChemicalReviewCommittee/CRCRecommendations/tabid/2218/language/en-US/Default.aspx",
+      "https://www.pic.int/TheConvention/ConferenceoftheParties/Meetings/COP13/tabid/10438/language/en-US/Default.aspx",
+      "https://www.pic.int/TheConvention/ChemicalReviewCommittee/Meetings/CRC22/tabid/10489/language/en-US/Default.aspx"
+    ],
+    "exclude_url_substrings": [
+      "/language/es-es/",
+      "/language/fr-fr/"
+    ],
+    "display_url": "https://www.pic.int/",
+    "allowed_host": "www.pic.int",
+    "allowed_prefixes": [
+      "/TheConvention/Chemicals/",
+      "/TheConvention/ConferenceoftheParties/",
+      "/TheConvention/ChemicalReviewCommittee/",
+      "/TheConvention/ComplianceCommittee/",
+      "/Home/"
+    ],
+    "max_pages": 25
+  },
+  {
     "name": "美國 US EPA",
     "region": "美國",
     "mode": "sitemap",
@@ -30,7 +58,11 @@
     "allowed_prefixes": [
       "/pfas/",
       "/assessing-and-managing-chemicals-under-tsca",
-      "/chemicals-under-tsca"
+      "/chemicals-under-tsca",
+      "/tsca-inventory/",
+      "/chemical-data-reporting/",
+      "/toxics-release-inventory-tri-program/",
+      "/mercury/"
     ],
     "max_pages": 15
   },
@@ -104,12 +136,21 @@
     "region": "澳洲",
     "mode": "crawl",
     "start_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard",
-    "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management",
+    "extra_seed_urls": [
+      "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-online-register",
+      "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/perfluorohexanesulfonic-acid-pfhxs-and-related-substances",
+      "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/mercury"
+    ],
+    "exclude_url_substrings": [
+      "?f%5b",
+      "?f["
+    ],
+    "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-online-register",
     "allowed_host": "www.dcceew.gov.au",
     "allowed_prefixes": [
       "/environment/protection/chemicals-management"
     ],
-    "max_pages": 20,
+    "max_pages": 25,
     "use_cffi": true
   },
   {
@@ -133,12 +174,35 @@
       "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
       "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/NextUpdateSchedule.html",
       "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/systemTop",
-      "https://www.nite.go.jp/chem/kasinn/kasinn_index.html"
+      "https://www.nite.go.jp/chem/kasinn/kasinn_index.html",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_01_001&slScCtNm=&slScRgNm=&ltCatFl=&slMdDplt=0&ltPgCt=&stMd=&adDelMd=",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_01_002&slScCtNm=&slScRgNm=&ltCatFl=&slMdDplt=0&ltPgCt=&stMd=&adDelMd=",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_01_010&slScCtNm=&slScRgNm=&ltCatFl=&slMdDplt=0&ltPgCt=&stMd=&adDelMd=",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_01_020&slScCtNm=&slScRgNm=&ltCatFl=&slMdDplt=0&ltPgCt=&stMd=&adDelMd=",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_03_001&slScCtNm=&slScRgNm=&ltCatFl=4&slMdDplt=0&ltPgCt=&stMd=&adDelMd=",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_03_001&slScCtNm=&slScRgNm=&ltCatFl=5&slMdDplt=0&ltPgCt=&stMd=&adDelMd=",
+      "https://www.chem-info.nite.go.jp/en/chem/chrip/chrip_search/cmpInfLst?_e_trans=&slIdxNm=&slScNm=RJ_03_001&slScCtNm=&slScRgNm=&ltCatFl=6&slMdDplt=0&ltPgCt=&stMd=&adDelMd="
     ],
     "display_url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
     "allowed_host": "nite.go.jp",
-    "allowed_prefixes": ["/chem/chrip/", "/chem/kasinn/"],
-    "max_pages": 6
+    "allowed_prefixes": ["/chem/chrip/", "/en/chem/chrip/", "/chem/kasinn/"],
+    "max_pages": 12
+  },
+  {
+    "name": "日本 e-Gov 法令 API（化審法・毒劇法）",
+    "region": "日本",
+    "mode": "api",
+    "api_type": "japan_egov_laws",
+    "api_url": "https://laws.e-gov.go.jp/api/2/law_revisions/",
+    "law_ids": [
+      "349CO0000000202",
+      "348AC0000000117",
+      "340CO0000000002"
+    ],
+    "display_url": "https://laws.e-gov.go.jp/law/349CO0000000202",
+    "allowed_host": "laws.e-gov.go.jp",
+    "allowed_prefixes": ["/law/349CO0000000202", "/law/348AC0000000117", "/law/340CO0000000002"],
+    "max_pages": 3
   },
   {
     "name": "日本厚生勞動省 MHLW",
@@ -333,6 +397,31 @@
       "/guidance/",
       "/government/news/"
     ],
+    "max_pages": 15
+  },
+  {
+    "name": "英國國家法規庫 Legislation.gov.uk",
+    "region": "英國",
+    "mode": "rss",
+    "rss_url": "https://www.legislation.gov.uk/uksi/data.feed?title=REACH",
+    "extra_rss_urls": [
+      "https://www.legislation.gov.uk/uksi/data.feed?title=Persistent+Organic+Pollutants",
+      "https://www.legislation.gov.uk/uksi/data.feed?title=Chemical"
+    ],
+    "rss_keywords": [
+      "reach",
+      "persistent organic pollutant",
+      "pops",
+      "chemical",
+      "pfas",
+      "mercury",
+      "hazardous",
+      "toxic",
+      "biocid"
+    ],
+    "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
+    "allowed_host": "www.legislation.gov.uk",
+    "allowed_prefixes": ["/uksi/", "/ukdsi/", "/id/uksi/", "/id/ukdsi/"],
     "max_pages": 15
   }
 ]
