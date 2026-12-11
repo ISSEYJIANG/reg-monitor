@@ -80,7 +80,7 @@ CAT_COLOR_MAP: dict[str, str] = {name: color for name, color, _ in CATEGORIES_ME
 CAT_ORDER_MAP: dict[str, int] = {name: idx for idx, (name, _, _) in enumerate(CATEGORIES_META)}
 ALL_VALID_CATS: list[str] = [name for name, _, _ in CATEGORIES_META]
 
-REGION_ORDER: list[str] = ["國際公約", "美國", "韓國", "澳洲", "日本", "歐盟"]
+REGION_ORDER: list[str] = ["國際公約", "美國", "韓國", "澳洲", "日本", "歐盟", "英國"]
 
 SOURCE_REGIONS: dict[str, str] = {
     "美國 US EPA": "美國",
@@ -103,6 +103,7 @@ SOURCE_REGIONS: dict[str, str] = {
     "歐盟官方入口 European Union": "歐盟",
     "水俣公約 Minamata Convention": "國際公約",
     "斯德哥爾摩公約": "國際公約",
+    "英國 UK REACH (GOV.UK / HSE)": "英國",
 }
 
 SOURCE_SHORT_NAMES: dict[str, str] = {
@@ -126,6 +127,7 @@ SOURCE_SHORT_NAMES: dict[str, str] = {
     "歐盟官方入口 European Union": "歐盟官方入口 EU",
     "水俣公約 Minamata Convention": "水俣公約 Minamata",
     "斯德哥爾摩公約": "斯德哥爾摩公約",
+    "英國 UK REACH (GOV.UK / HSE)": "英國 UK REACH",
 }
 
 SOURCE_DEFINITIONS: dict[str, str] = {
@@ -143,12 +145,13 @@ SOURCE_DEFINITIONS: dict[str, str] = {
     "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
     "歐洲化學品管理局 ECHA": "歐洲化學品管理局（ECHA）官方首頁與 REACH／CLP 最新法規動態（支援英／德文頁面關鍵字判讀與繁體中文摘要），追蹤 SVHC、附錄 17 限制與公眾諮詢。",
     "歐盟官方公報網 EUR-Lex": "歐盟官方公報與法規檢索網（EUR-Lex／歐盟出版局 Cellar 官方公開 API），鎖定 15.10.20.50 Chemicals 化學品目錄及 REACH（1907/2006）、CLP（1272/2008）、POPs（2019/1021）、PFAS、汞相關正式法規、授權法規與實施法規。",
-    "歐盟化學品資料庫 ECHA Chem": "歐洲化學品管理局新一代化學品資料庫（ECHA Chem），監測資料庫更新公告、物質註冊資訊與受管清單變動。",
+    "歐盟化學品資料庫 ECHA Chem": "歐洲化學品管理局新一代化學品資料庫（ECHA Chem 官方公開清單 API），直接監測 SVHC 候選清單、REACH 附錄 XIV 授權清單、附錄 XVII 限制清單與 POPs 清單之筆數與新增條目異動。",
     "歐盟執委會 European Commission": "歐盟執委會總站環境與化學品永續策略專區（含歐洲綠色政綱、零污染與水資源韌性策略），追蹤歐盟高階環境與化學品政策方向。",
     "歐盟執委會環境總署 EC": "歐盟執委會環境總署（DG Environment）官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
     "歐盟官方入口 European Union": "歐盟官方總入口（european-union.europa.eu）環境政策與焦點新聞專區，追蹤跨機構環境與化學品治理重大政策新聞。",
     "水俣公約 Minamata Convention": "聯合國《關於汞的水俣公約》官方網站，監測最新新聞（News）、締約方大會（COP）會議議程、汞產品／製程淘汰時程與決議文件更新。",
     "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
+    "英國 UK REACH (GOV.UK / HSE)": "英國政府官方網站（GOV.UK）與健康安全執行局（HSE）／環境食品及鄉村事務部（Defra）官方 Atom 訂閱源，監測 UK REACH 授權清單建議與決定、優先審查物質、替代過渡登錄（ATRm）公眾諮詢及 PFAS／化學品環境管制動態。",
 }
 
 
@@ -167,7 +170,7 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
             or "anhang xvii" in blob
             or "附錄 17" in blob
             or "附錄17" in blob
-            or ("reach" in blob and "k-reach" not in blob)
+            or ("reach" in blob and "k-reach" not in blob and "uk reach" not in blob)
         ):
             return "REACH Annex XVII規定變動"
         if any(
@@ -666,8 +669,8 @@ def generate_pdf_report(
     generated_at: str,
     last_updated: str,
     out_path: Path | None = None,
-    source_count: int = 20,
-    region_count: int = 6,
+    source_count: int = 21,
+    region_count: int = 7,
 ) -> bytes:
     """產出橫向 A4 專業摘要 PDF 報表（支援中／日／韓與可點擊超連結）。"""
     from fpdf import FPDF

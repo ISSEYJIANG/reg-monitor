@@ -6,6 +6,7 @@ GEMINI_MODEL = "gemini-2.5-flash"
 SITEMAP_INITIAL_FETCH_LIMIT = 15
 
 import csv
+import difflib
 import hashlib
 import html
 import json
@@ -37,7 +38,7 @@ def now_taipei() -> datetime:
 
 import requests
 import urllib3
-from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+from bs4 import BeautifulSoup, Comment, NavigableString, XMLParsedAsHTMLWarning
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -121,6 +122,28 @@ JS_BLOCK_RE = re.compile(
 )
 NOISE_TAGS = ("script", "style", "nav", "header", "footer")
 WHITESPACE_RE = re.compile(r"\s+")
+CACHED_TEXT_MAX_CHARS = 12000
+DIFF_MAX_CHARS = 3500
+BLOCK_TAGS = {
+    "address", "article", "aside", "blockquote", "br", "dd", "details",
+    "div", "dl", "dt", "fieldset", "figcaption", "figure", "form",
+    "h1", "h2", "h3", "h4", "h5", "h6", "hr", "li", "main",
+    "ol", "p", "pre", "section", "table", "tbody", "tfoot", "thead", "tr", "ul",
+}
+CELL_TAGS = {"td", "th"}
+SENTENCE_SPLIT_RE = re.compile(r"(?<=[。！？.!?])\s+")
+TRIVIAL_DIFF_LINE_RE = re.compile(
+    r"^(?:"
+    r"last\s+(?:updated|modified|reviewed)|page\s+last\s+(?:updated|reviewed)|"
+    r"date\s+(?:modified|updated)|updated\s*:?|modified\s*:?|reviewed\s*:?|"
+    r"views?\s*:?|hits?\s*:?|page\s+views?\s*:?|"
+    r"最終更新日?|更新日|조회수|작성일|수정일|"
+    r"share\s+this\s+page|print\s+this\s+page|back\s+to\s+top|"
+    r"skip\s+to\s+(?:main\s+)?content|was\s+this\s+page\s+(?:useful|helpful)|"
+    r"breadcrumb|home\s*[>/»]"
+    r")\b.*$",
+    re.IGNORECASE,
+)
 
 CSV_HEADERS = [
     "頁面更新時間",
@@ -155,8 +178,8 @@ ENG_MONTH_MAP = {
     "dec": 12, "december": 12,
 }
 ENG_DMY_RE = re.compile(
-    r"\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
-    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(20\d{2})\b",
+    r"\b(\d{1,2})[\s-]+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[\s-]+(20\d{2})\b",
     re.IGNORECASE,
 )
 ENG_MDY_RE = re.compile(
@@ -233,7 +256,7 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
             or "anhang xvii" in blob
             or "附錄 17" in blob
             or "附錄17" in blob
-            or ("reach" in blob and "k-reach" not in blob)
+            or ("reach" in blob and "k-reach" not in blob and "uk reach" not in blob)
         ):
             return "REACH Annex XVII規定變動"
         if any(
@@ -565,9 +588,138 @@ def extract_html_date(soup: BeautifulSoup, url: str) -> str:
     return extract_iso_date(url)
 
 
+def extract_structured_text(container: BeautifulSoup) -> str:
+    """保留段落、清單項目與表格列邊界的純文字萃取，供前後版本 Diff 差異比對使用。"""
+    parts: list[str] = []
+    for node in container.descendants:
+        if isinstance(node, NavigableString):
+            if isinstance(node, Comment):
+                continue
+            s = str(node)
+            if s:
+                parts.append(s)
+        else:
+            tag_name = getattr(node, "name", None)
+            if tag_name in BLOCK_TAGS:
+                parts.append("\n")
+            elif tag_name in CELL_TAGS:
+                parts.append(" | ")
+    raw = "".join(parts)
+    lines: list[str] = []
+    for ln in raw.splitlines():
+        cleaned = normalize_text(ln).strip("| ").strip()
+        if cleaned:
+            lines.append(cleaned)
+    return "\n".join(lines)
+
+
+def _split_diff_units(text: str) -> list[str]:
+    """將快取純文字拆解為段落／句子比對單元，確保長段落的局部修改也能精準產出差異。"""
+    units: list[str] = []
+    for line in (text or "").splitlines():
+        ln = normalize_text(line)
+        if not ln:
+            continue
+        if len(ln) > 320:
+            for seg in SENTENCE_SPLIT_RE.split(ln):
+                seg_c = normalize_text(seg)
+                if seg_c:
+                    units.append(seg_c)
+        else:
+            units.append(ln)
+    return units
+
+
+def compute_text_diff(
+    old_text: str,
+    new_text: str,
+    max_chars: int = DIFF_MAX_CHARS,
+) -> dict:
+    """比對前次快取純文字與本次純文字，僅擷取實際新增或變動的差異段落（Diff）。"""
+    old_units = _split_diff_units(old_text)
+    new_units = _split_diff_units(new_text)
+
+    matcher = difflib.SequenceMatcher(None, old_units, new_units, autojunk=False)
+    added_lines: list[str] = []
+    replaced_blocks: list[tuple[list[str], list[str]]] = []
+    removed_lines: list[str] = []
+
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        if tag == "insert":
+            added_lines.extend(new_units[j1:j2])
+        elif tag == "replace":
+            replaced_blocks.append((old_units[i1:i2], new_units[j1:j2]))
+        elif tag == "delete":
+            removed_lines.extend(old_units[i1:i2])
+
+    has_any_change = bool(added_lines or replaced_blocks or removed_lines)
+    if not has_any_change:
+        return {
+            "has_change": False,
+            "is_trivial_meta_only": True,
+            "diff_text": "",
+            "added_count": 0,
+            "replaced_count": 0,
+            "removed_count": 0,
+        }
+
+    all_changed_new = list(added_lines)
+    all_changed_old = list(removed_lines)
+    for old_b, new_b in replaced_blocks:
+        all_changed_old.extend(old_b)
+        all_changed_new.extend(new_b)
+
+    def _is_trivial_line(line: str) -> bool:
+        s = normalize_text(line)
+        if not s:
+            return True
+        if TRIVIAL_DIFF_LINE_RE.match(s):
+            return True
+        # 純單獨日期字串（無伴隨法規描述）視為頁尾／修改時間戳微調
+        if len(s) <= 45 and extract_iso_date(s) and len(re.sub(r"[\d\s/\-.,:年月日時分秒A-Za-z]{1,20}", "", s)) == 0:
+            # 僅含日期詞彙與常見標點（如 "7 December 2026" / "Updated 2026-12-07"）
+            words = [w for w in re.findall(r"[A-Za-z]+", s.lower()) if w not in ENG_MONTH_MAP and w not in ("last", "updated", "modified", "reviewed", "published", "date", "on", "at", "page")]
+            if not words:
+                return True
+        return False
+
+    is_trivial_meta_only = (
+        all(_is_trivial_line(x) for x in all_changed_new)
+        and all(_is_trivial_line(x) for x in all_changed_old)
+    )
+
+    sections: list[str] = []
+    if added_lines:
+        sections.append("【新增段落】\n" + "\n".join(f"+ {ln}" for ln in added_lines))
+    if replaced_blocks:
+        rep_parts: list[str] = []
+        for old_b, new_b in replaced_blocks:
+            old_joined = " / ".join(old_b)[:500]
+            new_joined = " / ".join(new_b)[:700]
+            rep_parts.append(f"- （舊）{old_joined}\n+ （新）{new_joined}")
+        sections.append("【變更段落】\n" + "\n".join(rep_parts))
+    if removed_lines and len("\n\n".join(sections)) < max_chars - 300:
+        sections.append("【移除段落（摘要）】\n" + "\n".join(f"- {ln}" for ln in removed_lines[:10]))
+
+    diff_text = "\n\n".join(sections).strip()
+    if len(diff_text) > max_chars:
+        diff_text = diff_text[:max_chars].rstrip() + "\n...（其餘差異段落省略）"
+
+    return {
+        "has_change": True,
+        "is_trivial_meta_only": is_trivial_meta_only,
+        "diff_text": diff_text,
+        "added_count": len(added_lines),
+        "replaced_count": len(replaced_blocks),
+        "removed_count": len(removed_lines),
+    }
+
+
 def parse_document(
     page_html: str, base_url: str, allowed_host: str, allowed_prefixes: list[str]
-) -> tuple[str, str, list[str], list[str], str]:
+) -> tuple[str, str, list[str], list[str], str, str]:
     soup = BeautifulSoup(page_html, "html.parser")
     html_date = extract_html_date(soup, base_url)
 
@@ -591,8 +743,9 @@ def parse_document(
 
     title = normalize_text(soup.title.get_text(" ", strip=True) if soup.title else "")
     text = normalize_text(soup.get_text(" ", strip=True))
+    structured_text = extract_structured_text(soup)
     attachments.sort()
-    return title, text, attachments, page_links, html_date
+    return title, text, attachments, page_links, html_date, structured_text
 
 
 def make_content_hash(text: str, attachments: list[str]) -> str:
@@ -1559,7 +1712,7 @@ def crawl_via_sitemap(
             continue
         html_text = decode_response_text(resp)
 
-        title, text, attachments, _, html_date = parse_document(
+        title, text, attachments, _, html_date, structured_text = parse_document(
             html_text, resp.url, allowed_host, allowed_prefixes
         )
 
@@ -1567,7 +1720,7 @@ def crawl_via_sitemap(
             print("    [JS 偵測] 頁面需執行 JavaScript 或內容過短，改用無頭瀏覽器補抓...", flush=True)
             rendered = fetch_with_edge_fallback(resp.url)
             if rendered:
-                title, text, attachments, _, html_date = parse_document(
+                title, text, attachments, _, html_date, structured_text = parse_document(
                     rendered, resp.url, allowed_host, allowed_prefixes
                 )
             if is_unreadable_page(text):
@@ -1590,6 +1743,7 @@ def crawl_via_sitemap(
             "url": url,
             "title": title,
             "content_hash": make_content_hash(text, attachments),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": attachments,
             "lastmod": lastmod,
             "page_updated": page_updated,
@@ -1722,7 +1876,7 @@ def crawl_via_polite_probe(
 
     entry_html = decode_response_text(entry_resp)
     final_url = canonicalize(entry_resp.url)
-    title, text, attachments, page_links, html_date = parse_document(
+    title, text, attachments, page_links, html_date, structured_text = parse_document(
         entry_html, entry_resp.url, allowed_host, allowed_prefixes
     )
     if is_unreadable_page(text):
@@ -1746,6 +1900,7 @@ def crawl_via_polite_probe(
         "url": final_url,
         "title": title,
         "content_hash": make_content_hash(text, attachments),
+        "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
         "attachments": attachments,
         "page_updated": html_date,
         "last_checked": now_taipei().isoformat(timespec="seconds"),
@@ -1815,7 +1970,7 @@ def crawl_via_polite_probe(
 
         sub_final_url = canonicalize(resp.url)
         seen.add(sub_final_url)
-        sub_title, sub_text, sub_atts, sub_links, sub_date = parse_document(
+        sub_title, sub_text, sub_atts, sub_links, sub_date, sub_structured = parse_document(
             html_text, resp.url, allowed_host, allowed_prefixes
         )
         if is_unreadable_page(sub_text):
@@ -1827,6 +1982,7 @@ def crawl_via_polite_probe(
             "url": sub_final_url,
             "title": sub_title,
             "content_hash": make_content_hash(sub_text, sub_atts),
+            "cached_text": sub_structured[:CACHED_TEXT_MAX_CHARS],
             "attachments": sub_atts,
             "page_updated": sub_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
@@ -1984,7 +2140,7 @@ def crawl_via_bfs(
 
         final_url = canonicalize(response.url)
         seen.add(final_url)
-        title, text, attachments, page_links, html_date = parse_document(
+        title, text, attachments, page_links, html_date, structured_text = parse_document(
             html_text, response.url, allowed_host, allowed_prefixes
         )
 
@@ -1992,7 +2148,7 @@ def crawl_via_bfs(
             print("    [JS 偵測] 頁面需執行 JavaScript 或內容過短，改用無頭瀏覽器補抓...", flush=True)
             rendered = fetch_with_edge_fallback(response.url)
             if rendered:
-                title, text, attachments, page_links, html_date = parse_document(
+                title, text, attachments, page_links, html_date, structured_text = parse_document(
                     rendered, response.url, allowed_host, allowed_prefixes
                 )
             if is_unreadable_page(text):
@@ -2019,6 +2175,7 @@ def crawl_via_bfs(
             "url": final_url,
             "title": title,
             "content_hash": make_content_hash(text, attachments),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": attachments,
             "page_updated": html_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
@@ -2111,7 +2268,7 @@ def _parse_board_detail(
     allowed_prefixes: list[str],
     fallback_title: str,
     fallback_date: str,
-) -> tuple[str, str, list[str], str]:
+) -> tuple[str, str, list[str], str, str]:
     soup = BeautifulSoup(page_html, "html.parser")
     attachments: list[str] = []
     seen_att: set[str] = set()
@@ -2143,9 +2300,10 @@ def _parse_board_detail(
         tag.decompose()
 
     text = normalize_text(container.get_text(" ", strip=True))
+    structured_text = extract_structured_text(container)
     html_date = fallback_date or extract_html_date(soup, base_url) or extract_iso_date(text[:400])
     attachments.sort()
-    return title or fallback_title, text, attachments, html_date
+    return title or fallback_title, text, attachments, html_date, structured_text
 
 
 def crawl_via_board(
@@ -2322,7 +2480,7 @@ def crawl_via_board(
             continue
 
         html_text = decode_response_text(resp)
-        title, text, attachments, page_date = _parse_board_detail(
+        title, text, attachments, page_date, structured_text = _parse_board_detail(
             board_type,
             html_text,
             resp.url,
@@ -2333,6 +2491,7 @@ def crawl_via_board(
         )
         if len(text) < 40:
             text = normalize_text(f"{title} {text}")
+            structured_text = f"{title}\n{structured_text}".strip()
 
         vals = _extract_validators(resp)
         pages[url] = {
@@ -2340,6 +2499,7 @@ def crawl_via_board(
             "url": url,
             "title": title,
             "content_hash": make_content_hash(text, attachments),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": attachments,
             "page_updated": page_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
@@ -2451,11 +2611,20 @@ LIMIT 20
                     f"EUR-Lex Official Journal | CELEX: {celex} | Type: {act_type} | "
                     f"Date: {pub_date} | Directory: 15.10.20.50 Chemicals / EU Chemical Regulation | Title: {title}"
                 )
+                structured_text = "\n".join(
+                    [
+                        f"EUR-Lex Official Journal CELEX: {celex}",
+                        f"Type: {act_type}",
+                        f"Date: {pub_date}",
+                        f"Title: {title}",
+                    ]
+                )
                 pages[doc_url] = {
                     "source": name,
                     "url": doc_url,
                     "title": title,
                     "content_hash": make_content_hash(text, attachments),
+                    "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
                     "attachments": attachments,
                     "page_updated": pub_date,
                     "last_checked": checked_at,
@@ -2501,6 +2670,7 @@ LIMIT 20
                         "url": doc_url,
                         "title": r_title or doc_url,
                         "content_hash": make_content_hash(text, []),
+                        "cached_text": f"{r_title}\n{r_desc}".strip()[:CACHED_TEXT_MAX_CHARS],
                         "attachments": [],
                         "page_updated": pub_date,
                         "last_checked": checked_at,
@@ -2635,9 +2805,14 @@ def crawl_via_rss(
     prev_validators: dict | None = None,
     prev_success_cnt: int = 0,
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """第一順位官方 RSS / Atom / RDF 訂閱源監測模式（支援 ETag / If-Modified-Since HTTP 304 條件式請求與關鍵字過濾）。"""
+    """第一順位官方 RSS / Atom / RDF 訂閱源監測模式（支援多 Feed、ETag / If-Modified-Since HTTP 304 條件式請求與關鍵字過濾）。"""
     name = source["name"]
-    rss_url = str(source.get("rss_url") or source.get("start_url") or "")
+    primary_url = str(source.get("rss_url") or source.get("start_url") or "").strip()
+    feed_urls = [primary_url] if primary_url else []
+    for extra_u in (source.get("extra_rss_urls") or []):
+        eu = str(extra_u or "").strip()
+        if eu and eu not in feed_urls:
+            feed_urls.append(eu)
     max_pages = int(source.get("max_pages", 15))
     use_cffi = bool(source.get("use_cffi", False))
     verify_ssl = bool(source.get("verify_ssl", True))
@@ -2662,74 +2837,111 @@ def crawl_via_rss(
     page_texts: dict[str, str] = {}
     failures: list[str] = []
 
-    print(f"\n>>> [官方 RSS 模式] 開始訂閱【{name}】({rss_url})", flush=True)
-    v_prev = (prev_validators or {}).get(rss_url) if prev_success_cnt > 0 else None
-    etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
-    lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
-
-    resp, r_diag = http_get_smart(
-        session,
-        rss_url,
-        use_cffi=use_cffi,
-        verify_ssl=verify_ssl,
-        etag=etag,
-        last_modified=lm,
-        transient_budget=budget,
+    print(
+        f"\n>>> [官方 RSS 模式] 開始訂閱【{name}】({primary_url})"
+        + (f"（共 {len(feed_urls)} 組官方 Feed）" if len(feed_urls) > 1 else ""),
+        flush=True,
     )
-    diag["entry_http_status"] = r_diag["http_status"]
 
-    if r_diag["category"] == "not_modified" and prev_success_cnt > 0:
+    all_feed_items: list[dict] = []
+    not_mod_feeds = 0
+    for f_idx, rss_url in enumerate(feed_urls, start=1):
+        if f_idx > 1:
+            polite_sleep()
+        v_prev = (prev_validators or {}).get(rss_url) if prev_success_cnt > 0 else None
+        etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
+        lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
+
+        resp, r_diag = http_get_smart(
+            session,
+            rss_url,
+            use_cffi=use_cffi,
+            verify_ssl=verify_ssl,
+            etag=etag,
+            last_modified=lm,
+            transient_budget=budget,
+        )
+        if diag["entry_http_status"] is None or r_diag["http_status"] == 200:
+            diag["entry_http_status"] = r_diag["http_status"]
+
+        if r_diag["category"] == "not_modified" and prev_success_cnt > 0:
+            not_mod_feeds += 1
+            if v_prev:
+                diag["entry_validators"][rss_url] = dict(v_prev)
+            print(f"    [HTTP 304] 官方 RSS 無異動 ({rss_url})。", flush=True)
+            continue
+
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] 官方 RSS 觸發 {r_diag['reason']}。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
+            diag["entry_errors"].append(
+                {
+                    "url": rss_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(rss_url)
+            break
+
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] 官方 RSS 讀取失敗 ({rss_url})：{r_diag['reason']}", flush=True)
+            diag["entry_errors"].append(
+                {
+                    "url": rss_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(rss_url)
+            continue
+
+        vals = _extract_validators(resp)
+        if vals:
+            diag["entry_validators"][rss_url] = vals
+
+        parsed_items = _parse_feed_items(resp.content)
+        print(f"    官方 RSS 解析完成 ({f_idx}/{len(feed_urls)})，共 {len(parsed_items)} 筆項目", flush=True)
+        all_feed_items.extend(parsed_items)
+
+    if not_mod_feeds == len(feed_urls) and prev_success_cnt > 0 and not diag["entry_errors"]:
         diag["not_modified_entry"] = True
         diag["entry_http_status"] = 304
         diag["observed_count"] = prev_success_cnt
-        print(f"    [HTTP 304] 官方 RSS 無異動，直接結束連線（綠燈）。", flush=True)
+        print("    [HTTP 304] 官方 RSS 全部無異動，直接結束連線（綠燈）。", flush=True)
         return {}, {}, [], diag
 
-    if r_diag["should_circuit_break"]:
-        print(f"    [熔斷停止｜零重試] 官方 RSS 觸發 {r_diag['reason']}。", flush=True)
-        diag["circuit_broken"] = True
-        diag["diagnosis"] = r_diag["category"]
-        diag["diagnosis_reason"] = r_diag["reason"]
-        diag["entry_errors"].append(
-            {
-                "url": rss_url,
-                "http_status": r_diag["http_status"],
-                "error_type": r_diag["error_type"],
-                "reason": r_diag["reason"],
-            }
-        )
+    if diag["circuit_broken"] or (not all_feed_items and not not_mod_feeds and diag["entry_errors"]):
         diag["observed_count"] = 0
-        return {}, {}, [rss_url], diag
+        return {}, {}, failures, diag
 
-    if r_diag["category"] != "ok" or resp is None:
-        print(f"    [警告] 官方 RSS 讀取失敗：{r_diag['reason']}", flush=True)
-        diag["entry_errors"].append(
-            {
-                "url": rss_url,
-                "http_status": r_diag["http_status"],
-                "error_type": r_diag["error_type"],
-                "reason": r_diag["reason"],
-            }
-        )
-        diag["observed_count"] = 0
-        return {}, {}, [rss_url], diag
-
-    vals = _extract_validators(resp)
-    if vals:
-        diag["entry_validators"][rss_url] = vals
-
-    feed_items = _parse_feed_items(resp.content)
-    print(f"    官方 RSS 解析完成，共 {len(feed_items)} 筆項目", flush=True)
-    checked_at = now_taipei().isoformat(timespec="seconds")
-
-    matched_items: list[dict] = []
-    for it in feed_items:
-        title = it["title"]
-        link = it["link"]
+    # 依正規化網址去重（保留首次／較新項目）並依發布日期新到舊排序
+    dedup_items: list[dict] = []
+    seen_item_urls: set[str] = set()
+    for it in all_feed_items:
+        link = it.get("link") or ""
+        title = it.get("title") or ""
         if not link or not title:
             continue
         if is_static_nav_page(link, title):
             continue
+        norm_u = normalize_url_for_dedup(canonicalize(link))
+        if norm_u in seen_item_urls:
+            continue
+        seen_item_urls.add(norm_u)
+        dedup_items.append(it)
+
+    dedup_items.sort(key=lambda x: x.get("pub_date") or "", reverse=True)
+
+    checked_at = now_taipei().isoformat(timespec="seconds")
+    matched_items: list[dict] = []
+    for it in dedup_items:
+        title = it["title"]
+        link = it["link"]
         if rss_keywords:
             blob = f"{title} {it['description']} {link}".lower()
             if not any(kw in blob for kw in rss_keywords):
@@ -2749,11 +2961,15 @@ def crawl_via_rss(
         pub_date = it["pub_date"] or extract_iso_date(doc_url)
         attachments = list(it.get("attachments") or [])
         body = normalize_text(f"Official RSS Feed | {name} | Date: {pub_date} | Title: {title} | Summary: {desc}")
+        structured_text = "\n".join(
+            p for p in [f"Title: {title}", f"Date: {pub_date}" if pub_date else "", desc] if p
+        )
         pages[doc_url] = {
             "source": name,
             "url": doc_url,
             "title": title,
             "content_hash": make_content_hash(body, attachments),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": attachments,
             "page_updated": pub_date,
             "last_checked": checked_at,
@@ -2761,7 +2977,10 @@ def crawl_via_rss(
         page_texts[doc_url] = body[:3000]
 
     # 以 Feed 實際回傳總筆數作為健康度觀測值（避免全站型 Feed 當週無化學關鍵字時誤判為 0 頁連線異常）
-    diag["observed_count"] = len(feed_items) if rss_keywords else len(pages)
+    observed = len(all_feed_items) if rss_keywords else len(pages)
+    if observed == 0 and not_mod_feeds > 0 and prev_success_cnt > 0:
+        observed = prev_success_cnt
+    diag["observed_count"] = observed
     return pages, page_texts, failures, diag
 
 
@@ -2894,11 +3113,13 @@ def _crawl_govinfo_billstatus(
         pub_date = latest_date or update_date
         checked_at = now_taipei().isoformat(timespec="seconds")
 
+        structured_text = "\n".join(p for p in body_parts if p)
         pages[display_url] = {
             "source": name,
             "url": display_url,
             "title": full_title,
             "content_hash": make_content_hash(f"{full_title}|{latest_date}|{latest_text}|{len(action_lines)}", []),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": [],
             "page_updated": pub_date,
             "last_checked": checked_at,
@@ -2926,17 +3147,245 @@ def _crawl_govinfo_billstatus(
     return pages, page_texts, failures, diag
 
 
+ECHA_CHEM_LISTS: list[dict] = [
+    {
+        "list_type": "candidateList",
+        "title": "ECHA Chem - Candidate List of SVHCs (REACH)",
+        "order_by": "dateOfInclusion",
+        "order_type": "desc",
+    },
+    {
+        "list_type": "authorisationList",
+        "title": "ECHA Chem - Authorisation List (REACH Annex XIV)",
+        "order_by": "entryNumber",
+        "order_type": "desc",
+    },
+    {
+        "list_type": "restrictionList",
+        "title": "ECHA Chem - Restriction List (REACH Annex XVII)",
+        "order_by": "entryNumber",
+        "order_type": "desc",
+    },
+    {
+        "list_type": "popsList",
+        "title": "ECHA Chem - Substances subject to POPs Regulation",
+        "order_by": "dateOfInclusion",
+        "order_type": "desc",
+    },
+]
+
+
+def _crawl_echa_chem(
+    source: dict,
+    prev_validators: dict | None = None,
+    prev_success_cnt: int = 0,
+) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
+    """歐盟 ECHA Chem 官方公開義務清單 JSON API（SVHC 候選清單、Annex XIV 授權清單、Annex XVII 限制清單、POPs 清單）。"""
+    name = source["name"]
+    base_api = str(source.get("api_url") or "https://chem.echa.europa.eu/api-obligation-list/v1/").rstrip("/") + "/"
+    verify_ssl = bool(source.get("verify_ssl", True))
+
+    session = make_session()
+    session.headers["Accept"] = "application/json, text/plain, */*"
+    budget = [TRANSIENT_SOURCE_BUDGET]
+    diag: dict = {
+        "entry_http_status": None,
+        "entry_errors": [],
+        "page_errors": [],
+        "fetch_channel": "official_api",
+        "not_modified_entry": False,
+        "not_modified_pages": 0,
+        "entry_validators": dict(prev_validators or {}),
+        "circuit_broken": False,
+        "diagnosis": "",
+        "diagnosis_reason": "",
+    }
+    pages: dict[str, dict] = {}
+    page_texts: dict[str, str] = {}
+    failures: list[str] = []
+
+    print(
+        f"\n>>> [官方 API 模式｜ECHA Chem] 開始查詢【{name}】（SVHC / Annex XIV / Annex XVII / POPs 四大官方清單 API）",
+        flush=True,
+    )
+    checked_at = now_taipei().isoformat(timespec="seconds")
+
+    for idx, spec in enumerate(ECHA_CHEM_LISTS, start=1):
+        if idx > 1:
+            polite_sleep()
+        lt = spec["list_type"]
+        api_url = (
+            f"{base_api}{lt}?pageIndex=1&pageSize=10"
+            f"&orderBy={spec['order_by']}&orderType={spec['order_type']}"
+        )
+        web_url = canonicalize(f"https://chem.echa.europa.eu/obligation-lists/{lt}")
+        resp, r_diag = http_get_smart(
+            session,
+            api_url,
+            use_cffi=False,
+            verify_ssl=verify_ssl,
+            referer="https://chem.echa.europa.eu/",
+            transient_budget=budget,
+        )
+        if diag["entry_http_status"] is None or r_diag["http_status"] == 200:
+            diag["entry_http_status"] = r_diag["http_status"]
+
+        if r_diag["should_circuit_break"]:
+            print(f"    [熔斷停止｜零重試] ECHA Chem API ({lt}) 觸發 {r_diag['reason']}。", flush=True)
+            diag["circuit_broken"] = True
+            diag["diagnosis"] = r_diag["category"]
+            diag["diagnosis_reason"] = r_diag["reason"]
+            diag["entry_errors"].append(
+                {
+                    "url": api_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(api_url)
+            break
+
+        if r_diag["category"] != "ok" or resp is None:
+            print(f"    [警告] ECHA Chem API ({lt}) 讀取失敗：{r_diag['reason']}", flush=True)
+            diag["page_errors"].append(
+                {
+                    "url": api_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": r_diag["error_type"],
+                    "reason": r_diag["reason"],
+                }
+            )
+            failures.append(api_url)
+            continue
+
+        try:
+            payload = resp.json()
+        except Exception as exc:
+            print(f"    [警告] ECHA Chem API ({lt}) JSON 解析失敗：{exc}", flush=True)
+            diag["page_errors"].append(
+                {
+                    "url": api_url,
+                    "http_status": r_diag["http_status"],
+                    "error_type": "parse_error",
+                    "reason": f"ECHA Chem JSON 解析失敗（{type(exc).__name__}）",
+                }
+            )
+            failures.append(api_url)
+            continue
+
+        st_obj = payload.get("state") if isinstance(payload, dict) else {}
+        items = payload.get("items") if isinstance(payload, dict) else []
+        if not isinstance(items, list):
+            items = []
+        total_items = int((st_obj or {}).get("totalItems") or len(items))
+
+        attachments: list[str] = []
+        seen_att: set[str] = set()
+        entry_lines: list[str] = []
+        hash_parts: list[str] = [f"totalItems={total_items}"]
+        latest_date = ""
+
+        for it in items[:10]:
+            if not isinstance(it, dict):
+                continue
+            rml_id = str(it.get("rmlId") or "").strip()
+            names = [normalize_text(str(x)) for x in (it.get("substanceName") or []) if str(x).strip()]
+            s_name = names[0][:220] if names else "(unnamed)"
+            cas_list = [str(x).strip() for x in (it.get("casNumber") or []) if str(x).strip() and str(x).strip() != "-"]
+            ec_list = [str(x).strip() for x in (it.get("ecNumber") or []) if str(x).strip() and str(x).strip() != "-"]
+            entry_no = str(it.get("entryNumber") or "").strip()
+            inc_raw = str(it.get("dateOfInclusion") or "").strip()
+            inc_iso = extract_iso_date(inc_raw)
+            if inc_iso and inc_iso > latest_date:
+                latest_date = inc_iso
+            sunset_raw = str(it.get("sunsetDate") or "").strip()
+            lad_raw = str(it.get("latestApplicationDate") or "").strip()
+            reasons = [normalize_text(str(x)) for x in (it.get("reasonForInclusion") or []) if str(x).strip()]
+            cond_title = normalize_text(str(it.get("conditionsTitle") or ""))
+            cond_path = str(it.get("conditionsPath") or "").strip()
+            reg_annex = [normalize_text(str(x)) for x in (it.get("regulationAnnex") or []) if str(x).strip()]
+
+            for dec in (it.get("decision") or []):
+                if isinstance(dec, dict):
+                    dp = str(dec.get("decisionPath") or "").strip()
+                    if dp and dp not in seen_att:
+                        seen_att.add(dp)
+                        attachments.append(canonicalize(dp))
+            if cond_path and ATTACHMENT_RE.search(cond_path) and cond_path not in seen_att:
+                seen_att.add(cond_path)
+                attachments.append(canonicalize(cond_path))
+
+            meta_bits: list[str] = []
+            if entry_no:
+                meta_bits.append(f"Entry {entry_no}")
+            if inc_iso:
+                meta_bits.append(f"Inclusion: {inc_iso}")
+            if cas_list:
+                meta_bits.append(f"CAS: {', '.join(cas_list[:3])}")
+            if ec_list:
+                meta_bits.append(f"EC: {', '.join(ec_list[:3])}")
+            if reasons:
+                meta_bits.append(f"Reason: {'; '.join(reasons[:2])}")
+            if cond_title:
+                meta_bits.append(f"Conditions: {cond_title}")
+            if reg_annex:
+                meta_bits.append(f"Annex: {', '.join(reg_annex[:2])}")
+            if lad_raw or sunset_raw:
+                meta_bits.append(f"LAD/Sunset: {lad_raw or '-'} / {sunset_raw or '-'}")
+
+            line = f"{s_name} | " + " | ".join(meta_bits) if meta_bits else s_name
+            entry_lines.append(line)
+            hash_parts.append(f"{rml_id}|{entry_no}|{inc_iso}|{cond_title}|{s_name[:120]}")
+
+        attachments.sort()
+        header_lines = [
+            f"ECHA Chem Official Regulatory Obligation List: {spec['title']}",
+            f"List Type: {lt}",
+            f"Total Substances/Entries: {total_items}",
+            f"Latest Inclusion Date: {latest_date}" if latest_date else "Latest Inclusion Date: (tracked by latest Entry Number)",
+            "Latest 10 Entries:",
+        ]
+        structured_text = "\n".join(header_lines + entry_lines)
+        flat_text = normalize_text(" | ".join(header_lines + entry_lines))
+        list_hash = make_content_hash("\n".join(hash_parts), attachments)
+
+        pages[web_url] = {
+            "source": name,
+            "url": web_url,
+            "title": f"{spec['title']} ({total_items} entries)",
+            "content_hash": list_hash,
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
+            "attachments": attachments[:20],
+            "page_updated": latest_date,
+            "total_items": total_items,
+            "last_checked": checked_at,
+        }
+        page_texts[web_url] = flat_text[:3000]
+        print(
+            f"    [{lt}] HTTP 200｜總計 {total_items:,} 筆｜最新日期：{latest_date or '依條目編號排序'}｜最新條目：{entry_lines[0][:90] if entry_lines else '無'}",
+            flush=True,
+        )
+
+    diag["observed_count"] = len(pages)
+    return pages, page_texts, failures, diag
+
+
 def crawl_via_api(
     source: dict,
     prev_validators: dict | None = None,
     prev_success_cnt: int = 0,
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
-    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register REST API、美國 GovInfo 國會法案 XML 與歐盟 EUR-Lex Cellar 官方 API）。"""
+    """官方公開 API 監測模式（支援美國聯邦公報 Federal Register REST API、美國 GovInfo 國會法案 XML、歐盟 EUR-Lex Cellar 官方 API 與 ECHA Chem 官方清單 API）。"""
     api_type = str(source.get("api_type", "federal_register")).lower()
     if api_type == "eurlex_cellar":
         return _crawl_eurlex_cellar(source)
     if api_type == "govinfo_billstatus":
         return _crawl_govinfo_billstatus(
+            source, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
+        )
+    if api_type == "echa_chem":
+        return _crawl_echa_chem(
             source, prev_validators=prev_validators, prev_success_cnt=prev_success_cnt
         )
 
@@ -3062,11 +3511,13 @@ def crawl_via_api(
                 f"Abstract: {abstract_txt}" if abstract_txt else "",
             ]
             text = normalize_text(" | ".join(p for p in body_parts if p))
+            structured_text = "\n".join(p for p in body_parts if p)
             pages[url] = {
                 "source": name,
                 "url": url,
                 "title": title,
                 "content_hash": make_content_hash(text, attachments),
+                "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
                 "attachments": attachments,
                 "page_updated": pub_date,
                 "last_checked": checked_at,
@@ -3214,7 +3665,7 @@ def crawl_via_fixed_pages(
                         seen.add(cand)
                         queue.append(cand)
 
-        title, text, attachments, _, html_date = parse_document(
+        title, text, attachments, _, html_date, structured_text = parse_document(
             html_text, resp.url, allowed_host, allowed_prefixes
         )
 
@@ -3228,6 +3679,7 @@ def crawl_via_fixed_pages(
                     y, mo, d = dates_in_rev[-1]
                     html_date = f"{int(y):04d}-{int(mo):02d}-{int(d):02d}"
                 text = normalize_text(f"{title} {rev_header} {text}")
+                structured_text = f"{title}\n{rev_header}\n{structured_text}".strip()
         elif not html_date:
             html_date = extract_iso_date(text[:600])
 
@@ -3243,6 +3695,7 @@ def crawl_via_fixed_pages(
             "url": final_url,
             "title": title or unquote(final_url),
             "content_hash": make_content_hash(text, attachments),
+            "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": attachments,
             "page_updated": html_date,
             "last_checked": now_taipei().isoformat(timespec="seconds"),
@@ -3284,8 +3737,9 @@ def detect_changes(
         if not isinstance(previous, dict):
             previous = old_state_by_norm.get(norm_u)
         change_types: list[str] = []
+        is_existing_page = isinstance(previous, dict)
 
-        if not isinstance(previous, dict):
+        if not is_existing_page:
             change_types.append("新增頁面")
             old_attachments: set[str] = set()
         else:
@@ -3297,18 +3751,48 @@ def detect_changes(
         if new_atts:
             change_types.append(f"新增附件({len(new_atts)})")
 
-        if change_types:
-            changes.append(
-                {
-                    "source": source_name,
-                    "url": url,
-                    "title": title,
-                    "change_types": "、".join(change_types),
-                    "new_attachments": new_atts,
-                    "known_date": page.get("page_updated", ""),
-                    "text": page_texts.get(url, ""),
-                }
-            )
+        if not change_types:
+            continue
+
+        is_content_update = is_existing_page and ("內容更新" in change_types)
+        prev_cached_text = str(previous.get("cached_text") or "") if is_existing_page else ""
+        cur_cached_text = str(page.get("cached_text") or page_texts.get(url, "") or "")
+        prev_page_updated = str(previous.get("page_updated") or "") if is_existing_page else ""
+
+        has_diff = False
+        diff_text = ""
+        if is_content_update and prev_cached_text:
+            diff_res = compute_text_diff(prev_cached_text, cur_cached_text)
+            if not diff_res["has_change"] and not new_atts:
+                print(
+                    f"    [Diff 過濾] ({source_name}) {title[:60]}：前後快取純文字完全一致（僅版面/屬性微調），略過 AI 判讀。",
+                    flush=True,
+                )
+                continue
+            if diff_res["is_trivial_meta_only"] and not new_atts:
+                print(
+                    f"    [Diff 過濾] ({source_name}) {title[:60]}：僅偵測到網頁修改日期/瀏覽次數等非實質微調，略過 AI 判讀。",
+                    flush=True,
+                )
+                continue
+            has_diff = True
+            diff_text = diff_res["diff_text"]
+
+        changes.append(
+            {
+                "source": source_name,
+                "url": url,
+                "title": title,
+                "change_types": "、".join(change_types),
+                "new_attachments": new_atts,
+                "known_date": page.get("page_updated", ""),
+                "prev_page_updated": prev_page_updated,
+                "is_content_update": is_content_update,
+                "has_diff": has_diff,
+                "diff_text": diff_text,
+                "text": page_texts.get(url, ""),
+            }
+        )
     return changes
 
 
@@ -3316,6 +3800,28 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
     attachments_preview = "\n".join(item["new_attachments"][:15]) or "（無新增附件）"
     if len(item["new_attachments"]) > 15:
         attachments_preview += f"\n...（其餘 {len(item['new_attachments']) - 15} 筆附件省略）"
+
+    is_content_update = bool(item.get("is_content_update"))
+    has_diff = bool(item.get("has_diff")) and bool(item.get("diff_text"))
+    prev_date_hint = str(item.get("prev_page_updated") or "").strip()
+
+    if is_content_update and has_diff:
+        content_section = (
+            "【本次偵測之實際差異段落（Diff — 僅列出相較前一次快取實際新增或變動之文字，嚴禁對未變動的舊法規重新摘要）】：\n"
+            f"{item['diff_text']}"
+        )
+    elif is_content_update:
+        content_section = (
+            "【網頁主文摘要（此為既有頁面之「內容更新」，本次為首次建置純文字快取尚無前版 Diff；"
+            "請特別嚴格檢查是否僅為總覽／介紹頁重述過去已公告之既有法規，若無實質新管制或新時程請直接過濾）】：\n"
+            f"{item['text']}"
+        )
+    else:
+        content_section = f"【網頁主文摘要（前 3000 字）】：\n{item['text']}"
+
+    date_context = f"【已偵測之頁面／HTML 標註日期】：{item['known_date'] or '未知'}"
+    if prev_date_hint:
+        date_context += f"（前次基準紀錄日期：{prev_date_hint}）"
 
     prompt = f"""你是一位專精於國際化學品與環境法規的專家。
 請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文、日文或韓文），判斷它與以下核心主題與各國重點化學品管制動態的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類，同時統一翻譯並產出繁體中文標題、摘要與建議處置方向：
@@ -3328,42 +3834,58 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
    - 韓國：國家法令情報中心（K-REACH 化學物質登錄及評估法、化學物質管理法 CCA 修訂）、NICS 危害性審查（유해성심사）與有害化學物質指定告示（지정고시）、K-REACH 重點管理物質（중점관리물질）
    - 澳洲：DCCEEW IChEMS 工業化學品環境管理標準與化學品法規、AICIS 評估報告與工業化學品名錄變動
    - 日本：NITE 化學物質綜合情報（CHRIP 更新／化審法第一種特定化學物質增修）、厚生勞動省 MHLW（化學物質安全對策、化審法、安衛法 SDS／標籤義務、內分泌干擾物質）、環境省 MOE、經濟產業省 METI
-   - 歐盟：ECHA（REACH / CLP 德英文法規動態與新聞，如 Beschränkung、Zulassung、Kandidatenliste / SVHC）、歐盟官方公報網 EUR-Lex（Regulation / Delegated Regulation / Implementing Regulation，涵蓋 REACH 1907/2006、CLP 1272/2008、POPs 2019/1021、PFAS、汞及 15.10.20.50 Chemicals 目錄）、ECHA Chem 資料庫更新、歐盟執委會（環境與化學品永續策略）、歐盟執委會環境總署、歐盟官方入口環境與化學品政策新聞
-4. REACH Annex XVII（歐盟 REACH 法規附錄 17／德文 Anhang XVII 限制物質清單之新增、修訂或豁免變動；注意：韓國 K-REACH 不屬於歐盟 REACH Annex XVII）
+   - 歐盟：ECHA（REACH / CLP 德英文法規動態與新聞，如 Beschränkung、Zulassung、Kandidatenliste / SVHC）、歐盟官方公報網 EUR-Lex（Regulation / Delegated Regulation / Implementing Regulation，涵蓋 REACH 1907/2006、CLP 1272/2008、POPs 2019/1021、PFAS、汞及 15.10.20.50 Chemicals 目錄）、ECHA Chem 資料庫四大受管義務清單（SVHC 候選清單、Annex XIV 授權清單、Annex XVII 限制清單、POPs 清單）、歐盟執委會（環境與化學品永續策略）、歐盟執委會環境總署、歐盟官方入口環境與化學品政策新聞
+   - 英國：GOV.UK / HSE / Defra（UK REACH 授權清單建議與決定、SVHC 候選與優先審查、限制提案、替代過渡登錄模式 ATRm 公眾諮詢、GB CLP、PFAS 與英國化學品環境管制動態）
+4. REACH Annex XVII（歐盟 REACH 法規附錄 17／德文 Anhang XVII 限制物質清單之新增、修訂或豁免變動；注意：韓國 K-REACH 與英國 UK REACH 不屬於歐盟 REACH Annex XVII）
 
 【來源機構】：{item["source"]}
 【頁面標題】：{item["title"]}
 【變更類型】：{item["change_types"]}
 【頁面網址】：{item["url"]}
-【已偵測之頁面日期】：{item["known_date"] or "未知"}
+{date_context}
 【新增附件連結】：
 {attachments_preview}
 
-【網頁主文摘要（前 3000 字）】：
-{item["text"]}
+{content_section}
+
+【最高優先級嚴格判讀規則——雙日期區分與「無實質法規異動」過濾】：
+1. **明確區分「網頁最後修改日」與「法規實質公告／生效日」**：
+   - 網頁頂部或頁尾的 `Last updated` / `Page modified` / `Updated` 等僅代表「網頁最後修改日（web_modified_date）」，**絕不等同於**「法規實質公告／生效日（reg_effective_date）」！
+   - 嚴禁僅因網頁標註了近期網頁修改日，就將頁面上早已公告的既有法規、既有計畫（例如既有 PFAS NEMP 3.1 架構介紹、既有政策總覽頁）誤報為最新重大或重要警報！
+   - `page_date` 必須優先填入「法規實質公告／生效／發布日期（reg_effective_date）」；若內文無法確認實質法規日期，才留空 `""`，絕不可直接用無意義的網頁維護日冒充法規公告日。
+2. **嚴格過濾「無實質法規異動」（特別針對「內容更新」與各國總覽／介紹頁）**：
+   - 若本次頁面變動（特別是 Diff 差異段落）僅屬以下任一情形，**必須直接設定 `"substantive_change": false`、`"level": "無實質法規異動"`、`"sub_category": ""`、`action_suggestion: ""`，嚴禁標記為「重大」或「重要」**：
+     a) 僅為文字措辭微調、拼字／排版／語氣修正、版面維護、頁首頁尾／聯絡資訊／麵包屑更新；
+     b) 僅為連結網址變更、延伸閱讀／相關文件列表排序微調或單純掛回既有舊連結；
+     c) 僅重述過去已公告的既有法規、既有政策框架或背景科普介紹，**沒有**新增實質新管制措施、新列管物質、新濃度限值、新豁免到期／調整、新公開諮詢或新管制時程。
+   - 僅當本次新增或變動內容明確包含「新的實質管制加嚴、新增列管物質、新清單增修、新豁免變動、新修法草案、新公眾諮詢或新會議預告」時，才可將 `"substantive_change"` 設為 `true` 並給予 `"重大"` 或 `"重要"`。
 
 請嚴格遵守事實與分類原則：
-- 只能依據【網頁主文摘要】中「實際可讀的正文內容」進行判斷。
-- 若網頁主文與化學品／環境法規監測無關（如一般政治、外交、經濟、文化、歐洲日慶典、純網站首頁、常設導覽／目錄頁如 Home page／Overview／Recommendations／News Features、網站介紹、例行聯絡資訊、系統維護／休假／郵件異常／防詐騙提醒、招標／徵才公告、技術錯誤／JavaScript 禁用提示頁），請將 "level" 設為 "無關"、"sub_category" 設為 ""。
-- 若命中核心法規動態，請嚴格從以下兩組分類擇一歸類：
+- 只能依據上述提供的「差異段落（Diff）」或「實際可讀的正文內容」進行判斷，不可腦補或憑空推測。
+- 若網頁內容與化學品／環境法規監測無關（如一般政治、外交、經濟、文化、歐洲日慶典、純網站首頁、常設導覽／目錄頁如 Home page／Overview／Recommendations／News Features、網站介紹、例行聯絡資訊、系統維護／休假／郵件異常／防詐騙提醒、招標／徵才公告、技術錯誤／JavaScript 禁用提示頁），請將 `"substantive_change"` 設為 `false`、`"level"` 設為 `"無關"`、`"sub_category"` 設為 `""`。
+- 若確實存在實質法規動態（`"substantive_change": true`），請嚴格從以下兩組分類擇一歸類：
   1. 主分級為 "重大" 時，"sub_category" 只能從以下 5 項選擇最精準的一項：
-     - "管制加嚴"（既有物質濃度限值加嚴、擴大禁用範圍、分類標示／SDS／規定數量修訂、水銀／汞管制加嚴或提高合規義務）
-     - "新增列管物質"（正式新增列入公約附錄、化審法第一種特定化學物質、美國 TSCA/SNUR、歐盟 SVHC/CLP、澳洲 IChEMS／AICIS 名錄、韓國重點管理物質 중점관리물질 或有害化學物質指定告示）
+     - "管制加嚴"（既有物質濃度限值加嚴、擴大禁用範圍、分類標示／SDS／規定數量修訂、水銀／汞管制加嚴、UK REACH 授權拒絕或提高合規義務）
+     - "新增列管物質"（正式新增列入公約附錄、化審法第一種特定化學物質、美國 TSCA/SNUR、歐盟 SVHC/CLP/Annex XIV/POPs、英國 UK REACH 授權建議清單、澳洲 IChEMS／AICIS 名錄、韓國重點管理物質 중점관리물질 或有害化學物質指定告示）
      - "REACH Annex XVII規定變動"（僅限歐盟 REACH 附錄 17／Anhang XVII 條文正式增修或限制條件變更）
      - "PFAS管制清單更新"（PFAS／PFOS／PFOA／PFCA／과불화화합물 專項管制清單、受管物質清冊、評估或盤查範圍正式更新）
      - "豁免到期"（特定用途豁免期限屆滿、延長審查、特例／Ausnahme／면제 規定異動或豁免正式終止）
   2. 主分級為 "重要" 時，"sub_category" 只能從以下 3 項選擇最精準的一項：
      - "會議預告"（締約方大會 COP、POPRC 審查委員會、水俣公約會議、說明會或法規審議會議預告與議程）
-     - "修法草案討論"（法規修訂草案、國會法案審議進度、유해성심사 危害性審查結果、評估報告、實務指引、工作計畫或早期政策研議）
+     - "修法草案討論"（法規修訂草案、國會法案審議進度、UK REACH 優先審查原則、유해성심사 危害性審查結果、評估報告、實務指引、工作計畫或早期政策研議）
      - "公眾諮詢"（官方公開徵求利害關係人意見、Konsultation、意見聴取、행정예고 行政預告、입법예고 立法預告、의견수렴 意見徵集或豁免評估諮詢）
 
-請嚴格輸出 JSON 物件，包含以下 6 個欄位：
-- "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面（嚴禁留空或直接照抄純英文／日文／韓文／德文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、K-REACH、IChEMS、COP-7、H.R. 8016）。
-- "page_date": 字串，從網頁內文、標題或網址找出的官方發布或更新日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
-- "level": 字串，只能是 "重大"、"重要"、"無關" 三選一。
-- "sub_category": 字串，當 level 為 "重大" 或 "重要" 時，必須完全符合上述對應的 8 個子項名稱之一；若 level 為 "無關" 則填 ""。
-- "summary": 字串，繁體中文重點摘要。若 level 為 "重大"（紅色警示／管制動態），請提供 100 字以內完整摘要；若 level 為 "重要"（黃色關注／程序動態），必須嚴格控制在 35 個中文字以內的精準事實陳述（直接點明主題、法規／會議名稱與關鍵日期，避免贅詞）。
-- "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請提出具體的「建議啟動後續研析」方向；若 level 為 "重要"（黃色關注／程序動態）或 "無關"，一律直接輸出空字串 ""（不需撰寫客套追蹤建議）。
+請嚴格輸出 JSON 物件，包含以下 10 個欄位：
+- "substantive_change": 布林值（true / false）。本次是否具有實質法規異動；若僅為文字微調、連結更新、版面維護、重述既有舊法規或與化學品法規無關，一律為 false。
+- "web_modified_date": 字串，網頁最後修改／維護日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
+- "reg_effective_date": 字串，法規實質公告／發布／生效／審查日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
+- "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面（嚴禁留空或直接照抄純外文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、UK REACH、K-REACH、IChEMS、SVHC、COP-7、H.R. 8016）。
+- "page_date": 字串，優先填寫 "reg_effective_date"（法規實質公告／生效日，"YYYY-MM-DD" 格式；若無實質法規日期則填 ""）。
+- "level": 字串，只能是 "重大"、"重要"、"無實質法規異動"、"無關" 四選一。
+- "sub_category": 字串，當 level 為 "重大" 或 "重要" 且 substantive_change 為 true 時，必須完全符合上述對應的 8 個子項名稱之一；否則一律填 ""。
+- "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容）。若 level 為 "重大"，請提供 100 字以內完整摘要；若 level 為 "重要"，必須嚴格控制在 35 個中文字以內的精準事實陳述；若被過濾則簡述原因即可。
+- "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請提出具體的「建議啟動後續研析」方向；若 level 為 "重要"、"無實質法規異動" 或 "無關"，一律直接輸出空字串 ""。
+- "filter_reason": 字串，當 level 為 "無實質法規異動" 或 "無關" 時，用 30 字以內簡述過濾原因（例如「僅網頁修改日微調，重述既有 PFAS NEMP 3.1 架構」）；若為 "重大" 或 "重要" 則填 ""。
 """
 
     for attempt in range(1, 4):
@@ -3381,10 +3903,21 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 result = result[0] if (result and isinstance(result[0], dict)) else {}
             if not isinstance(result, dict):
                 result = {}
+
             raw_level = str(result.get("level", "無關")).strip()
             raw_sub = str(result.get("sub_category", "")).strip()
+            substantive_raw = result.get("substantive_change", True)
+            if isinstance(substantive_raw, str):
+                substantive_flag = substantive_raw.strip().lower() not in ("false", "0", "no", "否")
+            else:
+                substantive_flag = bool(substantive_raw)
+            filter_reason = normalize_text(str(result.get("filter_reason") or ""))
 
-            if raw_sub in MAJOR_SUBS:
+            # 嚴格過濾：只要 AI 判定非實質異動或 level 為「無實質法規異動」／「無關」，絕不允許降落到重大或重要
+            if (not substantive_flag) or raw_level in ("無實質法規異動", "無關") or ("無實質" in raw_level):
+                final_level = "無實質法規異動" if (raw_level == "無實質法規異動" or "無實質" in raw_level or (not substantive_flag and raw_level != "無關")) else "無關"
+                final_sub = ""
+            elif raw_sub in MAJOR_SUBS:
                 final_level = "重大"
                 final_sub = raw_sub
             elif raw_sub in IMPORTANT_SUBS:
@@ -3407,9 +3940,17 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
             else:
                 final_action = ""
 
+            reg_eff_date = extract_iso_date(result.get("reg_effective_date") or "")
+            web_mod_date = extract_iso_date(result.get("web_modified_date") or "")
+            ai_page_date = reg_eff_date or extract_iso_date(result.get("page_date") or "")
+
             return {
                 "zh_title": normalize_text(str(result.get("zh_title") or "")),
-                "page_date": extract_iso_date(result.get("page_date") or ""),
+                "page_date": ai_page_date,
+                "reg_effective_date": reg_eff_date,
+                "web_modified_date": web_mod_date,
+                "substantive_change": final_level in ("重大", "重要"),
+                "filter_reason": filter_reason,
                 "level": final_level,
                 "sub_category": final_sub,
                 "summary": raw_summary,
@@ -3423,7 +3964,7 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 time.sleep(wait_sec)
             else:
                 raise
-EMAIL_REGION_ORDER = ["國際公約", "美國", "韓國", "澳洲", "日本", "歐盟"]
+EMAIL_REGION_ORDER = ["國際公約", "美國", "韓國", "澳洲", "日本", "歐盟", "英國"]
 
 
 def _collect_manual_review_sources(
@@ -3514,10 +4055,11 @@ def build_alert_email(
     prefix = "【測試信】" if is_test else ""
     subject = f"{prefix}【國際法規監測快報】🔴 {red_cnt:,} 筆紅色警示、🟡 {yel_cnt:,} 筆黃色關注（{today_label}）"
 
+    region_cnt = len(EMAIL_REGION_ORDER)
     cards_html = []
     plain_lines = [
         subject,
-        f"監測範圍：6 大板塊、共 {total_source_count:,} 個國際官方監測來源",
+        f"監測範圍：{region_cnt} 大板塊、共 {total_source_count:,} 個國際官方監測來源",
         f"開啟線上互動儀表板（檢視完整動態與下載 PDF）：{DASHBOARD_URL}",
         f"本次涵蓋來源：{source_summary}",
         "=" * 50,
@@ -3654,7 +4196,7 @@ def build_alert_email(
         f'<h2 style="color:#0F172A;border-bottom:2px solid #0284C7;padding-bottom:8px;margin-bottom:0;">'
         f'國際化學品法規與趨勢監測快報（{today_label}）</h2>'
         f'{cta_html}'
-        f'<p style="font-size:14px;color:#475569;margin-top:0;">本次巡查涵蓋 <b>6 大板塊、共 {total_source_count:,} 個國際官方監測來源</b>，'
+        f'<p style="font-size:14px;color:#475569;margin-top:0;">本次巡查涵蓋 <b>{region_cnt} 大板塊、共 {total_source_count:,} 個國際官方監測來源</b>，'
         f'共偵測到 <b>{len(sorted_rows):,}</b> 筆有效法規動態'
         f'（🔴 紅色警示 <b>{red_cnt:,}</b> 筆、🟡 黃色關注 <b>{yel_cnt:,}</b> 筆），紅色警示已置頂排列。<br>'
         f'<span style="font-size:13px;color:#334155;"><b>本次命中來源：</b>{html.escape(source_summary)}</span></p>'
@@ -3847,6 +4389,7 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
         "ai_attempted": len(changes),
         "ai_succeeded": 0,
         "ai_irrelevant_filtered": 0,
+        "ai_no_substantive_filtered": 0,
         "ai_relevant_matched": 0,
         "ai_archived": 0,
         "ai_failed": 0,
@@ -3888,11 +4431,16 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
             ai_stats["ai_succeeded"] += 1
             if ai_res["level"] not in ("重大", "重要"):
                 ai_stats["ai_irrelevant_filtered"] += 1
-                print("    ▶ [過濾] 與四大核心主題無關或屬一般例行資訊，已略過歸檔。", flush=True)
+                if ai_res["level"] == "無實質法規異動":
+                    ai_stats["ai_no_substantive_filtered"] += 1
+                    reason_hint = ai_res.get("filter_reason") or ai_res.get("summary") or "僅為版面微調或重述既有法規"
+                    print(f"    ▶ [過濾｜無實質法規異動] {reason_hint}，已略過不產出警報。", flush=True)
+                else:
+                    print("    ▶ [過濾] 與核心化學品法規主題無關或屬一般例行資訊，已略過歸檔。", flush=True)
                 continue
 
             ai_stats["ai_relevant_matched"] += 1
-            page_updated = ai_res["page_date"] or item.get("known_date") or "未標註"
+            page_updated = ai_res.get("reg_effective_date") or ai_res["page_date"] or item.get("known_date") or "未標註"
             orig_title = str(item.get("title") or "").strip()
             zh_title = str(ai_res.get("zh_title") or "").strip()
             display_title = format_mandatory_zh_title(zh_title, orig_title, ai_res["summary"])

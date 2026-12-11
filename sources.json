@@ -231,14 +231,18 @@
   {
     "name": "歐盟化學品資料庫 ECHA Chem",
     "region": "歐盟",
-    "mode": "probe_crawl",
-    "start_url": "https://chem.echa.europa.eu/",
-    "display_url": "https://chem.echa.europa.eu/",
+    "mode": "api",
+    "api_type": "echa_chem",
+    "api_url": "https://chem.echa.europa.eu/api-obligation-list/v1/",
+    "display_url": "https://chem.echa.europa.eu/obligation-lists",
     "allowed_host": "chem.echa.europa.eu",
-    "allowed_prefixes": ["/"],
-    "max_pages": 5,
-    "manual_note": "官網採動態前端應用程式渲染（無法直連靜態解析）",
-    "manual_link_label": "請點擊開啟 ECHA Chem ↗"
+    "allowed_prefixes": [
+      "/obligation-lists/candidateList",
+      "/obligation-lists/authorisationList",
+      "/obligation-lists/restrictionList",
+      "/obligation-lists/popsList"
+    ],
+    "max_pages": 4
   },
   {
     "name": "歐盟執委會 European Commission",
@@ -294,6 +298,41 @@
       "/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-environment-agency"
     ],
     "url_suffix": "_en",
+    "max_pages": 15
+  },
+  {
+    "name": "英國 UK REACH (GOV.UK / HSE)",
+    "region": "英國",
+    "mode": "rss",
+    "rss_url": "https://www.gov.uk/search/all.atom?keywords=%22UK+REACH%22&organisations%5B%5D=health-and-safety-executive&organisations%5B%5D=department-for-environment-food-rural-affairs&order=updated-newest",
+    "extra_rss_urls": [
+      "https://www.gov.uk/search/all.atom?level_one_taxon=3cf97f69-84de-41ae-bc7b-7e2cc238fa58&level_two_taxon=22ad4441-9fb5-447b-950c-bf33466b31bb&order=updated-newest"
+    ],
+    "rss_keywords": [
+      "uk reach",
+      "reach",
+      "pfas",
+      "pops",
+      "persistent organic",
+      "svhc",
+      "authorisation",
+      "restriction",
+      "chemical",
+      "mercury",
+      "endocrine",
+      "gb clp",
+      "hazardous substance",
+      "polar and ionisable"
+    ],
+    "display_url": "https://www.gov.uk/environment/chemicals",
+    "allowed_host": "www.gov.uk",
+    "allowed_prefixes": [
+      "/government/publications/",
+      "/government/consultations/",
+      "/government/collections/",
+      "/guidance/",
+      "/government/news/"
+    ],
     "max_pages": 15
   }
 ]
