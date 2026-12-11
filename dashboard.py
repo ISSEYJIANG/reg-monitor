@@ -31,6 +31,20 @@ ARCHIVE_PATH = BASE_DIR / "archive.csv"
 STATE_PATH = BASE_DIR / "site_state.json"
 CRAWLER_PATH = BASE_DIR / "crawler.py"
 ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+PFAS_KEYWORD_RE = re.compile(r"PFAS|PFOS|PFOA|PFHxS|PFCA|全氟|多氟", re.IGNORECASE)
+
+
+def is_pfas_mask(frame: pd.DataFrame) -> pd.Series:
+    if frame.empty:
+        return pd.Series(False, index=frame.index, dtype=bool)
+    sub_col = frame["細分類"].fillna("").astype(str) if "細分類" in frame.columns else pd.Series("", index=frame.index)
+    title_col = frame["頁面標題"].fillna("").astype(str) if "頁面標題" in frame.columns else pd.Series("", index=frame.index)
+    summary_col = frame["中文摘要"].fillna("").astype(str) if "中文摘要" in frame.columns else pd.Series("", index=frame.index)
+    return (
+        sub_col.str.contains("PFAS", case=False, na=False)
+        | title_col.str.contains(PFAS_KEYWORD_RE, na=False)
+        | summary_col.str.contains(PFAS_KEYWORD_RE, na=False)
+    )
 
 # 8 大法規動態類別定義：(類別名稱, 色系邏輯 'red'|'yellow', 判定定義說明)
 CATEGORIES_META: list[tuple[str, str, str]] = [
@@ -615,6 +629,113 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] button[kind="pri
 .st-key-top_health_status_btn_err button::before {
     background: #F95738;
     box-shadow: 0 0 6px rgba(249, 87, 56, 0.8);
+}
+/* PFAS 焦點專區一鍵切換膠囊按鈕（高對比、等寬數字、覆寫水平卡片按鈕最小高度） */
+section.main [data-testid="stHorizontalBlock"] [class*="st-key-pfas_focus_btn_"] button,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] [class*="st-key-pfas_focus_btn_"] button,
+[class*="st-key-pfas_focus_btn_"] button {
+    min-height: 40px !important;
+    height: 40px !important;
+    border-radius: 999px !important;
+    padding: 0 14px !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    transform: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+}
+[class*="st-key-pfas_focus_btn_"] button::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button,
+.st-key-pfas_focus_btn_off button {
+    background: #0F2942 !important;
+    border: 1.5px solid #38BDF8 !important;
+    color: #BAE6FD !important;
+    box-shadow: none !important;
+}
+section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button:hover,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button:hover,
+.st-key-pfas_focus_btn_off button:hover {
+    background: #163B5E !important;
+    border-color: #7DD3FC !important;
+    color: #F0F9FF !important;
+    transform: none !important;
+}
+.st-key-pfas_focus_btn_off button::before {
+    background: #38BDF8;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.75);
+}
+section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button,
+.st-key-pfas_focus_btn_on button {
+    background: #38BDF8 !important;
+    border: 1.5px solid #7DD3FC !important;
+    color: #082F49 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28), 0 2px 10px rgba(56, 189, 248, 0.30) !important;
+}
+section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button:hover,
+section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button:hover,
+.st-key-pfas_focus_btn_on button:hover {
+    background: #7DD3FC !important;
+    border-color: #BAE6FD !important;
+    color: #082F49 !important;
+    transform: none !important;
+}
+.st-key-pfas_focus_btn_on button::before {
+    background: #082F49;
+    box-shadow: none;
+}
+@media (prefers-color-scheme: light) {
+    section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button,
+    section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button,
+    .st-key-pfas_focus_btn_off button {
+        background: #E0F2FE !important;
+        border: 1.5px solid #0284C7 !important;
+        color: #0369A1 !important;
+    }
+    section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button:hover,
+    section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_off button:hover,
+    .st-key-pfas_focus_btn_off button:hover {
+        background: #BAE6FD !important;
+        border-color: #0369A1 !important;
+        color: #0C4A6E !important;
+    }
+    .st-key-pfas_focus_btn_off button::before {
+        background: #0284C7;
+        box-shadow: none;
+    }
+    section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button,
+    section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button,
+    .st-key-pfas_focus_btn_on button {
+        background: #0369A1 !important;
+        border: 1.5px solid #0369A1 !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22), 0 2px 8px rgba(3, 105, 161, 0.25) !important;
+    }
+    section.main [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button:hover,
+    section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_focus_btn_on button:hover,
+    .st-key-pfas_focus_btn_on button:hover {
+        background: #075985 !important;
+        border-color: #075985 !important;
+        color: #FFFFFF !important;
+    }
+    .st-key-pfas_focus_btn_on button::before {
+        background: #FFFFFF;
+        box-shadow: none;
+    }
 }
 /* 紅燈完整卡片與黃燈單行折疊降噪樣式 */
 .record-stack {
@@ -1398,7 +1519,10 @@ st.divider()
 if "expand_all_yellow" not in st.session_state:
     st.session_state["expand_all_yellow"] = False
 
-st.subheader(f"📋 法規動態明細（{selected_view}｜{active_range_label}）")
+st.session_state.setdefault("pfas_only", False)
+pfas_only = bool(st.session_state["pfas_only"])
+pfas_title_suffix = "｜PFAS 焦點專區" if pfas_only else ""
+st.subheader(f"📋 法規動態明細（{selected_view}｜{active_range_label}{pfas_title_suffix}）")
 
 if df.empty:
     st.warning(f"「{selected_view}」目前尚無有效法規動態紀錄。")
@@ -1413,13 +1537,23 @@ else:
     view_total_cnt = len(active_period_df)
     view_red_cnt = int((active_period_df["_color"] == "red").sum()) if not active_period_df.empty else 0
     view_yellow_cnt = int((active_period_df["_color"] == "yellow").sum()) if not active_period_df.empty else 0
+    pfas_cnt = int(is_pfas_mask(active_period_df).sum()) if not active_period_df.empty else 0
     color_labels = {
         "all": f"全部色系（共 {view_total_cnt:,} 筆）",
         "red": f"🔴 僅看紅色警示（{view_red_cnt:,} 筆）",
         "yellow": f"🟡 僅看黃色關注（{view_yellow_cnt:,} 筆）",
     }
 
-    f1, f2, f3 = st.columns([1.2, 2.3, 2.0])
+    f0, f1, f2, f3 = st.columns([1.3, 1.2, 2.0, 1.9], vertical_alignment="bottom")
+    with f0:
+        if st.button(
+            f"PFAS 焦點專區 ({pfas_cnt:,})",
+            key="pfas_focus_btn_on" if pfas_only else "pfas_focus_btn_off",
+            use_container_width=True,
+            help="一鍵篩選跨分類 PFAS 相關動態（含公眾諮詢、修法草案與管制清單）；再次點擊恢復全覽",
+        ):
+            st.session_state["pfas_only"] = not pfas_only
+            st.rerun()
     with f1:
         color_filter = st.selectbox(
             "1. 色系快篩",
@@ -1438,6 +1572,9 @@ else:
         keyword = st.text_input("3. 關鍵字搜尋", placeholder="輸入例如：PFAS、REACH、EUR-Lex、化審法、IChEMS、화평법...")
 
     filtered = df.copy()
+    if pfas_only:
+        filtered = filtered[is_pfas_mask(filtered)]
+
     if color_filter == "red":
         filtered = filtered[filtered["_color"] == "red"]
     elif color_filter == "yellow":
@@ -1479,6 +1616,7 @@ else:
     active_rows_df = df_7d if selected_range_key == "7" else (df_30d if selected_range_key == "30" else df_all_range)
     _arch_sig = (
         selected_view_key,
+        pfas_only,
         color_filter,
         tuple(selected_cat_labels),
         keyword.strip(),

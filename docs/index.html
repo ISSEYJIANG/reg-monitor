@@ -1463,6 +1463,109 @@
       align-items: center;
     }
 
+    .toolbar-pfas {
+      flex: 0 0 auto;
+    }
+
+    .pfas-focus-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(56, 189, 248, 0.62);
+      background: rgba(14, 165, 233, 0.14);
+      color: #7DD3FC;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pfas-focus-btn:hover {
+      background: rgba(14, 165, 233, 0.24);
+      border-color: #38BDF8;
+      color: #E0F2FE;
+    }
+
+    .pfas-focus-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.32);
+    }
+
+    .pfas-focus-btn.active {
+      background: #38BDF8;
+      border-color: #7DD3FC;
+      color: #0B1221;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.26), 0 2px 10px rgba(56, 189, 248, 0.30);
+    }
+
+    .pfas-focus-btn.active:hover {
+      background: #7DD3FC;
+      border-color: #BAE6FD;
+      color: #0B1221;
+    }
+
+    .pfas-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38BDF8;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.75);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .pfas-focus-btn.active .pfas-dot {
+      background: #0B1221;
+      box-shadow: none;
+    }
+
+    .pfas-count-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-theme="light"] .pfas-focus-btn {
+      background: #E0F2FE;
+      border-color: #0284C7;
+      color: #0369A1;
+    }
+
+    html[data-theme="light"] .pfas-focus-btn:hover {
+      background: #BAE6FD;
+      border-color: #0369A1;
+      color: #0C4A6E;
+    }
+
+    html[data-theme="light"] .pfas-focus-btn.active {
+      background: #0369A1;
+      border-color: #0369A1;
+      color: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22), 0 2px 8px rgba(3, 105, 161, 0.25);
+    }
+
+    html[data-theme="light"] .pfas-focus-btn.active:hover {
+      background: #075985;
+      border-color: #075985;
+      color: #FFFFFF;
+    }
+
+    html[data-theme="light"] .pfas-dot {
+      background: #0284C7;
+      box-shadow: none;
+    }
+
+    html[data-theme="light"] .pfas-focus-btn.active .pfas-dot {
+      background: #FFFFFF;
+      box-shadow: none;
+    }
+
     .toolbar-color {
       flex: 0 1 196px;
     }
@@ -2782,10 +2885,14 @@
     @media (max-width: 680px) {
       .kpi-grid-2 { grid-template-columns: 1fr; }
       .cat-grid-8 { grid-template-columns: 1fr; }
+      .toolbar-pfas,
       .toolbar-color,
       .toolbar-cat,
       .toolbar-search {
         flex: 1 1 100%;
+      }
+      .toolbar-pfas .pfas-focus-btn {
+        width: 100%;
       }
       .reg-table { table-layout: auto; min-width: 720px; }
       .hero-title { font-size: 1.36rem; }
@@ -3182,6 +3289,13 @@
       <h2 class="section-title" id="records-section-title">法規動態明細</h2>
       <div class="filter-panel">
         <div class="filter-toolbar" role="region" aria-label="法規動態篩選與搜尋工具列">
+          <div class="toolbar-item toolbar-pfas">
+            <button id="pfas-focus-btn" type="button" class="pfas-focus-btn" aria-pressed="false" title="一鍵篩選跨分類 PFAS 相關動態（含公眾諮詢、修法草案與管制清單）">
+              <span class="pfas-dot" aria-hidden="true"></span>
+              <span>PFAS 焦點專區 (<span id="pfas-focus-count" class="pfas-count-num">0</span>)</span>
+            </button>
+          </div>
+
           <div class="toolbar-item toolbar-color">
             <select id="color-filter" class="filter-control" aria-label="色系快篩">
               <option value="all">全部色系（共 0 筆）</option>
@@ -3300,9 +3414,11 @@
       "歐盟": "歐盟",
       "英國": "英國",
     };
+    const PFAS_KEYWORDS = ["pfas", "pfos", "pfoa", "pfhxs", "pfca", "全氟", "多氟"];
     let DATA = null;
     const state = {
       selectedView: GLOBAL_VIEW,
+      pfasOnly: false,
       colorFilter: "all",
       selectedCats: new Set(),
       keyword: "",
@@ -3314,6 +3430,27 @@
       expandAllYellow: false,
       yellowOverrides: new Map(),
     };
+
+    function isPfasRecord(r) {
+      if (!r) return false;
+      const sub = String(r.sub_category || "").toLowerCase();
+      if (sub.includes("pfas")) return true;
+      const haystack = `${r.title || ""} ${r.summary || ""}`.toLowerCase();
+      return PFAS_KEYWORDS.some((kw) => haystack.includes(kw));
+    }
+
+    function syncPfasFocusButton(activePeriodRecs) {
+      const btn = document.getElementById("pfas-focus-btn");
+      const countEl = document.getElementById("pfas-focus-count");
+      if (countEl && Array.isArray(activePeriodRecs)) {
+        const pfasCount = activePeriodRecs.filter(isPfasRecord).length;
+        countEl.textContent = fmtNum(pfasCount);
+      }
+      if (btn) {
+        btn.classList.toggle("active", state.pfasOnly);
+        btn.setAttribute("aria-pressed", String(state.pfasOnly));
+      }
+    }
 
     function esc(val) {
       return String(val ?? "")
@@ -3912,7 +4049,8 @@
       const redCount = activePeriodRecs.filter((r) => r.color === "red").length;
       const yellowCount = activePeriodRecs.filter((r) => r.color === "yellow").length;
 
-      // Sync risk-level dropdown option counts with current view + active time range
+      // Sync risk-level dropdown option counts & PFAS pill count with current view + active time range
+      syncPfasFocusButton(activePeriodRecs);
       const colorSelect = document.getElementById("color-filter");
       if (colorSelect) {
         const optAll = colorSelect.querySelector('option[value="all"]');
@@ -4160,6 +4298,9 @@
 
     function getFilteredData() {
       let filtered = getViewRecords().slice();
+      if (state.pfasOnly) {
+        filtered = filtered.filter(isPfasRecord);
+      }
       if (state.colorFilter === "red") {
         filtered = filtered.filter((r) => r.color === "red");
       } else if (state.colorFilter === "yellow") {
@@ -4195,8 +4336,10 @@
 
     function renderRecordsSection(filteredData) {
       const { periodLabel } = getActivePeriodContext();
+      const pfasTitleSuffix = state.pfasOnly ? "｜PFAS 焦點專區" : "";
       document.getElementById("records-section-title").textContent =
-        `法規動態明細（${getViewDisplayLabel()}｜${periodLabel}）`;
+        `法規動態明細（${getViewDisplayLabel()}｜${periodLabel}${pfasTitleSuffix}）`;
+      syncPfasFocusButton(null);
 
       const { rows7d, rows30d, rowsAll, activeRows } = filteredData || getFilteredData();
 
@@ -4377,6 +4520,16 @@
       });
 
       // Filters
+      const pfasBtn = document.getElementById("pfas-focus-btn");
+      if (pfasBtn) {
+        pfasBtn.addEventListener("click", () => {
+          state.pfasOnly = !state.pfasOnly;
+          state.archiveLimit = ARCHIVE_PAGE_SIZE;
+          syncPfasFocusButton(null);
+          renderFilteredSections();
+        });
+      }
+
       document.getElementById("color-filter").addEventListener("change", (e) => {
         state.colorFilter = e.target.value;
         state.archiveLimit = ARCHIVE_PAGE_SIZE;
