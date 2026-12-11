@@ -62,7 +62,9 @@
       "/tsca-inventory/",
       "/chemical-data-reporting/",
       "/toxics-release-inventory-tri-program/",
-      "/mercury/"
+      "/mercury/",
+      "/biosolids/",
+      "/reviewing-new-chemicals-under-toxic-substances-control-act-tsca"
     ],
     "max_pages": 15
   },
@@ -304,9 +306,10 @@
       "/obligation-lists/candidateList",
       "/obligation-lists/authorisationList",
       "/obligation-lists/restrictionList",
-      "/obligation-lists/popsList"
+      "/obligation-lists/popsList",
+      "/obligation-lists/clhList"
     ],
-    "max_pages": 4
+    "max_pages": 5
   },
   {
     "name": "歐盟執委會 European Commission",

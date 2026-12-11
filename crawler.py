@@ -3184,6 +3184,13 @@ ECHA_CHEM_LISTS: list[dict] = [
         "order_by": "dateOfInclusion",
         "order_type": "desc",
     },
+    {
+        "list_type": "clhList",
+        "title": "ECHA Chem - CLP Annex VI Harmonised Classifications (CLH)",
+        "api_url": "https://chem.echa.europa.eu/api-harmonised-list/v1",
+        "order_by": "effectiveDate",
+        "order_type": "desc",
+    },
 ]
 
 
@@ -3217,17 +3224,39 @@ def _crawl_echa_chem(
     failures: list[str] = []
 
     print(
-        f"\n>>> [官方 API 模式｜ECHA Chem] 開始查詢【{name}】（SVHC / Annex XIV / Annex XVII / POPs 四大官方清單 API）",
+        f"\n>>> [官方 API 模式｜ECHA Chem] 開始查詢【{name}】（SVHC / Annex XIV / Annex XVII / POPs / CLP Annex VI CLH 五大官方清單 API）",
         flush=True,
     )
     checked_at = now_taipei().isoformat(timespec="seconds")
+
+    def _as_str_list(val) -> list[str]:
+        if isinstance(val, list):
+            return [normalize_text(str(x)) for x in val if str(x).strip() and str(x).strip() != "-"]
+        if isinstance(val, str) and val.strip() and val.strip() != "-":
+            return [normalize_text(val)]
+        return []
+
+    def _parse_echa_date(raw: str) -> str:
+        raw_s = str(raw or "").strip()
+        if not raw_s:
+            return ""
+        iso = extract_iso_date(raw_s)
+        if iso:
+            return iso
+        for fmt in ("%d-%b-%Y", "%d %b %Y", "%Y/%m/%d"):
+            try:
+                return datetime.strptime(raw_s, fmt).strftime("%Y-%m-%d")
+            except ValueError:
+                continue
+        return ""
 
     for idx, spec in enumerate(ECHA_CHEM_LISTS, start=1):
         if idx > 1:
             polite_sleep()
         lt = spec["list_type"]
+        endpoint_base = str(spec.get("api_url") or f"{base_api}{lt}").rstrip("/")
         api_url = (
-            f"{base_api}{lt}?pageIndex=1&pageSize=10"
+            f"{endpoint_base}?pageIndex=1&pageSize=10"
             f"&orderBy={spec['order_by']}&orderType={spec['order_type']}"
         )
         web_url = canonicalize(f"https://chem.echa.europa.eu/obligation-lists/{lt}")
@@ -3302,21 +3331,23 @@ def _crawl_echa_chem(
             if not isinstance(it, dict):
                 continue
             rml_id = str(it.get("rmlId") or "").strip()
-            names = [normalize_text(str(x)) for x in (it.get("substanceName") or []) if str(x).strip()]
+            names = _as_str_list(it.get("substanceName"))
             s_name = names[0][:220] if names else "(unnamed)"
-            cas_list = [str(x).strip() for x in (it.get("casNumber") or []) if str(x).strip() and str(x).strip() != "-"]
-            ec_list = [str(x).strip() for x in (it.get("ecNumber") or []) if str(x).strip() and str(x).strip() != "-"]
-            entry_no = str(it.get("entryNumber") or "").strip()
-            inc_raw = str(it.get("dateOfInclusion") or "").strip()
-            inc_iso = extract_iso_date(inc_raw)
+            cas_list = _as_str_list(it.get("casNumber"))
+            ec_list = _as_str_list(it.get("ecNumber"))
+            entry_no = str(it.get("entryNumber") or it.get("indexNumber") or "").strip()
+            atp_code = str(it.get("atpCodeName") or "").strip()
+            inc_raw = str(it.get("dateOfInclusion") or it.get("effectiveDate") or "").strip()
+            inc_iso = _parse_echa_date(inc_raw)
             if inc_iso and inc_iso > latest_date:
                 latest_date = inc_iso
             sunset_raw = str(it.get("sunsetDate") or "").strip()
             lad_raw = str(it.get("latestApplicationDate") or "").strip()
-            reasons = [normalize_text(str(x)) for x in (it.get("reasonForInclusion") or []) if str(x).strip()]
+            reasons = _as_str_list(it.get("reasonForInclusion"))
+            hazard_classes = _as_str_list(it.get("hazardClass"))
             cond_title = normalize_text(str(it.get("conditionsTitle") or ""))
             cond_path = str(it.get("conditionsPath") or "").strip()
-            reg_annex = [normalize_text(str(x)) for x in (it.get("regulationAnnex") or []) if str(x).strip()]
+            reg_annex = _as_str_list(it.get("regulationAnnex"))
 
             for dec in (it.get("decision") or []):
                 if isinstance(dec, dict):
@@ -3330,13 +3361,17 @@ def _crawl_echa_chem(
 
             meta_bits: list[str] = []
             if entry_no:
-                meta_bits.append(f"Entry {entry_no}")
+                meta_bits.append(f"Index {entry_no}" if lt == "clhList" else f"Entry {entry_no}")
+            if atp_code:
+                meta_bits.append(f"ATP: {atp_code}")
             if inc_iso:
-                meta_bits.append(f"Inclusion: {inc_iso}")
+                meta_bits.append(f"Effective: {inc_iso}" if lt == "clhList" else f"Inclusion: {inc_iso}")
             if cas_list:
                 meta_bits.append(f"CAS: {', '.join(cas_list[:3])}")
             if ec_list:
                 meta_bits.append(f"EC: {', '.join(ec_list[:3])}")
+            if hazard_classes:
+                meta_bits.append(f"Hazard: {'; '.join(hazard_classes[:3])}")
             if reasons:
                 meta_bits.append(f"Reason: {'; '.join(reasons[:2])}")
             if cond_title:
@@ -3348,7 +3383,7 @@ def _crawl_echa_chem(
 
             line = f"{s_name} | " + " | ".join(meta_bits) if meta_bits else s_name
             entry_lines.append(line)
-            hash_parts.append(f"{rml_id}|{entry_no}|{inc_iso}|{cond_title}|{s_name[:120]}")
+            hash_parts.append(f"{rml_id}|{entry_no}|{atp_code}|{inc_iso}|{cond_title}|{s_name[:120]}")
 
         attachments.sort()
         header_lines = [

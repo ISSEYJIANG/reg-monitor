@@ -137,7 +137,7 @@ SOURCE_SHORT_NAMES: dict[str, str] = {
 }
 
 SOURCE_DEFINITIONS: dict[str, str] = {
-    "美國 US EPA": "美國環境保護署（EPA）化學品安全專責管制專區，涵蓋 TSCA 評估與清冊（Inventory）、化學物質資料報告（CDR）、EPCRA 毒性物質釋放清冊（TRI）、PFAS 與汞出口禁令。",
+    "美國 US EPA": "美國環境保護署（EPA）化學品安全專責管制專區，涵蓋 TSCA 評估與清冊（Inventory）、新化學物質審查與 SNUR、化學物質資料報告（CDR）、EPCRA 毒性物質釋放清冊（TRI）、PFAS、生物固體（Biosolids）與汞出口禁令。",
     "美國聯邦公報 Federal Register": "美國聯邦公報官方公開 API，專責監測 US EPA 發布之 TSCA、PFAS、汞及有毒化學物質最終規則（Rule）、提案（Proposed Rule）與官方公告。",
     "美國國會法案 Congress.gov (H.R. 8016)": "美國國會官方法案系統，專門追蹤第 119 屆國會 H.R. 8016 法案 All Actions 最新審議進度、委員會動作與日期變動。",
     "韓國國家法令情報中心": "韓國法制處國家法令情報中心（law.go.kr），鎖定《化學物質登錄及評估法（K-REACH）》與《化學物質管理法（CCA）》本法、施行令及施行規則修訂動態。",
@@ -152,7 +152,7 @@ SOURCE_DEFINITIONS: dict[str, str] = {
     "日本經濟產業省 METI": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
     "歐洲化學品管理局 ECHA": "歐洲化學品管理局（ECHA）官方首頁與 REACH／CLP 最新法規動態（支援英／德文頁面關鍵字判讀與繁體中文摘要），追蹤 SVHC、附錄 17 限制與公眾諮詢。",
     "歐盟官方公報網 EUR-Lex": "歐盟官方公報與法規檢索網（EUR-Lex／歐盟出版局 Cellar 官方公開 API），鎖定 15.10.20.50 Chemicals 化學品目錄及 REACH（1907/2006）、CLP（1272/2008）、POPs（2019/1021）、PFAS、汞相關正式法規、授權法規與實施法規。",
-    "歐盟化學品資料庫 ECHA Chem": "歐洲化學品管理局新一代化學品資料庫（ECHA Chem 官方公開清單 API），直接監測 SVHC 候選清單、REACH 附錄 XIV 授權清單、附錄 XVII 限制清單與 POPs 清單之筆數與新增條目異動。",
+    "歐盟化學品資料庫 ECHA Chem": "歐洲化學品管理局新一代化學品資料庫（ECHA Chem 官方公開清單 API），直接監測 SVHC 候選清單、REACH 附錄 XIV 授權清單、附錄 XVII 限制清單、POPs 清單與 CLP 附錄 VI 調和分類標示（CLH）清單之筆數與新增條目異動。",
     "歐盟執委會 European Commission": "歐盟執委會總站環境與化學品永續策略專區（含歐洲綠色政綱、零污染與水資源韌性策略），追蹤歐盟高階環境與化學品政策方向。",
     "歐盟執委會環境總署 EC": "歐盟執委會環境總署（DG Environment）官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
     "歐盟官方入口 European Union": "歐盟官方總入口（european-union.europa.eu）環境政策與焦點新聞專區，追蹤跨機構環境與化學品治理重大政策新聞。",
