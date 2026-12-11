@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11 17:10",
+  "generated_at": "2026-12-11 19:13",
   "last_updated": "2026-12-11 17:08",
   "last_run_log": "最後排程/執行完成時間：2026-12-11 17:09:57\n寫入基準頁面：985｜失敗：0｜新增有效動態：8｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
@@ -711,6 +711,8 @@
   "records": [
     {
       "page_updated": "2026-12-10",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
       "source": "英國國家法規庫 Legislation.gov.uk",
       "title": "英國發布UK REACH附錄17修正案：新增紋身與永久化妝墨水限制｜The REACH (Amendment) (No. 3) Regulations 2026",
       "url": "https://www.legislation.gov.uk/uksi/2026/1285/made",
@@ -726,6 +728,8 @@
     },
     {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 公布 TSCA 現有化學品暴露限值（ECEL）清單｜List of Final and Proposed Existing Chemical Exposure Limits under TSCA | US EPA",
       "url": "https://www.epa.gov/assessing-and-managing-chemicals-under-tsca/list-final-and-proposed-existing-chemical-exposure",
@@ -741,6 +745,8 @@
     },
     {
       "page_updated": "2025-07-18",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部更新汞及含汞產品管制與 IChEMS 標準｜Managing Mercury in Australia: National Standards and Regulations - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury/managing-mercury-australia",
@@ -755,7 +761,9 @@
       "color": "red"
     },
     {
-      "page_updated": "2027-02-01",
+      "page_updated": "未標註",
+      "effective_date": "2027-02-01",
+      "first_seen": "2026-12-11",
       "source": "歐盟化學品資料庫 ECHA Chem",
       "title": "ECHA Chem公佈CLP Annex VI協調分類清單｜ECHA Chem - CLP Annex VI Harmonised Classifications (CLH) (4822 entries)",
       "url": "https://chem.echa.europa.eu/obligation-lists/clhList",
@@ -765,72 +773,14 @@
       "summary": "歐盟化學品管理局（ECHA）於ECHA Chem資料庫新增CLP Annex VI協調分類（CLH）清單頁面，總計收錄4,822筆物質條目，最新生效日期為2027年2月01日（ATP23），涵蓋多項化學物質的危害分類與標示變動。",
       "action": "建議相關企業與法規遵循部門立即檢視清單中ATP23之最新協調分類與危害標示（如致癌、致突變、生殖毒性等），並評估對產品安全資料表（SDS）及標籤的衝擊與合規義務。",
       "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-02-01",
-      "month_key": "2027-02",
-      "color": "red"
-    },
-    {
-      "page_updated": "2027-01-01",
-      "source": "澳洲環境部 IChEMS",
-      "title": "澳洲 IChEMS 將中鏈羧酸鉛鹽類納入附表 5 管理｜Lead(2+) salts of medium-chain carboxylic acids - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/Lead-2-salts-of-medium-chain-carboxylic-acids",
-      "change_type": "新增頁面",
-      "level": "重大",
-      "sub_category": "新增列管物質",
-      "summary": "澳洲環境部將中鏈羧酸鉛(2+)鹽類（Lead(2+) salts of medium-chain carboxylic acids）納入工業化學品環境管理標準（IChEMS）附表 5，認定其對環境具潛在危害，並自 2027 年 1 月 1 日起正式生效，業者使用時須遵循 IChEMS 最低標準。",
-      "action": "建議相關塗料、油墨與催化劑業者盤點產品中是否含有中鏈羧酸鉛鹽類（CAS RN 7319-86-0 等），評估其合規義務並尋找更安全的替代品。",
-      "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-01-01",
-      "month_key": "2027-01",
-      "color": "red"
-    },
-    {
-      "page_updated": "2027-01-01",
-      "source": "澳洲環境部 IChEMS",
-      "title": "澳洲 IChEMS 將長鏈羧酸鉛(2+)鹽類列入附表 5｜Lead(2+) salts of long-chain carboxylic acids - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/Lead-2-salts-of-long-chain-carboxylic-acids",
-      "change_type": "新增頁面",
-      "level": "重大",
-      "sub_category": "新增列管物質",
-      "summary": "澳洲環境部將長鏈羧酸鉛(2+)鹽類（Lead(2+) salts of long-chain carboxylic acids）正式列入 IChEMS 暫定附表 5，認定其對環境具潛在危害風險，並預計於 2027 年 1 月 1 日生效，業者須遵守相應的環境管理最低標準。",
-      "action": "建議全面盤查企業產品（如塗料、潤滑劑與高分子塑膠製品）是否使用相關長鏈羧酸鉛(2+)鹽類，並評估於 2027 年前尋求更安全替代品或調整供應鏈合規策略。",
-      "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-01-01",
-      "month_key": "2027-01",
-      "color": "red"
-    },
-    {
-      "page_updated": "2027-01-01",
-      "source": "澳洲環境部 IChEMS",
-      "title": "澳洲 IChEMS 將鄰苯二甲酸酯類列入附表 5 管制｜Dibutylphthalate, di(2-ethylhexyl)phthalate and diisooctylphthalate - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/dbp-dehp-diop",
-      "change_type": "新增頁面",
-      "level": "重大",
-      "sub_category": "新增列管物質",
-      "summary": "澳洲環境部 DCCEEW 將鄰苯二甲酸二丁酯（DBP）、鄰苯二甲酸二（2-ethylhexyl）酯（DEHP）與鄰苯二甲酸二異辛酯（DIOP）正式列入 IChEMS 暫定附表 5，自 2027 年 1 月 1 日起生效。相關企業處理此類工業化學品時，須符合環境管理最低標準，禁止排入下水道，並妥善處理廢棄物。",
-      "action": "建議相關化學品供應商及下游使用者全面清查產品中是否含有 DBP、DEHP 與 DIOP，評估其在黏著劑、塗料、潤滑劑及聚合物產品中的應用，並提前規劃 2027 年 1 月生效後的合規與廢棄物管理措施。",
-      "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-01-01",
-      "month_key": "2027-01",
-      "color": "red"
-    },
-    {
-      "page_updated": "2027-01-01",
-      "source": "澳洲環境部 IChEMS",
-      "title": "澳洲IChEMS將PFNS與PFDS列入附表7進行嚴格禁管",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/pfns-pfds-and-related-substances",
-      "change_type": "新增頁面",
-      "level": "重大",
-      "sub_category": "新增列管物質",
-      "summary": "澳洲環境部將全氟壬烷磺酸（PFNS）、全氟癸烷磺酸（PFDS）及其鹽類與相關物質列入IChEMS暫行附表7（高環境危害風險），自2027年1月1日起全面禁止製造、進口、出口及使用，僅保留未意圖微量雜質、研究實驗、環境無害化處置及既有物品豁免。",
-      "action": "建議全面清查供應鏈中是否含有 PFNS、PFDS 及其相關化學品，並評估 2027 年 1 月 1 日禁令生效前的庫存去化、替代方案與合規因應對策。",
-      "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-01-01",
-      "month_key": "2027-01",
+      "eff_date": "2026-12-11",
+      "month_key": "2026-12",
       "color": "red"
     },
     {
       "page_updated": "2026-11-30",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
       "source": "英國國家法規庫 Legislation.gov.uk",
       "title": "英國持久性有機污染物(POPs)修訂法規｜The Persistent Organic Pollutants (Amendment) Regulations 2026",
       "url": "https://www.legislation.gov.uk/uksi/2026/1257/made",
@@ -846,6 +796,8 @@
     },
     {
       "page_updated": "2026-11-30",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲工業化學品署 AICIS",
       "title": "New chemical assessment statements published – 30 November 2026 | Australian Industrial Chemicals Introduction Scheme (AICIS)",
       "url": "https://www.industrialchemicals.gov.au/news-and-notices/new-chemical-assessment-statements-published-30-november-2026",
@@ -861,6 +813,8 @@
     },
     {
       "page_updated": "2026-11-24",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "澳洲工業化學品署 AICIS",
       "title": "澳洲 AICIS 依評估證書新增 2 項工業化學品至名錄",
       "url": "https://www.industrialchemicals.gov.au/news-and-notices/chemicals-added-inventory-following-issue-assessment-certificate-early-listing-24-november-2026",
@@ -876,6 +830,8 @@
     },
     {
       "page_updated": "2026-11-18",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "澳洲工業化學品署 AICIS",
       "title": "澳洲 AICIS 工業化學品名錄化學品名稱更新｜Updates to chemical names on the Inventory – 18 November 2026",
       "url": "https://www.industrialchemicals.gov.au/news-and-notices/updates-chemical-names-inventory-18-november-2026",
@@ -891,6 +847,8 @@
     },
     {
       "page_updated": "2026-10-08",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲工業化學品署 AICIS",
       "title": "Variation of Inventory terms of listing – 8 October 2026 | Australian Industrial Chemicals Introduction Scheme (AICIS)",
       "url": "https://www.industrialchemicals.gov.au/news-and-notices/variation-inventory-terms-listing-8-october-2026",
@@ -905,7 +863,77 @@
       "color": "red"
     },
     {
+      "page_updated": "2026-08-05",
+      "effective_date": "2027-01-01",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲IChEMS將PFNS與PFDS列入附表7進行嚴格禁管",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/pfns-pfds-and-related-substances",
+      "change_type": "新增頁面",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "澳洲環境部將全氟壬烷磺酸（PFNS）、全氟癸烷磺酸（PFDS）及其鹽類與相關物質列入IChEMS暫行附表7（高環境危害風險），自2027年1月1日起全面禁止製造、進口、出口及使用，僅保留未意圖微量雜質、研究實驗、環境無害化處置及既有物品豁免。",
+      "action": "建議全面清查供應鏈中是否含有 PFNS、PFDS 及其相關化學品，並評估 2027 年 1 月 1 日禁令生效前的庫存去化、替代方案與合規因應對策。",
+      "crawl_time": "2026-12-11 17:08",
+      "eff_date": "2026-08-05",
+      "month_key": "2026-08",
+      "color": "red"
+    },
+    {
+      "page_updated": "2026-08-03",
+      "effective_date": "2027-01-01",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲 IChEMS 將中鏈羧酸鉛鹽類納入附表 5 管理｜Lead(2+) salts of medium-chain carboxylic acids - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/Lead-2-salts-of-medium-chain-carboxylic-acids",
+      "change_type": "新增頁面",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "澳洲環境部將中鏈羧酸鉛(2+)鹽類（Lead(2+) salts of medium-chain carboxylic acids）納入工業化學品環境管理標準（IChEMS）附表 5，認定其對環境具潛在危害，並自 2027 年 1 月 1 日起正式生效，業者使用時須遵循 IChEMS 最低標準。",
+      "action": "建議相關塗料、油墨與催化劑業者盤點產品中是否含有中鏈羧酸鉛鹽類（CAS RN 7319-86-0 等），評估其合規義務並尋找更安全的替代品。",
+      "crawl_time": "2026-12-11 17:08",
+      "eff_date": "2026-08-03",
+      "month_key": "2026-08",
+      "color": "red"
+    },
+    {
+      "page_updated": "2026-08-03",
+      "effective_date": "2027-01-01",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲 IChEMS 將長鏈羧酸鉛(2+)鹽類列入附表 5｜Lead(2+) salts of long-chain carboxylic acids - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/Lead-2-salts-of-long-chain-carboxylic-acids",
+      "change_type": "新增頁面",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "澳洲環境部將長鏈羧酸鉛(2+)鹽類（Lead(2+) salts of long-chain carboxylic acids）正式列入 IChEMS 暫定附表 5，認定其對環境具潛在危害風險，並預計於 2027 年 1 月 1 日生效，業者須遵守相應的環境管理最低標準。",
+      "action": "建議全面盤查企業產品（如塗料、潤滑劑與高分子塑膠製品）是否使用相關長鏈羧酸鉛(2+)鹽類，並評估於 2027 年前尋求更安全替代品或調整供應鏈合規策略。",
+      "crawl_time": "2026-12-11 17:08",
+      "eff_date": "2026-08-03",
+      "month_key": "2026-08",
+      "color": "red"
+    },
+    {
+      "page_updated": "2026-08-03",
+      "effective_date": "2027-01-01",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲 IChEMS 將鄰苯二甲酸酯類列入附表 5 管制｜Dibutylphthalate, di(2-ethylhexyl)phthalate and diisooctylphthalate - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/dbp-dehp-diop",
+      "change_type": "新增頁面",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "澳洲環境部 DCCEEW 將鄰苯二甲酸二丁酯（DBP）、鄰苯二甲酸二（2-ethylhexyl）酯（DEHP）與鄰苯二甲酸二異辛酯（DIOP）正式列入 IChEMS 暫定附表 5，自 2027 年 1 月 1 日起生效。相關企業處理此類工業化學品時，須符合環境管理最低標準，禁止排入下水道，並妥善處理廢棄物。",
+      "action": "建議相關化學品供應商及下游使用者全面清查產品中是否含有 DBP、DEHP 與 DIOP，評估其在黏著劑、塗料、潤滑劑及聚合物產品中的應用，並提前規劃 2027 年 1 月生效後的合規與廢棄物管理措施。",
+      "crawl_time": "2026-12-11 17:08",
+      "eff_date": "2026-08-03",
+      "month_key": "2026-08",
+      "color": "red"
+    },
+    {
       "page_updated": "2026-02-04",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
       "source": "歐盟化學品資料庫 ECHA Chem",
       "title": "歐盟 ECHA 更新 SVHC 候選清單納入正己烷等物質｜ECHA Chem - Candidate List of SVHCs (REACH) (253 entries)",
       "url": "https://chem.echa.europa.eu/obligation-lists/candidateList",
@@ -921,6 +949,8 @@
     },
     {
       "page_updated": "2025-11-01",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
       "source": "日本 e-Gov 法令 API（化審法・毒劇法）",
       "title": "日本化審法與毒劇法：毒物及劇物指定令修正｜毒物及び劇物指定令",
       "url": "https://laws.e-gov.go.jp/law/340CO0000000002",
@@ -936,6 +966,8 @@
     },
     {
       "page_updated": "2025-07-21",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲 IChEMS 登記冊將汞及汞化合物列入附表 6｜Mercury and mercury compounds - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/mercury",
@@ -951,6 +983,8 @@
     },
     {
       "page_updated": "2025-07-01",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲 IChEMS 將全氟己烷磺酸 (PFHxS) 列入附表 7｜Perfluorohexanesulfonic acid (PFHxS) and related substances - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/perfluorohexanesulfonic-acid-pfhxs-and-related-substances",
@@ -966,6 +1000,8 @@
     },
     {
       "page_updated": "2022-10-01",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲環境部 IChEMS",
       "title": "Australian Environmental Criteria for persistent, bioaccumulative and/or toxic chemicals - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/australian-pbt-criteria",
@@ -981,6 +1017,8 @@
     },
     {
       "page_updated": "2026-11-25",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "歐盟官方公報網 EUR-Lex",
       "title": "歐盟委員會法規：修訂REACH附錄17關於雜酚油及相關物質",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32026R2593",
@@ -996,6 +1034,8 @@
     },
     {
       "page_updated": "2026-11-16",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "歐盟官方公報網 EUR-Lex",
       "title": "歐盟發布REACH附錄17修正案：關於獵槍彈藥中鉛的限制",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32026R2530",
@@ -1010,37 +1050,9 @@
       "color": "red"
     },
     {
-      "page_updated": "2027-07-01",
-      "source": "澳洲環境部 IChEMS",
-      "title": "澳洲 IChEMS 將全氟庚酸 (PFHpA) 及其相關物質列入附表 5 管制｜Perfluoroheptanoic acid (PFHpA) and related substances - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/pfhpa-and-related-substances",
-      "change_type": "新增頁面、新增附件(1)",
-      "level": "重大",
-      "sub_category": "PFAS管制清單更新",
-      "summary": "澳洲環境部將全氟庚酸 (PFHpA)、其鹽類及含全氟己基部分且可降解為 PFHpA 之物質納入 IChEMS 附表 5 管制。該管制預計於 2027 年 7 月 1 日生效，要求製造商與使用者遵循相關進出口、消防泡沫使用限制及廢棄物環境釋放禁令。",
-      "action": "建議相關企業盤點產品是否含有 PFHpA 及其相關物質，評估供應鏈替代方案，並建立無害化廢棄物管理與過渡轉型策略以因應 2027 年 7 月之管制生效。",
-      "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-07-01",
-      "month_key": "2027-07",
-      "color": "red"
-    },
-    {
-      "page_updated": "2027-01-01",
-      "source": "澳洲環境部 IChEMS",
-      "title": "澳洲將全氟庚磺酸(PFHpS)及其相關物質列入IChEMS附表7管制｜Perfluoroheptanesulfonic acid (PFHpS) and related substances - DCCEEW",
-      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/pfhps-and-related-substances",
-      "change_type": "新增頁面、新增附件(1)",
-      "level": "重大",
-      "sub_category": "PFAS管制清單更新",
-      "summary": "澳洲環境部將全氟庚磺酸(PFHpS)、其鹽類及含全氟庚磺醯基可降解物質列入IChEMS附表7（高關注化學品），自2027年1月1日起生效，除特定微量雜質、實驗室研究或環境友善處置外，全面禁止製造、進出口及使用。",
-      "action": "建議相關企業全面清查供應鏈中是否含有PFHpS及其相關化合物，評估2027年1月1日禁令生效前之庫存去化、替代方案及合規風險，並留意是否符合微量雜質豁免標準。",
-      "crawl_time": "2026-12-11 17:08",
-      "eff_date": "2027-01-01",
-      "month_key": "2027-01",
-      "color": "red"
-    },
-    {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部更新 PFAS 國家環境管理計畫資訊｜Per- and poly-fluoroalkyl substances (PFASs) - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/pfas",
@@ -1056,6 +1068,8 @@
     },
     {
       "page_updated": "2026-12-04",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "歐盟執委會環境總署 EC",
       "title": "歐盟執委會與荷蘭簽署聯合聲明推動水法實施與加速PFAS管制",
       "url": "https://environment.ec.europa.eu/news/commission-netherlands-commit-stronger-eu-water-laws-implementation-2026-12-04_en",
@@ -1071,6 +1085,8 @@
     },
     {
       "page_updated": "未標註",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "日本經濟產業省 METI",
       "title": "化学物質の審査及び製造等の規制に関する法律（化審法） （METI/経済産業省）",
       "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
@@ -1086,6 +1102,8 @@
     },
     {
       "page_updated": "2026-11-24",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "日本製品評價技術基盤機構 NITE",
       "title": "日本 NITE-CHRIP 系統更新：化審法第一種特定化學物質與 PFAS 清單調整｜更新履歴 - NITE-CHRIP （NITE 化学物質総合情報提供システム）",
       "url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
@@ -1100,7 +1118,43 @@
       "color": "red"
     },
     {
+      "page_updated": "2026-08-06",
+      "effective_date": "2027-07-01",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲 IChEMS 將全氟庚酸 (PFHpA) 及其相關物質列入附表 5 管制｜Perfluoroheptanoic acid (PFHpA) and related substances - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/pfhpa-and-related-substances",
+      "change_type": "新增頁面、新增附件(1)",
+      "level": "重大",
+      "sub_category": "PFAS管制清單更新",
+      "summary": "澳洲環境部將全氟庚酸 (PFHpA)、其鹽類及含全氟己基部分且可降解為 PFHpA 之物質納入 IChEMS 附表 5 管制。該管制預計於 2027 年 7 月 1 日生效，要求製造商與使用者遵循相關進出口、消防泡沫使用限制及廢棄物環境釋放禁令。",
+      "action": "建議相關企業盤點產品是否含有 PFHpA 及其相關物質，評估供應鏈替代方案，並建立無害化廢棄物管理與過渡轉型策略以因應 2027 年 7 月之管制生效。",
+      "crawl_time": "2026-12-11 17:08",
+      "eff_date": "2026-08-06",
+      "month_key": "2026-08",
+      "color": "red"
+    },
+    {
+      "page_updated": "2026-08-05",
+      "effective_date": "2027-01-01",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲將全氟庚磺酸(PFHpS)及其相關物質列入IChEMS附表7管制｜Perfluoroheptanesulfonic acid (PFHpS) and related substances - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/pfhps-and-related-substances",
+      "change_type": "新增頁面、新增附件(1)",
+      "level": "重大",
+      "sub_category": "PFAS管制清單更新",
+      "summary": "澳洲環境部將全氟庚磺酸(PFHpS)、其鹽類及含全氟庚磺醯基可降解物質列入IChEMS附表7（高關注化學品），自2027年1月1日起生效，除特定微量雜質、實驗室研究或環境友善處置外，全面禁止製造、進出口及使用。",
+      "action": "建議相關企業全面清查供應鏈中是否含有PFHpS及其相關化合物，評估2027年1月1日禁令生效前之庫存去化、替代方案及合規風險，並留意是否符合微量雜質豁免標準。",
+      "crawl_time": "2026-12-11 17:08",
+      "eff_date": "2026-08-05",
+      "month_key": "2026-08",
+      "color": "red"
+    },
+    {
       "page_updated": "2026-04-13",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "美國聯邦公報 Federal Register",
       "title": "美國 EPA 修改 TSCA 8(a)(7) PFAS 申報與記錄保存規定之開始提交期限",
       "url": "https://www.federalregister.gov/documents/2026/04/13/2026-07062/modification-to-the-start-of-the-submission-period-for-perfluoroalkyl-and-polyfluoroalkyl-substances",
@@ -1116,6 +1170,8 @@
     },
     {
       "page_updated": "未標註",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "斯德哥爾摩公約",
       "title": "斯德哥爾摩公約 COP-12 後續行動與國家實施計畫指引｜Follow-up to COP-12",
       "url": "https://chm.pops.int/Implementation/NationalImplementationPlans/FollowuptoCOP12/tabid/10471/Default.aspx",
@@ -1131,6 +1187,8 @@
     },
     {
       "page_updated": "2026-12-08",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約舉辦第20場線上網路研討會強化汞分析實驗室合作",
       "url": "https://minamataconvention.org/en/news/20th-online-webinar-enhancing-collaboration-and-communication-among-mercury-analytical",
@@ -1146,6 +1204,8 @@
     },
     {
       "page_updated": "2026-12-08",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約線上系列研討會2026第二階段回顧與錄影公布",
       "url": "https://minamataconvention.org/en/news/look-back-second-phase-minamata-online-2026",
@@ -1161,6 +1221,8 @@
     },
     {
       "page_updated": "2026-12-08",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約與人工智慧環境對話：2027年優先事項與籌備會議預告",
       "url": "https://minamataconvention.org/en/news/geneva-dialogues-artificial-intelligence-and-environment-defining-scope-and-priorities-2027",
@@ -1176,6 +1238,8 @@
     },
     {
       "page_updated": "2026-12-04",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約秘書處發布第七屆締約方大會(COP-7)籌備更新資訊",
       "url": "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury",
@@ -1191,6 +1255,8 @@
     },
     {
       "page_updated": "2026-12-03",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "日本厚生勞動省 MHLW",
       "title": "日本厚生勞動省召開令和8年度第8回化學物質管理專家檢討會｜令和８年度第８回化学物質管理に係る専門家検討会を開催します",
       "url": "https://www.mhlw.go.jp/stf/newpage_77694.html",
@@ -1206,6 +1272,8 @@
     },
     {
       "page_updated": "2026-12-03",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約：2026年科學與政策日會議預告｜Save the date: Science-Policy Day 2026 | Minamata Convention on Mercury",
       "url": "https://minamataconvention.org/en/news/save-date-science-policy-day-2026",
@@ -1221,6 +1289,8 @@
     },
     {
       "page_updated": "2026-12-02",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約線上會議：探討GEF與SIP資金機制及國家實施經驗｜Financing mercury action: GEF, SIP and country experiences",
       "url": "https://minamataconvention.org/en/events/financing-mercury-action-gef-sip-and-country-experiences",
@@ -1236,6 +1306,8 @@
     },
     {
       "page_updated": "2026-12-01",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約特定國際計畫管理委員會召開第12次會議｜Twelfth meeting of the Governing Board",
       "url": "https://minamataconvention.org/en/events/twelfth-meeting-governing-board",
@@ -1251,6 +1323,8 @@
     },
     {
       "page_updated": "2026-12-01",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約秘書處舉辦促進觀察員有效參與之專場會議",
       "url": "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers",
@@ -1266,6 +1340,8 @@
     },
     {
       "page_updated": "未標註",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "斯德哥爾摩公約",
       "title": "Work programme",
       "url": "https://chm.pops.int/TheConvention/ComplianceCommittee/Workprogramme/tabid/10283/Default.aspx",
@@ -1281,6 +1357,8 @@
     },
     {
       "page_updated": "2026-11-30",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水銀公約締約方大會 COP-7 籌備秘書處更新",
       "url": "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury",
@@ -1296,6 +1374,8 @@
     },
     {
       "page_updated": "2026-11-30",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約秘書處舉辦促進觀察員有效參與之培訓會議｜Secretariat's session on facilitating the effective participation of observers",
       "url": "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers",
@@ -1311,6 +1391,8 @@
     },
     {
       "page_updated": "2026-11-30",
+      "effective_date": "",
+      "first_seen": "2026-12-04",
       "source": "日本環境省 MOE",
       "title": "化学物質に関するグローバル枠組み（GFC） 第１回国際会議（IC1）の結果について",
       "url": "https://www.env.go.jp/press/press_05898.html",
@@ -1326,6 +1408,8 @@
     },
     {
       "page_updated": "2026-11-27",
+      "effective_date": "",
+      "first_seen": "2026-12-04",
       "source": "日本環境省 MOE",
       "title": "第20回日中韓化学物質管理政策対話の結果について",
       "url": "https://www.env.go.jp/press/press_05880.html",
@@ -1341,6 +1425,8 @@
     },
     {
       "page_updated": "2026-11-25",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約特定國際計畫第四輪專案第二場圓桌會議進展｜Second roundtable of the Specific International Programme fourth-round projects",
       "url": "https://minamataconvention.org/en/news/second-roundtable-specific-international-programme-fourth-round-projects",
@@ -1356,6 +1442,8 @@
     },
     {
       "page_updated": "2026-11-24",
+      "effective_date": "",
+      "first_seen": "2026-12-04",
       "source": "日本環境省 MOE",
       "title": "メチル水銀による健康影響にかかる疫学調査の在り方に 関する検討会（第４回）の開催について",
       "url": "https://www.env.go.jp/press/press_05884.html",
@@ -1371,6 +1459,8 @@
     },
     {
       "page_updated": "2026-11-19",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約：石油與天然氣產業含汞污染鋼材研討會（第二部分）會議預告｜Webinar: Mercury from contaminated steel in the oil and gas industry, part 2",
       "url": "https://minamataconvention.org/en/news/webinar-mercury-contaminated-steel-oil-and-gas-industry-part-2",
@@ -1386,6 +1476,8 @@
     },
     {
       "page_updated": "2026-11-19",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約：11月通訊與動態更新｜Minamata Convention updates: November newsletter",
       "url": "https://minamataconvention.org/en/news/minamata-convention-updates-november-newsletter-0",
@@ -1401,6 +1493,8 @@
     },
     {
       "page_updated": "2026-11-10",
+      "effective_date": "",
+      "first_seen": "2026-12-04",
       "source": "日本環境省 MOE",
       "title": "令和８年度化学物質の内分泌かく乱作用に関する公開セミナーの開催について",
       "url": "https://www.env.go.jp/press/press_05822.html",
@@ -1416,6 +1510,8 @@
     },
     {
       "page_updated": "2025-07-22",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "日本厚生勞動省 MHLW",
       "title": "日本厚生勞動省化學物質審查等檢討小委員會會議與資料更新｜化学物質審査等検討小委員会｜厚生労働省",
       "url": "https://www.mhlw.go.jp/stf/newpage_50834.html",
@@ -1431,6 +1527,8 @@
     },
     {
       "page_updated": "2021-01-12",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 舉辦 1,4-二噁烷 TSCA 風險管理網路研討會公告｜Register for the February 2 Webinar on 1,4-Dioxane | US EPA",
       "url": "https://www.epa.gov/chemicals-under-tsca/register-february-2-webinar-14-dioxane",
@@ -1446,6 +1544,8 @@
     },
     {
       "page_updated": "2026-12-08",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "韓國 K-REACH 資訊系統",
       "title": "韓國化學品安全院發布化學物質含量確認方法指南(II)與解說書(II)｜유해화학물질 함량 확인 방법에 관한 안내서(II) 및 해설서(II) 공개",
       "url": "https://kreach.mcee.go.kr/repwrt/portal/notifyDetail.do?BOARD_DVSN=ALL&BOARD_NO=B20261208-00087",
@@ -1461,6 +1561,8 @@
     },
     {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 更新 TSCA 第 8(d) 條健康與安全數據報告規則｜TSCA 8(d) Health and Safety Data Reporting Rule Updates | US EPA",
       "url": "https://www.epa.gov/assessing-and-managing-chemicals-under-tsca/tsca-8d-health-and-safety-data-reporting-rule-updates",
@@ -1476,6 +1578,8 @@
     },
     {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 公布 1-BP 工作計畫風險評估同儕審查問題",
       "url": "https://www.epa.gov/assessing-and-managing-chemicals-under-tsca/epaoppt-work-plan-risk-assessment-1-bromopropane-1-bp",
@@ -1491,6 +1595,8 @@
     },
     {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 提出 TSCA 風險評估流程變更草案｜Assessing and Managing Chemicals under TSCA | US EPA",
       "url": "https://www.epa.gov/assessing-and-managing-chemicals-under-tsca",
@@ -1506,6 +1612,8 @@
     },
     {
       "page_updated": "2026-12-03",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "美國 US EPA",
       "title": "美國 EPA 污染預防與毒性物質新聞中心網頁更新｜Pollution Prevention and Toxics News Stories | US EPA",
       "url": "https://www.epa.gov/chemicals-under-tsca/pollution-prevention-and-toxics-news-stories",
@@ -1521,6 +1629,8 @@
     },
     {
       "page_updated": "2026-12-03",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "美國 US EPA",
       "title": "美國 EPA 公布 TSCA 有毒物質管制最新動態｜Chemicals under the Toxic Substances Control Act (TSCA) | US EPA",
       "url": "https://www.epa.gov/chemicals-under-tsca",
@@ -1536,6 +1646,8 @@
     },
     {
       "page_updated": "2026-12-02",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "歐盟執委會環境總署 EC",
       "title": "有機污染物環境持久性受生物與物理條件顯著影響",
       "url": "https://environment.ec.europa.eu/news/environmental-persistence-organic-pollutants-significantly-affected-biological-and-physical-2026-12-02_en",
@@ -1551,6 +1663,8 @@
     },
     {
       "page_updated": "2026-12-02",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "歐盟執委會環境總署 EC",
       "title": "歐盟研究呼籲制定室內建材化學品排放標準｜Study calls for EU-wide standards on emissions from indoor building materials",
       "url": "https://environment.ec.europa.eu/news/study-calls-eu-wide-standards-emissions-indoor-building-materials-2026-12-02_en",
@@ -1566,6 +1680,8 @@
     },
     {
       "page_updated": "未標註",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "日本經濟產業省 METI",
       "title": "化審法とは（METI/経済産業省）",
       "url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/about/about_index.html",
@@ -1581,6 +1697,8 @@
     },
     {
       "page_updated": "2026-11-19",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "歐盟官方公報網 EUR-Lex",
       "title": "歐盟審查PFAS管制進度之特別報告",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026SA0031%2801%29",
@@ -1596,6 +1714,8 @@
     },
     {
       "page_updated": "2026-11-16",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部發布全球化學品框架國家行動計畫｜International engagement on chemicals management - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/international-engagement",
@@ -1611,6 +1731,8 @@
     },
     {
       "page_updated": "2026-10-30",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "美國 US EPA",
       "title": "Increasing Our Understanding of the Health Risks from PFAS and How to Address Them | US EPA",
       "url": "https://www.epa.gov/pfas/increasing-our-understanding-health-risks-pfas-and-how-address-them",
@@ -1626,6 +1748,8 @@
     },
     {
       "page_updated": "2026-10-30",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "美國 US EPA",
       "title": "Our Current Understanding of the Human Health and Environmental Risks of PFAS | US EPA",
       "url": "https://www.epa.gov/pfas/our-current-understanding-human-health-and-environmental-risks-pfas",
@@ -1641,6 +1765,8 @@
     },
     {
       "page_updated": "2026-10-06",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "韓國國家法令情報中心",
       "title": "韓國《化學物質管理法施行令》修正｜화학물질관리법 시행령 > 법령 > 본문 | 국가법령정보센터",
       "url": "https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%ED%99%94%ED%95%99%EB%AC%BC%EC%A7%88%EA%B4%80%EB%A6%AC%EB%B2%95%EC%8B%9C%ED%96%89%EB%A0%B9",
@@ -1656,6 +1782,8 @@
     },
     {
       "page_updated": "2026-07-28",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "美國聯邦公報 Federal Register",
       "title": "美國 EPA 公布 2026 年 5 月 TSCA 新化學物質審查收件與狀態資訊｜Certain New Chemicals; Receipt and Status Information for April and May 2026",
       "url": "https://www.federalregister.gov/documents/2026/07/28/2026-15193/certain-new-chemicals-receipt-and-status-information-for-april-and-may-2026",
@@ -1671,6 +1799,8 @@
     },
     {
       "page_updated": "2026-07-09",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "歐盟官方公報網 EUR-Lex",
       "title": "歐盟發布水銀法規問卷與報告格式頻率之執行決定",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32026D2688",
@@ -1686,6 +1816,8 @@
     },
     {
       "page_updated": "2026-05-12",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "韓國國家法令情報中心",
       "title": "韓國《化學物質註冊及評估法實施規則》部分修正｜화학물질의 등록 및 평가 등에 관한 법률 시행규칙 > 법령 > 본문 | 국가법령정보센터",
       "url": "https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%ED%99%94%ED%95%99%EB%AC%BC%EC%A7%88%EC%9D%98%EB%93%B1%EB%A1%9D%EB%B0%8F%ED%8F%89%EA%B0%80%EB%93%B1%EC%97%90%EA%B4%80%ED%95%9C%EB%B2%95%EB%A5%A0%EC%8B%9C%ED%96%89%EA%B7%9C%EC%B9%99",
@@ -1701,6 +1833,8 @@
     },
     {
       "page_updated": "2026-05-06",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "韓國國家法令情報中心",
       "title": "韓國 K-REACH 施行令修正案發布｜화학물질의 등록 및 평가 등에 관한 법률 시행령 > 법령 > 본문 | 국가법령정보센터",
       "url": "https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%ED%99%94%ED%95%99%EB%AC%BC%EC%A7%88%EC%9D%98%EB%93%B1%EB%A1%9D%EB%B0%8F%ED%8F%89%EA%B0%80%EB%93%B1%EC%97%90%EA%B4%80%ED%95%9C%EB%B2%95%EB%A5%A0%EC%8B%9C%ED%96%89%EB%A0%B9",
@@ -1716,6 +1850,8 @@
     },
     {
       "page_updated": "2026-03-20",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國國會法案 Congress.gov (H.R. 8016)",
       "title": "美國國會審議 H.R. 8016 永續化學品管制與問責法案｜H.R. 8016 - Forever Chemical Regulation and Accountability Act of 2026",
       "url": "https://www.congress.gov/bill/119th-congress/house-bill/8016/all-actions",
@@ -1731,6 +1867,8 @@
     },
     {
       "page_updated": "2026-03-05",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部更新化學品管理與 IChEMS 框架政策與資訊｜Chemicals management - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management",
@@ -1746,6 +1884,8 @@
     },
     {
       "page_updated": "2026-01-08",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "美國 US EPA",
       "title": "Press Releases Related to PFAS | US EPA",
       "url": "https://www.epa.gov/pfas/press-releases-related-pfas",
@@ -1761,6 +1901,8 @@
     },
     {
       "page_updated": "2025-12-11",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部發布水俣公約國家實施計畫｜Minamata Convention on Mercury - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury",
@@ -1776,6 +1918,8 @@
     },
     {
       "page_updated": "2025-11-07",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部 IChEMS 工業化學品環境風險評估介紹｜Chemical assessments - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/chemical-assessments",
@@ -1791,6 +1935,8 @@
     },
     {
       "page_updated": "2025-08-26",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部發布斯德哥爾摩公約持久性有機污染物國家實施計畫｜Stockholm Convention on Persistent Organic Pollutants (POPs) - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/international-agreements/stockholm-convention",
@@ -1806,6 +1952,8 @@
     },
     {
       "page_updated": "2025-08-06",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "韓國 K-REACH 資訊系統",
       "title": "韓國 K-REACH 修正案施行之登錄與申報書式變更公告｜화평법 개정 시행(8.7.)에 따른 등록·신고 서식 변경 안내",
       "url": "https://kreach.mcee.go.kr/repwrt/portal/notifyDetail.do?BOARD_DVSN=ALL&BOARD_NO=B20250806-00096",
@@ -1821,6 +1969,8 @@
     },
     {
       "page_updated": "2025-07-23",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲環境部 IChEMS",
       "title": "Industry guidance on complying with the IChEMS - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/compliance",
@@ -1836,6 +1986,8 @@
     },
     {
       "page_updated": "2024-12-05",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲環境部 IChEMS",
       "title": "The IChEMS Minimum Standards - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-minimum-standards",
@@ -1851,6 +2003,8 @@
     },
     {
       "page_updated": "2023-09-27",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲環境部 IChEMS",
       "title": "Australia’s industrial chemicals roadmap - Better environmental management of chemicals - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/roadmap",
@@ -1866,6 +2020,8 @@
     },
     {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 徵求甲醛風險評估同儕審查專家｜EPA Calls for Nominations of Peer Reviewers for Formaldehyde | US EPA",
       "url": "https://www.epa.gov/chemicals-under-tsca/epa-calls-nominations-peer-reviewers-formaldehyde",
@@ -1881,6 +2037,8 @@
     },
     {
       "page_updated": "2026-12-07",
+      "effective_date": "",
+      "first_seen": "2026-12-07",
       "source": "韓國化學物質安全院 NICS",
       "title": "韓國 NICS 預告修訂人體與生態有害物質指定告示｜(화학물질안전원공고 제2026-120호) 「인체급성유해성물질, 인체만성유해성물질 및 생태유해성물질의 지정고시」 일부개정안 재행정예고",
       "url": "https://nics.mcee.go.kr/boardView.do?boardId=281&boardMasterId=4&menuId=36",
@@ -1896,6 +2054,8 @@
     },
     {
       "page_updated": "2026-12-03",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "美國 US EPA",
       "title": "美國 EPA 提案修訂 TSCA 第 8(d) 條健康與安全研究報告要求",
       "url": "https://www.epa.gov/chemicals-under-tsca/epa-proposes-revised-reporting-requirements-tsca-section-8d-reporting-rule",
@@ -1911,6 +2071,8 @@
     },
     {
       "page_updated": "未標註",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "斯德哥爾摩公約",
       "title": "Follow-up to COP12",
       "url": "https://chm.pops.int/Implementation/HarmonizedSystemcodes/Callforinformation/FollowuptoCOP12/tabid/10750/Default.aspx",
@@ -1926,6 +2088,8 @@
     },
     {
       "page_updated": "2026-11-30",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "歐盟執委會環境總署 EC",
       "title": "Commission seeks views on urban wastewater EPR exemptions - Environment",
       "url": "https://environment.ec.europa.eu/news/commission-seeks-views-urban-wastewater-epr-exemptions-2026-11-30_en",
@@ -1941,6 +2105,8 @@
     },
     {
       "page_updated": "2026-11-27",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "韓國化學物質安全院 NICS",
       "title": "(화학물질안전원공고 제2026-116호) 「유해화학물질 안전교육 전문기관 지정 및 운영 등에 관한 규정 」일부개정 행정예고",
       "url": "https://nics.mcee.go.kr/boardView.do?boardId=280&boardMasterId=4&menuId=36",
@@ -1956,6 +2122,8 @@
     },
     {
       "page_updated": "2026-11-19",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "韓國化學物質安全院 NICS",
       "title": "「안전확인대상생활화학제품 시험·검사 기준 및 방법 등에 관한 규정」 고시 개정안 행정예고",
       "url": "https://nics.mcee.go.kr/boardView.do?boardId=1574&boardMasterId=23&menuId=111",
@@ -1971,6 +2139,8 @@
     },
     {
       "page_updated": "2026-11-05",
+      "effective_date": "",
+      "first_seen": "2026-12-01",
       "source": "美國 US EPA",
       "title": "2023 Regional PFAS Roadmap Listening Sessions | US EPA",
       "url": "https://www.epa.gov/pfas/2023-regional-pfas-roadmap-listening-sessions",
@@ -1986,6 +2156,8 @@
     },
     {
       "page_updated": "2026-11-04",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "韓國 K-REACH 資訊系統",
       "title": "유해화학물질 함량 확인 방법에 관한 안내서(III) 및 해설서(III) 의견수렴",
       "url": "https://kreach.mcee.go.kr/repwrt/portal/notifyDetail.do?BOARD_DVSN=ALL&BOARD_NO=B20261104-00079",
@@ -2001,6 +2173,8 @@
     },
     {
       "page_updated": "2026-10-21",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "澳洲工業化學品署 AICIS",
       "title": "PFAS introduction and use in Australia: draft evaluation statement open for comments until 2 December 2026 | Australian Industrial Chemicals Introduction Scheme (AICIS)",
       "url": "https://www.industrialchemicals.gov.au/news-and-notices/pfas-introduction-and-use-australia-draft-evaluation-statement-open-comments-until-2-december-2026",
@@ -2016,6 +2190,8 @@
     },
     {
       "page_updated": "2026-10-16",
+      "effective_date": "",
+      "first_seen": "2026-12-03",
       "source": "韓國化學物質安全院 NICS",
       "title": "(화학물질안전원공고 제2026-105호) 「화학물질의 분류 및 표시 등에 관한 규정 」일부개정 행정예고",
       "url": "https://nics.mcee.go.kr/boardView.do?boardId=279&boardMasterId=4&menuId=36",
@@ -2031,6 +2207,8 @@
     },
     {
       "page_updated": "2026-07-23",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "美國聯邦公報 Federal Register",
       "title": "美國 EPA 依 TSCA 針對特定化學物質發布顯著新用途規則（SNUR）草案｜Significant New Use Rules on Certain Chemical Substances (26-3)",
       "url": "https://www.federalregister.gov/documents/2026/07/23/2026-14877/significant-new-use-rules-on-certain-chemical-substances-26-3",
@@ -2046,6 +2224,8 @@
     },
     {
       "page_updated": "2025-01-07",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
       "source": "美國 US EPA",
       "title": "美EPA發布二環己基鄰苯二甲酸酯(DCHP)草案風險評估｜Draft Risk Evaluation for Dicyclohexyl Phthalate (DCHP) | US EPA",
       "url": "https://www.epa.gov/assessing-and-managing-chemicals-under-tsca/draft-risk-evaluation-dicyclohexyl-phthalate-dchp",
@@ -2061,6 +2241,8 @@
     },
     {
       "page_updated": "2024-12-02",
+      "effective_date": "",
+      "first_seen": "2026-12-09",
       "source": "美國 US EPA",
       "title": "美國 EPA 徵求鄰苯二甲酸酯同儕審查專家",
       "url": "https://www.epa.gov/chemicals-under-tsca/epa-calls-nominations-peer-reviewers-phthalates-bbp-dbp-dehp-dibp-and-dchp",
@@ -2076,6 +2258,8 @@
     },
     {
       "page_updated": "2021-10-16",
+      "effective_date": "",
+      "first_seen": "2026-12-05",
       "source": "澳洲環境部 IChEMS",
       "title": "澳洲環境部水俣公約批准提案公眾諮詢｜Minamata Convention on Mercury Consultation Paper - Public consultation - DCCEEW",
       "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury/consultation-proposed-ratification",

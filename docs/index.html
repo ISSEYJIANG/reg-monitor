@@ -2036,6 +2036,21 @@
       color: var(--pill-neutral-text);
     }
 
+    .pill-effective {
+      background: rgba(139, 92, 246, 0.18);
+      border-color: rgba(167, 139, 250, 0.55);
+      color: #DDD6FE;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    html[data-theme="light"] .pill-effective {
+      background: #F5F3FF;
+      border-color: #8B5CF6;
+      color: #5B21B6;
+    }
+
     .pill-cat-red {
       background: var(--risk-red-bg);
       border-color: var(--risk-red-border);
@@ -3488,6 +3503,14 @@
       return Number(n || 0).toLocaleString("zh-TW");
     }
 
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
     function getCutoffStr(days) {
       const d = new Date();
       d.setDate(d.getDate() - days);
@@ -3495,6 +3518,24 @@
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
+    }
+
+    function getSafePastIso(val, todayStr) {
+      const s = String(val || "").trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+      return s > todayStr ? "" : s;
+    }
+
+    function getRecordSortDate(r, todayStr = getTodayStr()) {
+      const pubIso = getSafePastIso(r?.page_updated, todayStr);
+      if (pubIso) return pubIso;
+      const seenIso = getSafePastIso(r?.first_seen, todayStr);
+      if (seenIso) return seenIso;
+      const effIso = getSafePastIso(r?.eff_date, todayStr);
+      if (effIso) return effIso;
+      const crawlIso = getSafePastIso(r?.crawl_time, todayStr);
+      if (crawlIso) return crawlIso;
+      return "";
     }
 
     function applyTheme(theme) {
@@ -3523,6 +3564,7 @@
     function sortRecordsThreeTier(rows) {
       const catOrder = new Map((DATA?.categories || []).map((c, idx) => [c.name, idx]));
       const fallbackIdx = (DATA?.categories || []).length;
+      const todayStr = getTodayStr();
       return rows.slice().sort((a, b) => {
         // 1. 風險色系：紅色警示置頂，黃色關注在後
         const colorDiff = (a.color === "red" ? 0 : 1) - (b.color === "red" ? 0 : 1);
@@ -3533,9 +3575,11 @@
         const catB = catOrder.has(b.sub_category) ? catOrder.get(b.sub_category) : fallbackIdx;
         if (catA !== catB) return catA - catB;
 
-        // 3. 同分類內依更新／巡查時間由新到舊
-        const dateA = a.eff_date && a.eff_date.length === 10 ? Number(a.eff_date.replace(/-/g, "")) : -1;
-        const dateB = b.eff_date && b.eff_date.length === 10 ? Number(b.eff_date.replace(/-/g, "")) : -1;
+        // 3. 同分類內依發布／首次巡查日期由新到舊（嚴格不得超過今日）
+        const strA = getRecordSortDate(a, todayStr);
+        const strB = getRecordSortDate(b, todayStr);
+        const dateA = strA.length === 10 ? Number(strA.replace(/-/g, "")) : -1;
+        const dateB = strB.length === 10 ? Number(strB.replace(/-/g, "")) : -1;
         if (dateA !== dateB) return dateB - dateA;
 
         const crawlA = String(a.crawl_time || "");
@@ -3580,7 +3624,14 @@
       const seqBadge = opts.seq != null
         ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
         : "";
-      const pubDate = esc(r.page_updated || "未標註");
+      const todayStr = getTodayStr();
+      const rawPub = String(r.page_updated || "").trim();
+      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+      const pubDate = esc((!rawPub || isFuturePub) ? "未標註" : rawPub);
+      const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
+      const effBadge = effDateRaw
+        ? `<span class="meta-pill pill-effective" title="法規預計生效／施行日期">生效：${esc(effDateRaw)}</span>`
+        : "";
       const crawlMeta = r.crawl_time ? `<span class="record-crawl-time">巡查：${esc(r.crawl_time)}</span>` : "";
 
       // 黃色關注（程序動態）：單行緊湊折疊列表，完全不顯示研析建議框
@@ -3593,6 +3644,7 @@
               ${seqBadge}
               <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
               <span class="meta-pill pill-source yellow-src-pill" title="來源機構：${esc(r.source)}">${esc(r.source)}</span>
+              ${effBadge}
               <span class="meta-pill pill-cat-yellow" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
               <span class="yellow-title-wrap">
                 <a class="reg-link yellow-title-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(r.title)}">${esc(r.title)} <span class="ext-arrow">↗</span></a>
@@ -3619,6 +3671,7 @@
               ${seqBadge}
               <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
               <span class="meta-pill pill-source" title="來源機構">${esc(r.source)}</span>
+              ${effBadge}
               <span class="meta-pill pill-cat-red" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
             </div>
             ${crawlMeta}
@@ -3814,8 +3867,12 @@
       if (rangeKey === "all") {
         return rows.slice();
       }
+      const todayStr = getTodayStr();
       const cutoff = getCutoffStr(Number(rangeKey));
-      return rows.filter((r) => !r.eff_date || r.eff_date >= cutoff);
+      return rows.filter((r) => {
+        const d = getRecordSortDate(r, todayStr);
+        return !d || (d >= cutoff && d <= todayStr);
+      });
     }
 
     function getPeriodLabel(rangeKey = state.timeRange) {

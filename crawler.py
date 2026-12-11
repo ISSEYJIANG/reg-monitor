@@ -147,6 +147,7 @@ TRIVIAL_DIFF_LINE_RE = re.compile(
 
 CSV_HEADERS = [
     "頁面更新時間",
+    "法規生效日期",
     "來源機構",
     "頁面標題",
     "網址",
@@ -157,6 +158,53 @@ CSV_HEADERS = [
     "建議處置",
     "巡查時間",
 ]
+
+
+def today_taipei_str() -> str:
+    return now_taipei().strftime("%Y-%m-%d")
+
+
+def sanitize_published_date(raw_date: str, today_str: str | None = None) -> tuple[str, str]:
+    """確保發布／頁面更新日期絕不超過今日；若偵測到未來日期，回傳 ('', future_iso) 以便移入法規生效日期。"""
+    iso = extract_iso_date(str(raw_date or ""))
+    if not iso:
+        return "", ""
+    ref_today = today_str or today_taipei_str()
+    if iso > ref_today:
+        return "", iso
+    return iso, ""
+
+
+def sanitize_site_state_dates(state: dict, today_str: str | None = None) -> int:
+    """清理 site_state.json 中大於今日的未來 page_updated／lastmod，移存為 effective_date 並補齊 first_seen。"""
+    if not isinstance(state, dict):
+        return 0
+    ref_today = today_str or today_taipei_str()
+    fixed = 0
+    for info in state.values():
+        if not isinstance(info, dict):
+            continue
+        if not info.get("first_seen"):
+            seen_iso = extract_iso_date(str(info.get("last_checked") or ""))
+            if seen_iso and seen_iso <= ref_today:
+                info["first_seen"] = seen_iso
+        raw_upd = str(info.get("page_updated") or "").strip()
+        upd_pub, upd_fut = sanitize_published_date(raw_upd, ref_today)
+        if upd_fut:
+            if not extract_iso_date(str(info.get("effective_date") or "")):
+                info["effective_date"] = upd_fut
+            info["page_updated"] = ""
+            fixed += 1
+        elif raw_upd and upd_pub:
+            info["page_updated"] = upd_pub
+        raw_lm = str(info.get("lastmod") or "").strip()
+        _, lm_fut = sanitize_published_date(raw_lm, ref_today)
+        if lm_fut:
+            if not extract_iso_date(str(info.get("effective_date") or "")):
+                info["effective_date"] = lm_fut
+            info["lastmod"] = ""
+            fixed += 1
+    return fixed
 
 
 def normalize_text(value: str) -> str:
@@ -3397,6 +3445,14 @@ def _crawl_echa_chem(
         flat_text = normalize_text(" | ".join(header_lines + entry_lines))
         list_hash = make_content_hash("\n".join(hash_parts), attachments)
 
+        echa_pub_date, echa_fut_date = sanitize_published_date(latest_date)
+        echa_eff_date = (
+            latest_date if (lt == "clhList" and latest_date) else echa_fut_date
+        )
+        if lt == "clhList":
+            # CLH 清單之最新日期多為 ATP 法規生效／適用日，不直接當作頁面發布日
+            echa_pub_date = ""
+
         pages[web_url] = {
             "source": name,
             "url": web_url,
@@ -3404,7 +3460,8 @@ def _crawl_echa_chem(
             "content_hash": list_hash,
             "cached_text": structured_text[:CACHED_TEXT_MAX_CHARS],
             "attachments": attachments[:20],
-            "page_updated": latest_date,
+            "page_updated": echa_pub_date,
+            "effective_date": echa_eff_date,
             "total_items": total_items,
             "last_checked": checked_at,
         }
@@ -4020,6 +4077,7 @@ def detect_changes(
                 "change_types": "、".join(change_types),
                 "new_attachments": new_atts,
                 "known_date": page.get("page_updated", ""),
+                "known_effective_date": page.get("effective_date", ""),
                 "prev_page_updated": prev_page_updated,
                 "is_content_update": is_content_update,
                 "has_diff": has_diff,
@@ -4053,9 +4111,15 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
     else:
         content_section = f"【網頁主文摘要（前 3000 字）】：\n{item['text']}"
 
-    date_context = f"【已偵測之頁面／HTML 標註日期】：{item['known_date'] or '未知'}"
+    today_str = today_taipei_str()
+    known_pub_safe, known_fut_eff = sanitize_published_date(item.get("known_date") or "", today_str)
+    known_eff_hint = extract_iso_date(item.get("known_effective_date") or "") or known_fut_eff
+
+    date_context = f"【今日日期（台北時間）】：{today_str}\n【已偵測之頁面／HTML 發布或更新日期】：{known_pub_safe or '未知'}"
     if prev_date_hint:
         date_context += f"（前次基準紀錄日期：{prev_date_hint}）"
+    if known_eff_hint:
+        date_context += f"\n【已偵測之法規生效日期提示】：{known_eff_hint}"
 
     prompt = f"""你是一位專精於國際化學品與環境法規的專家。
 請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文、日文或韓文），判斷它與以下核心主題與各國重點化學品管制動態的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類，同時統一翻譯並產出繁體中文標題、摘要與建議處置方向：
@@ -4082,11 +4146,11 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 
 {content_section}
 
-【最高優先級嚴格判讀規則——雙日期區分與「無實質法規異動」過濾】：
-1. **明確區分「網頁最後修改日」與「法規實質公告／生效日」**：
-   - 網頁頂部或頁尾的 `Last updated` / `Page modified` / `Updated` 等僅代表「網頁最後修改日（web_modified_date）」，**絕不等同於**「法規實質公告／生效日（reg_effective_date）」！
-   - 嚴禁僅因網頁標註了近期網頁修改日，就將頁面上早已公告的既有法規、既有計畫（例如既有 PFAS NEMP 3.1 架構介紹、既有政策總覽頁）誤報為最新重大或重要警報！
-   - `page_date` 必須優先填入「法規實質公告／生效／發布日期（reg_effective_date）」；若內文無法確認實質法規日期，才留空 `""`，絕不可直接用無意義的網頁維護日冒充法規公告日。
+【最高優先級嚴格判讀規則——雙日期嚴格分離與「無實質法規異動」過濾】：
+1. **明確區分「發布／修訂日期（published_date）」與「法規生效日期（effective_date）」**：
+   - `published_date`：**只能填寫網頁實際發布、公告或最後修訂的「過去或當日日期」（必須 ≤ 今日 {today_str}）**，**嚴禁填入未來的法規生效日、施行日、禁令開始日或諮詢截止日**！若網頁無明確發布／更新日期，請填 `""`（系統將自動顯示為「未標註」）。
+   - `effective_date`：若內文有明確的**法規生效日期、施行日期或禁令開始日**（例如 `2027-01-01`、`2027-07-01`、`2027-02-01`），請獨立填入此欄位（`"YYYY-MM-DD"` 格式；無明確生效日則填 `""`）。
+   - 網頁頂部或頁尾的 `Last updated` / `Page modified` 僅代表網頁維護日（`web_modified_date`），嚴禁僅因網頁修改日較新，就將頁面上早已公告的既有法規或背景總覽頁誤報為最新重大或重要警報！
 2. **嚴格過濾「無實質法規異動」（特別針對「內容更新」與各國總覽／介紹頁）**：
    - 若本次頁面變動（特別是 Diff 差異段落）僅屬以下任一情形，**必須直接設定 `"substantive_change": false`、`"level": "無實質法規異動"`、`"sub_category": ""`、`action_suggestion: ""`，嚴禁標記為「重大」或「重要」**：
      a) 僅為文字措辭微調、拼字／排版／語氣修正、版面維護、頁首頁尾／聯絡資訊／麵包屑更新；
@@ -4111,10 +4175,10 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 
 請嚴格輸出 JSON 物件，包含以下 10 個欄位：
 - "substantive_change": 布林值（true / false）。本次是否具有實質法規異動；若僅為文字微調、連結更新、版面維護、重述既有舊法規或與化學品法規無關，一律為 false。
+- "published_date": 字串，網頁實際發布／公告／修訂的過去或當日日期（"YYYY-MM-DD" 格式，必須 ≤ 今日 {today_str}，嚴禁填入未來法規生效日；若網頁無明確發布日期請填 ""）。
+- "effective_date": 字串，法規明確的生效／施行／禁令開始日期（"YYYY-MM-DD" 格式，例如 "2027-01-01"；若內文無明確生效日期則填 ""）。
 - "web_modified_date": 字串，網頁最後修改／維護日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
-- "reg_effective_date": 字串，法規實質公告／發布／生效／審查日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
 - "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面（嚴禁留空或直接照抄純外文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、UK REACH、K-REACH、IChEMS、SVHC、COP-7、H.R. 8016）。
-- "page_date": 字串，優先填寫 "reg_effective_date"（法規實質公告／生效日，"YYYY-MM-DD" 格式；若無實質法規日期則填 ""）。
 - "level": 字串，只能是 "重大"、"重要"、"無實質法規異動"、"無關" 四選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 且 substantive_change 為 true 時，必須完全符合上述對應的 8 個子項名稱之一；否則一律填 ""。
 - "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容）。若 level 為 "重大"，請提供 100 字以內完整摘要；若 level 為 "重要"，必須嚴格控制在 35 個中文字以內的精準事實陳述；若被過濾則簡述原因即可。
@@ -4174,14 +4238,17 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
             else:
                 final_action = ""
 
-            reg_eff_date = extract_iso_date(result.get("reg_effective_date") or "")
-            web_mod_date = extract_iso_date(result.get("web_modified_date") or "")
-            ai_page_date = reg_eff_date or extract_iso_date(result.get("page_date") or "")
+            raw_pub = result.get("published_date") or result.get("page_date") or ""
+            raw_eff = result.get("effective_date") or result.get("reg_effective_date") or ""
+            pub_date, pub_overflow_eff = sanitize_published_date(raw_pub, today_str)
+            eff_date = extract_iso_date(str(raw_eff)) or pub_overflow_eff
+            web_mod_date, _ = sanitize_published_date(result.get("web_modified_date") or "", today_str)
 
             return {
                 "zh_title": normalize_text(str(result.get("zh_title") or "")),
-                "page_date": ai_page_date,
-                "reg_effective_date": reg_eff_date,
+                "published_date": pub_date,
+                "effective_date": eff_date,
+                "page_date": pub_date,
                 "web_modified_date": web_mod_date,
                 "substantive_change": final_level in ("重大", "重要"),
                 "filter_reason": filter_reason,
@@ -4501,6 +4568,7 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
             return
         old_rows = list(reader)
 
+    today_str = today_taipei_str()
     migrated_rows: list[dict] = []
     seen_url_idx: dict[tuple[str, str, str], int] = {}
     seen_title_idx: dict[tuple[str, str], int] = {}
@@ -4513,13 +4581,34 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
         if is_static_nav_page(url, title):
             continue
         st_info = state.get(url) if isinstance(state.get(url), dict) else {}
-        page_upd = (
-            r.get("頁面更新時間")
-            or st_info.get("page_updated")
-            or extract_iso_date(st_info.get("lastmod", ""))
-            or extract_iso_date(url)
-            or "未標註"
+
+        eff_date = (
+            extract_iso_date(str(r.get("法規生效日期") or r.get("effective_date") or ""))
+            or extract_iso_date(str(st_info.get("effective_date") or ""))
         )
+
+        # 依序候選發布／更新日期，任何大於今日的未來日期一律搬移至「法規生效日期」，嚴禁混入「頁面更新時間」
+        raw_candidates = [
+            str(r.get("頁面更新時間") or "").strip(),
+            str(st_info.get("page_updated") or "").strip(),
+            str(st_info.get("lastmod") or "").strip(),
+            extract_iso_date(url),
+        ]
+        page_upd = ""
+        for cand in raw_candidates:
+            if not cand or cand == "未標註":
+                continue
+            pub_iso, fut_iso = sanitize_published_date(cand, today_str)
+            if fut_iso:
+                if not eff_date:
+                    eff_date = fut_iso
+                continue
+            if pub_iso:
+                page_upd = pub_iso
+                break
+        if not page_upd:
+            page_upd = "未標註"
+
         summary = r.get("中文摘要", "")
         sub_cat = str(r.get("細分類", "")).strip()
         if sub_cat not in ALL_VALID_SUBS:
@@ -4530,6 +4619,7 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
 
         row_obj = {
             "頁面更新時間": page_upd,
+            "法規生效日期": eff_date,
             "來源機構": src,
             "頁面標題": title,
             "網址": url,
@@ -4548,8 +4638,10 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
             dup_idx = seen_title_idx.get(t_key)
 
         if dup_idx is not None:
-            # 保留較新的巡查紀錄（或由黃升紅之紀錄）
+            # 保留較新的巡查紀錄（或由黃升紅之紀錄），並保留既有有效生效日期
             existing = migrated_rows[dup_idx]
+            if not row_obj["法規生效日期"] and existing.get("法規生效日期"):
+                row_obj["法規生效日期"] = existing["法規生效日期"]
             if (lv == "重大" and existing["分級"] != "重大") or (
                 str(crawl_time) >= str(existing["巡查時間"])
             ):
@@ -4570,6 +4662,7 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
 
 def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
     ensure_csv_schema(path, state)
+    today_str = today_taipei_str()
     existing_url_keys: set[tuple[str, str, str]] = set()
     existing_title_keys: set[tuple[str, str]] = set()
     file_exists = path.exists()
@@ -4587,10 +4680,22 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
 
     unique_rows: list[dict] = []
     for r in rows:
-        src = str(r.get("來源機構", "")).strip()
-        url = str(r.get("網址", "")).strip()
-        upd = str(r.get("頁面更新時間", "")).strip()
-        raw_title = str(r.get("頁面標題", "")).strip()
+        row_copy = dict(r)
+        src = str(row_copy.get("來源機構", "")).strip()
+        url = str(row_copy.get("網址", "")).strip()
+        raw_upd = str(row_copy.get("頁面更新時間", "")).strip()
+        eff_val = extract_iso_date(str(row_copy.get("法規生效日期") or ""))
+        pub_iso, fut_iso = sanitize_published_date(raw_upd, today_str)
+        if fut_iso:
+            if not eff_val:
+                eff_val = fut_iso
+            upd = "未標註"
+        else:
+            upd = pub_iso or "未標註"
+        row_copy["頁面更新時間"] = upd
+        row_copy["法規生效日期"] = eff_val
+
+        raw_title = str(row_copy.get("頁面標題", "")).strip()
         if is_static_nav_page(url, raw_title):
             continue
         title_norm = normalize_text(raw_title).lower()
@@ -4598,13 +4703,12 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
         t_key = (src, title_norm)
         if u_key in existing_url_keys or (title_norm and t_key in existing_title_keys):
             continue
-        if r.get("分級") != "重大":
-            r = dict(r)
-            r["建議處置"] = ""
+        if row_copy.get("分級") != "重大":
+            row_copy["建議處置"] = ""
         existing_url_keys.add(u_key)
         if title_norm:
             existing_title_keys.add(t_key)
-        unique_rows.append(r)
+        unique_rows.append(row_copy)
 
     if not unique_rows:
         return []
@@ -4674,12 +4778,21 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
                 continue
 
             ai_stats["ai_relevant_matched"] += 1
-            page_updated = ai_res.get("reg_effective_date") or ai_res["page_date"] or item.get("known_date") or "未標註"
+            today_str = today_taipei_str()
+            known_pub, known_fut = sanitize_published_date(item.get("known_date") or "", today_str)
+            page_updated = ai_res.get("published_date") or known_pub or "未標註"
+            effective_date = (
+                ai_res.get("effective_date")
+                or extract_iso_date(item.get("known_effective_date") or "")
+                or known_fut
+                or ""
+            )
             orig_title = str(item.get("title") or "").strip()
             zh_title = str(ai_res.get("zh_title") or "").strip()
             display_title = format_mandatory_zh_title(zh_title, orig_title, ai_res["summary"])
+            eff_log = f"｜生效日期：{effective_date}" if effective_date else ""
             print(
-                f"    ▶ 頁面更新：{page_updated}｜分級：【{ai_res['level']} > {ai_res['sub_category']}】\n"
+                f"    ▶ 發布/更新：{page_updated}{eff_log}｜分級：【{ai_res['level']} > {ai_res['sub_category']}】\n"
                 f"    ▶ 標題：{display_title}\n"
                 f"    ▶ 摘要：{ai_res['summary']}\n"
                 f"    ▶ 建議：{ai_res['action_suggestion']}",
@@ -4688,6 +4801,7 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
             csv_rows.append(
                 {
                     "頁面更新時間": page_updated,
+                    "法規生效日期": effective_date,
                     "來源機構": item["source"],
                     "頁面標題": display_title,
                     "網址": item["url"],
@@ -5075,7 +5189,15 @@ def main() -> None:
     print("========================================", flush=True)
 
     merged = dict(old_state)
+    # 保留各頁面首次巡查日期 first_seen，並寫入最新基準
+    for u_key, p_info in all_pages.items():
+        prev_info = old_state.get(u_key)
+        if isinstance(prev_info, dict) and prev_info.get("first_seen"):
+            p_info["first_seen"] = prev_info["first_seen"]
+        elif not p_info.get("first_seen"):
+            p_info["first_seen"] = extract_iso_date(str(p_info.get("last_checked") or "")) or today_taipei_str()
     merged.update(all_pages)
+    sanitize_site_state_dates(merged)
 
     ensure_csv_schema(ARCHIVE_PATH, merged)
     new_valid_rows, ai_audit = run_ai_analysis(changes_for_ai, merged)

@@ -804,10 +804,13 @@ def generate_pdf_report(
 
                 src_text = str(r.get("source", "")).strip()
                 p_upd = str(r.get("page_updated", "")).strip()
+                reg_eff = str(r.get("effective_date", "")).strip()
+                src_lines = [src_text]
                 if p_upd and p_upd != "未標註":
-                    src_display = f"{src_text}\n({p_upd})"
-                else:
-                    src_display = src_text
+                    src_lines.append(f"({p_upd})")
+                if reg_eff:
+                    src_lines.append(f"生效：{reg_eff}")
+                src_display = "\n".join(src_lines)
 
                 title_text = str(r.get("title", "")).strip() or "（無標題）"
                 url_text = str(r.get("url", "")).strip()
@@ -857,6 +860,16 @@ def build() -> None:
         if "allowed_host" in s and "name" in s
     }
 
+    today_str = now_taipei().strftime("%Y-%m-%d")
+
+    def _safe_past_iso(raw_val: str) -> tuple[str, str]:
+        iso = extract_iso_date(str(raw_val or ""))
+        if not iso:
+            return "", ""
+        if iso > today_str:
+            return "", iso
+        return iso, ""
+
     records: list[dict] = []
     if ARCHIVE_PATH.exists():
         with ARCHIVE_PATH.open("r", encoding="utf-8-sig", newline="") as f:
@@ -867,21 +880,52 @@ def build() -> None:
                 continue
             url = str(r.get("網址", "")).strip()
             st_info = state.get(url) if isinstance(state.get(url), dict) else {}
-            page_upd = (
-                str(r.get("頁面更新時間", "")).strip()
-                or str(st_info.get("page_updated", "")).strip()
-                or extract_iso_date(str(st_info.get("lastmod", "")))
-                or extract_iso_date(url)
-                or "未標註"
+
+            reg_effective_date = (
+                extract_iso_date(str(r.get("法規生效日期") or r.get("effective_date") or ""))
+                or extract_iso_date(str(st_info.get("effective_date") or ""))
             )
+
+            page_upd = ""
+            for cand in (
+                str(r.get("頁面更新時間", "")).strip(),
+                str(st_info.get("page_updated", "")).strip(),
+                str(st_info.get("lastmod", "")).strip(),
+                extract_iso_date(url),
+            ):
+                if not cand or cand == "未標註":
+                    continue
+                pub_iso, fut_iso = _safe_past_iso(cand)
+                if fut_iso:
+                    if not reg_effective_date:
+                        reg_effective_date = fut_iso
+                    continue
+                if pub_iso:
+                    page_upd = pub_iso
+                    break
+            if not page_upd:
+                page_upd = "未標註"
+
             title = str(r.get("頁面標題", "")).strip()
             summary = str(r.get("中文摘要", "")).strip()
             sub_cat = str(r.get("細分類", "")).strip()
             if sub_cat not in ALL_VALID_CATS:
                 sub_cat = infer_sub_category(lv, title, summary)
             crawl_time = str(r.get("巡查時間") or r.get("日期") or "").strip()
-            eff_date = extract_iso_date(page_upd) or extract_iso_date(crawl_time) or ""
-            month_key = eff_date[:7] if len(eff_date) >= 7 else "未標註日期"
+
+            crawl_iso, _ = _safe_past_iso(crawl_time)
+            st_first_iso, _ = _safe_past_iso(str(st_info.get("first_seen") or ""))
+            if st_first_iso and crawl_iso:
+                first_seen = min(st_first_iso, crawl_iso)
+            else:
+                first_seen = st_first_iso or crawl_iso or ""
+
+            # 篩選與排序基準日期：優先使用發布/更新日；若「未標註」則以首次巡查日期（first_seen）為準，且嚴格 ≤ 今日
+            pub_for_filter, _ = _safe_past_iso(page_upd)
+            sort_filter_date = pub_for_filter or first_seen
+            if sort_filter_date and sort_filter_date > today_str:
+                sort_filter_date = today_str
+            month_key = sort_filter_date[:7] if len(sort_filter_date) >= 7 else "未標註日期"
             color = CAT_COLOR_MAP.get(sub_cat, "yellow")
 
             legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
@@ -890,6 +934,8 @@ def build() -> None:
             records.append(
                 {
                     "page_updated": page_upd,
+                    "effective_date": reg_effective_date,
+                    "first_seen": first_seen,
                     "source": str(r.get("來源機構") or "斯德哥爾摩公約").strip(),
                     "title": title,
                     "url": url,
@@ -899,7 +945,7 @@ def build() -> None:
                     "summary": summary,
                     "action": raw_action if color == "red" else "",
                     "crawl_time": crawl_time,
-                    "eff_date": eff_date,
+                    "eff_date": sort_filter_date,
                     "month_key": month_key,
                     "color": color,
                     "_orig": idx_rev,

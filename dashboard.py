@@ -778,6 +778,20 @@ section[data-testid="stMain"] [data-testid="stHorizontalBlock"] .st-key-pfas_foc
     color: #E2E8F0;
     white-space: nowrap;
 }
+.meta-pill-effective {
+    display: inline-flex;
+    align-items: center;
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: rgba(139, 92, 246, 0.22);
+    border: 1px solid rgba(167, 139, 250, 0.60);
+    color: #DDD6FE;
+    white-space: nowrap;
+}
 .red-record-title {
     font-size: 0.98rem;
     font-weight: 700;
@@ -887,6 +901,7 @@ def load_archive(state: dict) -> pd.DataFrame:
     legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
     cols = [
         "頁面更新時間",
+        "法規生效日期",
         "來源機構",
         "頁面標題",
         "網址",
@@ -898,7 +913,7 @@ def load_archive(state: dict) -> pd.DataFrame:
         "巡查時間",
     ]
     if not ARCHIVE_PATH.exists():
-        return pd.DataFrame(columns=cols + ["_eff_date", "_month_key", "_color"])
+        return pd.DataFrame(columns=cols + ["_first_seen", "_eff_date", "_month_key", "_color"])
     df = pd.read_csv(ARCHIVE_PATH, encoding="utf-8-sig").fillna("")
     if "研析建議" not in df.columns and legacy_action_col in df.columns:
         df = df.rename(columns={legacy_action_col: "研析建議"})
@@ -910,19 +925,59 @@ def load_archive(state: dict) -> pd.DataFrame:
         df["來源機構"] = "斯德哥爾摩公約"
     if "巡查時間" not in df.columns:
         df["巡查時間"] = df["日期"] if "日期" in df.columns else ""
-    if "頁面更新時間" not in df.columns:
-        page_dates = []
-        for _, row in df.iterrows():
-            u = str(row.get("網址", ""))
-            st_info = state.get(u) if isinstance(state.get(u), dict) else {}
-            dt = (
-                st_info.get("page_updated")
-                or extract_iso_date(st_info.get("lastmod", ""))
-                or extract_iso_date(u)
-                or "未標註"
-            )
-            page_dates.append(dt)
-        df["頁面更新時間"] = page_dates
+    if "法規生效日期" not in df.columns:
+        df["法規生效日期"] = ""
+
+    today_str = now_taipei().strftime("%Y-%m-%d")
+
+    def _safe_past(raw_val: str) -> tuple[str, str]:
+        iso = extract_iso_date(str(raw_val or ""))
+        if not iso:
+            return "", ""
+        if iso > today_str:
+            return "", iso
+        return iso, ""
+
+    clean_pub_dates: list[str] = []
+    clean_reg_eff_dates: list[str] = []
+    first_seen_dates: list[str] = []
+    for _, row in df.iterrows():
+        u = str(row.get("網址", "")).strip()
+        st_info = state.get(u) if isinstance(state.get(u), dict) else {}
+        reg_eff = (
+            extract_iso_date(str(row.get("法規生效日期", "")))
+            or extract_iso_date(str(st_info.get("effective_date", "")))
+        )
+        pub_dt = ""
+        for cand in (
+            str(row.get("頁面更新時間", "")).strip() if "頁面更新時間" in df.columns else "",
+            str(st_info.get("page_updated", "")).strip(),
+            str(st_info.get("lastmod", "")).strip(),
+            extract_iso_date(u),
+        ):
+            if not cand or cand == "未標註":
+                continue
+            p_iso, fut_iso = _safe_past(cand)
+            if fut_iso:
+                if not reg_eff:
+                    reg_eff = fut_iso
+                continue
+            if p_iso:
+                pub_dt = p_iso
+                break
+        clean_pub_dates.append(pub_dt or "未標註")
+        clean_reg_eff_dates.append(reg_eff)
+
+        c_iso, _ = _safe_past(str(row.get("巡查時間", "")))
+        s_iso, _ = _safe_past(str(st_info.get("first_seen", "")))
+        if s_iso and c_iso:
+            first_seen_dates.append(min(s_iso, c_iso))
+        else:
+            first_seen_dates.append(s_iso or c_iso or "")
+
+    df["頁面更新時間"] = clean_pub_dates
+    df["法規生效日期"] = clean_reg_eff_dates
+    df["_first_seen"] = first_seen_dates
 
     if "細分類" not in df.columns:
         df["細分類"] = ""
@@ -939,13 +994,16 @@ def load_archive(state: dict) -> pd.DataFrame:
     for c in cols:
         if c not in df.columns:
             df[c] = ""
-    df = df[cols].iloc[::-1].reset_index(drop=True)
+    df = df[cols + ["_first_seen"]].iloc[::-1].reset_index(drop=True)
 
     eff_dates: list[str] = []
     for _, r in df.iterrows():
-        d1 = extract_iso_date(str(r["頁面更新時間"]))
-        d2 = extract_iso_date(str(r["巡查時間"]))
-        eff_dates.append(d1 or d2 or "")
+        d1, _ = _safe_past(str(r["頁面更新時間"]))
+        d2, _ = _safe_past(str(r["_first_seen"]))
+        base_d = d1 or d2 or ""
+        if base_d and base_d > today_str:
+            base_d = today_str
+        eff_dates.append(base_d)
     df["_eff_date"] = eff_dates
     df["_month_key"] = [d[:7] if len(d) >= 7 else "未標註日期" for d in eff_dates]
     df["_color"] = [CAT_COLOR_MAP.get(str(c), "yellow") for c in df["細分類"]]
@@ -999,6 +1057,12 @@ def render_records_table(
     open_attr = " open" if expand_all_yellow else ""
     for seq_idx, (_, r) in enumerate(target_df.iterrows(), start=1):
         p_upd = html.escape(str(r["頁面更新時間"] or "未標註"))
+        reg_eff_raw = str(r.get("法規生效日期", "") or "").strip()
+        eff_badge_html = (
+            f"<span class='meta-pill-effective' title='法規預計生效／施行日期'>生效：{html.escape(reg_eff_raw)}</span>"
+            if reg_eff_raw
+            else ""
+        )
         src = html.escape(str(r["來源機構"]))
         title = html.escape(str(r["頁面標題"]))
         url = html.escape(str(r["網址"]))
@@ -1021,6 +1085,7 @@ def render_records_table(
                 f"<span class='seq-badge'>#{seq_idx}</span>"
                 f"<span class='meta-pill-dark'>{p_upd}</span>"
                 f"<span class='meta-pill-dark'>{src}</span>"
+                f"{eff_badge_html}"
                 f"{cat_badge}"
                 f"</div>"
                 f"<span class='muted-time'>巡查：{c_time}</span>"
@@ -1038,6 +1103,7 @@ def render_records_table(
                 f"<span class='seq-badge'>#{seq_idx}</span>"
                 f"<span class='meta-pill-dark'>{p_upd}</span>"
                 f"<span class='meta-pill-dark'>{src}</span>"
+                f"{eff_badge_html}"
                 f"{cat_badge}"
                 f"<span class='yellow-title-cell'><a class='reg-link' href='{url}' target='_blank'>{title} ↗</a></span>"
                 f"<span class='yellow-arrow'>▼</span>"
@@ -1155,8 +1221,9 @@ def _filter_df_by_time_range(src_df: pd.DataFrame, range_key: str) -> pd.DataFra
     _, days_val = TIME_RANGE_MAP[range_key]
     if src_df.empty or days_val is None:
         return src_df.copy()
+    today_str = now_taipei().strftime("%Y-%m-%d")
     cutoff_str = (now_taipei() - timedelta(days=days_val)).strftime("%Y-%m-%d")
-    mask = (src_df["_eff_date"] == "") | (src_df["_eff_date"] >= cutoff_str)
+    mask = (src_df["_eff_date"] == "") | ((src_df["_eff_date"] >= cutoff_str) & (src_df["_eff_date"] <= today_str))
     return src_df[mask].copy()
 
 
@@ -1246,6 +1313,7 @@ with st.sidebar:
             pdf_records = [
                 {
                     "page_updated": str(r["頁面更新時間"]),
+                    "effective_date": str(r.get("法規生效日期", "") or ""),
                     "source": str(r["來源機構"]),
                     "title": str(r["頁面標題"]),
                     "url": str(r["網址"]),
