@@ -1301,7 +1301,7 @@ with st.sidebar:
 st.markdown('<div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero-title">國際法規與趨勢監測儀表板</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩／鹿特丹）、美國、韓國、澳洲、日本、歐盟與英國官網變更，由 Gemini AI 判讀 PFAS / POPs / 汞 / 內分泌干擾物 / REACH / UK REACH / TSCA 與各國化學品管制動態</div>',
+    '<div class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩／鹿特丹）、美國、韓國、澳洲、日本、歐盟與英國官方網站變更，追蹤化學品管制動態</div>',
     unsafe_allow_html=True,
 )
 

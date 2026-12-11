@@ -724,11 +724,14 @@
     /* Compact Top Header */
     .header-bar {
       display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 12px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
       margin-bottom: 18px;
+    }
+
+    .header-top-block {
+      width: 100%;
     }
 
     .hero-tag {
@@ -739,13 +742,28 @@
       margin-bottom: 3px;
     }
 
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 5px;
+    }
+
     .hero-title {
       font-size: 1.62rem;
       font-weight: 800;
-      margin: 0 0 4px;
+      margin: 0;
       color: var(--text-primary);
       line-height: 1.22;
       text-align: left;
+    }
+
+    .hero-status-badges {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .hero-sub {
@@ -773,6 +791,7 @@
       align-items: center;
       gap: 4px;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
       box-shadow: var(--shadow-card);
     }
 
@@ -3216,25 +3235,29 @@
     <main class="main-content">
       <!-- Compact Header with Theme Toggle & Downloads -->
       <div class="header-bar">
-        <div>
+        <div class="header-top-block">
           <div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>
-          <h1 class="hero-title">國際法規與趨勢監測儀表板</h1>
-          <p class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩／鹿特丹）、美國、韓國、澳洲、日本、歐盟與英國官方網站變更，由 Gemini AI 判讀化學品管制動態</p>
-        </div>
-        <div class="header-actions">
-          <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
-          <span id="mini-badge-atts" class="mini-badge">附件 <b>-</b> 份</span>
-          <div id="health-status-pill-wrap" class="health-status-pill-wrap">
-            <button id="mini-badge-health" class="mini-badge-health state-ok" type="button" aria-describedby="health-status-tooltip">
-              <span id="mini-badge-health-dot" class="health-dot health-dot-ok" aria-hidden="true"></span>
-              <span id="mini-badge-health-label">監測狀態：載入中</span>
-            </button>
-            <div id="health-status-tooltip" class="health-status-tooltip" role="tooltip">
-              <div id="health-tooltip-counts" class="health-tooltip-counts">資料載入中...</div>
-              <div id="health-tooltip-errors" class="health-tooltip-errors" style="display:none;"></div>
-              <div class="health-tooltip-hint">點擊展開底部「各國／機構監測狀態總表」</div>
+          <div class="hero-title-row">
+            <h1 class="hero-title">國際法規與趨勢監測儀表板</h1>
+            <div class="hero-status-badges">
+              <span id="mini-badge-pages" class="mini-badge">監測 <b>-</b> 頁</span>
+              <span id="mini-badge-atts" class="mini-badge">附件 <b>-</b> 份</span>
+              <div id="health-status-pill-wrap" class="health-status-pill-wrap">
+                <button id="mini-badge-health" class="mini-badge-health state-ok" type="button" aria-describedby="health-status-tooltip">
+                  <span id="mini-badge-health-dot" class="health-dot health-dot-ok" aria-hidden="true"></span>
+                  <span id="mini-badge-health-label">監測狀態：載入中</span>
+                </button>
+                <div id="health-status-tooltip" class="health-status-tooltip" role="tooltip">
+                  <div id="health-tooltip-counts" class="health-tooltip-counts">資料載入中...</div>
+                  <div id="health-tooltip-errors" class="health-tooltip-errors" style="display:none;"></div>
+                  <div class="health-tooltip-hint">點擊展開底部「各國／機構監測狀態總表」</div>
+                </div>
+              </div>
             </div>
           </div>
+          <p class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩／鹿特丹）、美國、韓國、澳洲、日本、歐盟與英國官方網站變更，追蹤化學品管制動態</p>
+        </div>
+        <div class="header-actions">
           <button id="theme-toggle-btn" class="btn-theme-toggle" type="button" aria-label="切換淺色／深色模式" title="切換淺色模式／深色模式">
             <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
