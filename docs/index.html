@@ -5954,15 +5954,15 @@
       const fd = filteredData || (DATA ? getFilteredData() : { activeRows: [] });
       const activeIntlCount = Array.isArray(fd.activeRows) ? fd.activeRows.length : 0;
 
-      const rd = radarData || (DATA ? getFilteredRadarData() : { activeRows: [] });
-      const activeRadarRows = Array.isArray(rd.activeRows) ? rd.activeRows : [];
-      const redCnt = activeRadarRows.filter((r) => getRecordGapObj(r).status === "UNLISTED_PRIORITY").length;
-      const yelCnt = activeRadarRows.filter((r) => getRecordGapObj(r).status === "LISTED_NEW_ACTION").length;
+      const rd = radarData || (DATA ? getFilteredRadarData() : { baseRows: [], activeRows: [] });
+      const baseRadarRows = Array.isArray(rd.baseRows) ? rd.baseRows : [];
+      const redCnt = baseRadarRows.filter((r) => getRecordGapObj(r).status === "UNLISTED_PRIORITY").length;
+      const yelCnt = baseRadarRows.filter((r) => getRecordGapObj(r).status === "LISTED_NEW_ACTION").length;
 
       const intlCntEl = document.getElementById("ws-tab-intl-count");
       const radRedEl = document.getElementById("ws-tab-radar-red");
       const radYelEl = document.getElementById("ws-tab-radar-yel");
-      const radarScopeDesc = `${viewLabel}（目前生效篩選結果共 ${fmtNum(activeRadarRows.length)} 筆）`;
+      const radarScopeDesc = `${viewLabel}（目前視角／條件範圍共 ${fmtNum(baseRadarRows.length)} 筆）`;
 
       if (intlCntEl) {
         intlCntEl.textContent = fmtNum(activeIntlCount);
