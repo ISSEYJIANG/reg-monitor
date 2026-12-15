@@ -8,7 +8,7 @@ import shutil
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 try:
     from zoneinfo import ZoneInfo
@@ -56,12 +56,221 @@ SOURCES_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "site_state.json"
 HEALTH_PATH = BASE_DIR / "crawl_health.json"
 ARCHIVE_PATH = BASE_DIR / "archive.csv"
+TW_BASELINE_PATH = BASE_DIR / "tw_baseline.json"
+TW_GAP_CACHE_PATH = BASE_DIR / "tw_gap_cache.json"
 LOG_PATH = BASE_DIR / "last_run.log"
 DOCS_DIR = BASE_DIR / "docs"
 DATA_OUT_PATH = DOCS_DIR / "dashboard_data.json"
+BASELINE_OUT_PATH = DOCS_DIR / "tw_baseline.json"
 CSV_OUT_PATH = DOCS_DIR / "archive.csv"
 PDF_OUT_PATH = DOCS_DIR / "reg_report.pdf"
 NOJEKYLL_PATH = DOCS_DIR / ".nojekyll"
+
+CAS_TOKEN_RE = re.compile(r"(?<!\d)(\d{2,7}-\d{2}-\d)(?!\d)")
+TW_GAP_STATUS_LABELS: dict[str, str] = {
+    "UNLISTED_PRIORITY": "國際已管・國內未列管",
+    "LISTED_NEW_ACTION": "國內已管・國際有新動態",
+    "GROUP_OR_NO_CAS": "群組／未帶單一 CAS 案件",
+}
+
+
+def _validate_cas(cas: str) -> bool:
+    s = str(cas or "").strip()
+    if not s or not re.fullmatch(r"\d{2,7}-\d{2}-\d", s):
+        return False
+    digits = s.replace("-", "")
+    check_digit = int(digits[-1])
+    body = digits[:-1]
+    checksum = sum(int(d) * (idx + 1) for idx, d in enumerate(reversed(body)))
+    return (checksum % 10) == check_digit
+
+
+def _normalize_text_compact(val: str) -> str:
+    return re.sub(r"\s+", " ", str(val or "")).strip()
+
+
+def _normalize_url_for_gap_key(url: str) -> str:
+    raw = str(url or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urlparse(raw)
+        host = (parsed.hostname or "").lower()
+        if not host:
+            return raw.rstrip("/").lower()
+        pairs = parse_qsl(parsed.query, keep_blank_values=True)
+        query = urlencode(sorted(pairs))
+        path = re.sub(r"/{2,}", "/", parsed.path or "").rstrip("/")
+        if path.lower() in {"", "/index.html", "/index.htm", "/index.php", "/index.asp", "/index.aspx", "/default.aspx", "/home", "/home.html", "/main.do", "/index.do"} or re.fullmatch(r"/home/tabid/\d+/default\.aspx", path.lower()):
+            norm_path = ""
+        else:
+            norm_path = path
+        return urlunparse(("https", host, norm_path, "", query, ""))
+    except Exception:
+        return raw.lower()
+
+
+def make_record_gap_key(url: str, page_updated: str = "", title: str = "") -> str:
+    norm_u = _normalize_url_for_gap_key(url)
+    upd = str(page_updated or "").strip()
+    if upd == "未標註":
+        upd = ""
+    title_sig = _normalize_text_compact(title).lower()[:80]
+    return f"{norm_u}|{upd}|{title_sig}"
+
+
+def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dict:
+    """純標準函式庫版本之第一層 100% 確定性國內落差比對（不依賴第三方套件，確保 GitHub Pages 建置穩定）。"""
+    baseline = tw_baseline if isinstance(tw_baseline, dict) else {}
+    cas_index: dict = baseline.get("cas_index") or {}
+    group_index: dict = baseline.get("group_index") or {}
+    im_catalog: dict = baseline.get("inter_ministerial_catalog") or {}
+    tax_map: dict = {
+        str(u.get("code", "")).strip(): u
+        for u in (baseline.get("use_taxonomy") or [])
+        if isinstance(u, dict) and u.get("code")
+    }
+    subs_by_id: dict = {
+        str(s.get("id", "")).strip(): s
+        for s in (baseline.get("substances") or [])
+        if isinstance(s, dict) and s.get("id")
+    }
+
+    raw_cas = phase2_fields.get("mentioned_cas") or []
+    mentioned_cas: list[str] = []
+    seen_cas: set[str] = set()
+    for c in raw_cas:
+        s = str(c or "").strip()
+        if _validate_cas(s) and s not in seen_cas:
+            mentioned_cas.append(s)
+            seen_cas.add(s)
+
+    valid_groups = set(group_index.keys())
+    chemical_group: list[str] = []
+    seen_grp: set[str] = set()
+    for g in (phase2_fields.get("chemical_group") or []):
+        s = _normalize_text_compact(str(g or ""))
+        if s and (not valid_groups or s in valid_groups) and s not in seen_grp:
+            chemical_group.append(s)
+            seen_grp.add(s)
+
+    intl_use_tags: list[str] = []
+    seen_tag: set[str] = set()
+    for t in (phase2_fields.get("intl_use_tags") or []):
+        s = str(t or "").strip().upper()
+        if s and (not tax_map or s in tax_map) and s not in seen_tag:
+            intl_use_tags.append(s)
+            seen_tag.add(s)
+
+    matched_cas: list[str] = []
+    unmatched_cas: list[str] = []
+    tw_matched_ids: list[str] = []
+    seen_ids: set[str] = set()
+    id_to_cas: dict[str, list[str]] = {}
+    for cas in mentioned_cas:
+        hit_ids = cas_index.get(cas) or []
+        if hit_ids:
+            matched_cas.append(cas)
+            for sid in hit_ids:
+                id_to_cas.setdefault(sid, [])
+                if cas not in id_to_cas[sid]:
+                    id_to_cas[sid].append(cas)
+                if sid not in seen_ids:
+                    tw_matched_ids.append(sid)
+                    seen_ids.add(sid)
+        else:
+            unmatched_cas.append(cas)
+
+    if not mentioned_cas:
+        status = "GROUP_OR_NO_CAS"
+    elif tw_matched_ids:
+        status = "LISTED_NEW_ACTION"
+    else:
+        status = "UNLISTED_PRIORITY"
+
+    tw_matched_substances: list[dict] = []
+    for sid in tw_matched_ids:
+        sub = subs_by_id.get(sid)
+        if not sub:
+            continue
+        tw_matched_substances.append(
+            {
+                "id": sid,
+                "category": sub.get("category", ""),
+                "listed_no": sub.get("listed_no", ""),
+                "series_no": sub.get("series_no", ""),
+                "chinese_name": sub.get("chinese_name", ""),
+                "english_name": sub.get("english_name", ""),
+                "regulatory_tier": sub.get("regulatory_tier", ""),
+                "control_conc": sub.get("control_conc", ""),
+                "regulatory_mode": sub.get("regulatory_mode", ""),
+                "matched_cas": id_to_cas.get(sid, []),
+            }
+        )
+
+    group_tw_coverage: list[dict] = []
+    for grp in chemical_group:
+        grp_ids = group_index.get(grp) or []
+        grp_subs: list[dict] = []
+        for sid in grp_ids:
+            sub = subs_by_id.get(sid)
+            if not sub:
+                continue
+            grp_subs.append(
+                {
+                    "id": sid,
+                    "chinese_name": sub.get("chinese_name", ""),
+                    "english_name": sub.get("english_name", ""),
+                    "regulatory_tier": sub.get("regulatory_tier", ""),
+                    "control_conc": sub.get("control_conc", ""),
+                    "regulatory_mode": sub.get("regulatory_mode", ""),
+                    "cas_count": len(sub.get("cas_list") or []),
+                }
+            )
+        group_tw_coverage.append(
+            {
+                "group": grp,
+                "total_count": len(grp_subs),
+                "substances": grp_subs,
+            }
+        )
+
+    im_codes: list[str] = []
+    seen_im: set[str] = set()
+    for tag in intl_use_tags:
+        tax = tax_map.get(tag)
+        if tax:
+            for code in (tax.get("inter_ministerial") or []):
+                if code in im_catalog and code not in seen_im:
+                    im_codes.append(code)
+                    seen_im.add(code)
+    for sid in tw_matched_ids:
+        sub = subs_by_id.get(sid)
+        if sub:
+            for code in (sub.get("inter_ministerial_alerts") or []):
+                if code in im_catalog and code not in seen_im:
+                    im_codes.append(code)
+                    seen_im.add(code)
+
+    inter_ministerial_alerts = [
+        {
+            "code": code,
+            "agency": str(im_catalog[code].get("agency", "")),
+            "scope": str(im_catalog[code].get("scope", "")),
+        }
+        for code in im_codes
+    ]
+
+    return {
+        "status": status,
+        "status_label": TW_GAP_STATUS_LABELS[status],
+        "matched_cas": matched_cas,
+        "unmatched_cas": unmatched_cas,
+        "tw_matched_ids": tw_matched_ids,
+        "tw_matched_substances": tw_matched_substances,
+        "group_tw_coverage": group_tw_coverage,
+        "inter_ministerial_alerts": inter_ministerial_alerts,
+    }
 
 ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 
@@ -853,6 +1062,21 @@ def build() -> None:
         if STATE_PATH.exists()
         else {}
     )
+    tw_baseline: dict = (
+        json.loads(TW_BASELINE_PATH.read_text(encoding="utf-8"))
+        if TW_BASELINE_PATH.exists()
+        else {}
+    )
+    raw_gap_cache: dict = (
+        json.loads(TW_GAP_CACHE_PATH.read_text(encoding="utf-8"))
+        if TW_GAP_CACHE_PATH.exists()
+        else {}
+    )
+    gap_cache_records: dict = (
+        raw_gap_cache.get("records")
+        if isinstance(raw_gap_cache, dict) and isinstance(raw_gap_cache.get("records"), dict)
+        else {}
+    )
 
     host_to_name = {
         s["allowed_host"].lower(): s["name"]
@@ -931,6 +1155,52 @@ def build() -> None:
             legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
             raw_action = str(r.get("研析建議") or r.get(legacy_action_col) or "").strip()
 
+            # 合併第二階段國內落差評估欄位（優先讀 tw_gap_cache.json，次之讀 site_state.json）
+            rec_gap_key = make_record_gap_key(url, page_upd, title)
+            p2_entry = gap_cache_records.get(rec_gap_key)
+            if not isinstance(p2_entry, dict) and isinstance(st_info, dict):
+                by_key = st_info.get("phase2_gap_by_key")
+                if isinstance(by_key, dict) and isinstance(by_key.get(rec_gap_key), dict):
+                    p2_entry = by_key.get(rec_gap_key)
+                elif isinstance(st_info.get("phase2_gap"), dict):
+                    p2_entry = st_info.get("phase2_gap")
+            if not isinstance(p2_entry, dict):
+                p2_entry = {}
+
+            mentioned_cas = [
+                str(c).strip()
+                for c in (p2_entry.get("mentioned_cas") or [])
+                if _validate_cas(str(c).strip())
+            ]
+            chemical_group = [str(g).strip() for g in (p2_entry.get("chemical_group") or []) if str(g).strip()]
+            intl_restricted_uses = [str(u).strip() for u in (p2_entry.get("intl_restricted_uses") or []) if str(u).strip()]
+            intl_use_tags = [str(t).strip() for t in (p2_entry.get("intl_use_tags") or []) if str(t).strip()]
+            intl_limits = p2_entry.get("intl_limits") if p2_entry.get("intl_limits") else None
+            use_gap_diff = p2_entry.get("use_gap_diff") if isinstance(p2_entry.get("use_gap_diff"), dict) else None
+
+            if tw_baseline:
+                tw_gap_assessment = evaluate_tw_gap_deterministic(
+                    {
+                        "mentioned_cas": mentioned_cas,
+                        "chemical_group": chemical_group,
+                        "intl_use_tags": intl_use_tags,
+                    },
+                    tw_baseline,
+                )
+            elif isinstance(p2_entry.get("tw_gap_assessment"), dict):
+                tw_gap_assessment = p2_entry["tw_gap_assessment"]
+            else:
+                tw_gap_assessment = {
+                    "status": "GROUP_OR_NO_CAS",
+                    "status_label": TW_GAP_STATUS_LABELS["GROUP_OR_NO_CAS"],
+                    "matched_cas": [],
+                    "unmatched_cas": [],
+                    "tw_matched_ids": [],
+                    "tw_matched_substances": [],
+                    "group_tw_coverage": [],
+                    "inter_ministerial_alerts": [],
+                }
+
             records.append(
                 {
                     "page_updated": page_upd,
@@ -948,6 +1218,13 @@ def build() -> None:
                     "eff_date": sort_filter_date,
                     "month_key": month_key,
                     "color": color,
+                    "mentioned_cas": mentioned_cas,
+                    "chemical_group": chemical_group,
+                    "intl_restricted_uses": intl_restricted_uses,
+                    "intl_use_tags": intl_use_tags,
+                    "intl_limits": intl_limits,
+                    "tw_gap_assessment": tw_gap_assessment,
+                    "use_gap_diff": use_gap_diff,
                     "_orig": idx_rev,
                 }
             )
@@ -1075,11 +1352,30 @@ def build() -> None:
     last_run_log = LOG_PATH.read_text(encoding="utf-8").strip() if LOG_PATH.exists() else ""
     health_summary = build_health_summary(sources_out, raw_health, last_updated)
 
+    baseline_meta = tw_baseline.get("metadata") if isinstance(tw_baseline.get("metadata"), dict) else {}
+    baseline_stats = baseline_meta.get("stats") if isinstance(baseline_meta.get("stats"), dict) else {}
+    tw_gap_summary = {
+        "unlisted_priority_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "UNLISTED_PRIORITY"
+        ),
+        "listed_new_action_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "LISTED_NEW_ACTION"
+        ),
+        "group_or_no_cas_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "GROUP_OR_NO_CAS"
+        ),
+        "baseline_version": str(baseline_meta.get("schema_version") or ""),
+        "baseline_generated_at": str(baseline_meta.get("generated_at") or ""),
+        "baseline_total_substances": int(baseline_stats.get("total_substances", len(tw_baseline.get("substances") or []))),
+        "baseline_total_cas": int(baseline_stats.get("total_unique_cas_indexed", len(tw_baseline.get("cas_index") or {}))),
+    }
+
     payload = {
         "generated_at": generated_at,
         "last_updated": last_updated,
         "last_run_log": last_run_log,
         "health_summary": health_summary,
+        "tw_gap_summary": tw_gap_summary,
         "categories": [
             {"name": n, "color": c, "desc": d} for n, c, d in CATEGORIES_META
         ],
@@ -1093,6 +1389,8 @@ def build() -> None:
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    if TW_BASELINE_PATH.exists():
+        shutil.copy2(TW_BASELINE_PATH, BASELINE_OUT_PATH)
     if ARCHIVE_PATH.exists():
         legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
         with ARCHIVE_PATH.open("r", encoding="utf-8-sig", newline="") as f_in:

@@ -56,6 +56,8 @@ SOURCES_PATH = BASE_DIR / "sources.json"
 STATE_PATH = BASE_DIR / "site_state.json"
 HEALTH_PATH = BASE_DIR / "crawl_health.json"
 ARCHIVE_PATH = BASE_DIR / "archive.csv"
+TW_BASELINE_PATH = BASE_DIR / "tw_baseline.json"
+TW_GAP_CACHE_PATH = BASE_DIR / "tw_gap_cache.json"
 LOG_PATH = BASE_DIR / "last_run.log"
 DASHBOARD_URL = "https://ISSEYJIANG.github.io/reg-monitor/"
 REQUEST_TIMEOUT = 20
@@ -4088,7 +4090,561 @@ def detect_changes(
     return changes
 
 
-def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
+# ==============================================================================
+# 第二階段：臺灣《毒管法》兩層式國內落差比對引擎（Layer 1 確定性比對 ＋ Layer 2 條文語意對照）
+# ==============================================================================
+CAS_EXTRACT_RE = re.compile(r"(?<!\d)(\d{2,7}-\d{2}-\d)(?!\d)")
+_TW_BASELINE_MEM_CACHE: dict | None = None
+
+TW_GAP_STATUS_LABELS: dict[str, str] = {
+    "UNLISTED_PRIORITY": "國際已管・國內未列管",
+    "LISTED_NEW_ACTION": "國內已管・國際有新動態",
+    "GROUP_OR_NO_CAS": "群組／未帶單一 CAS 案件",
+}
+
+REGULATORY_MODE_GUIDE: dict[str, str] = {
+    "FULL_BAN_RDE_ONLY": "原則全面禁止商業運作（僅允許研究、試驗、教育）",
+    "POSITIVE_LIST_STRICT": "第一至三類毒化物正面表列（附表三未列之用途依法不得使用）",
+    "CLASS4_DECLARED_ONLY": "第四類毒化物（未納入附表二／三用途禁用，僅申報／追蹤管理）",
+    "CONCERN_USE_RESTRICTED": "關注化學物質且具明文用途禁令（依附註禁止特定用途）",
+    "CONCERN_TRACKED_NO_USE_BAN": "關注化學物質（運作追蹤管理，無明文用途禁令）",
+}
+
+
+def validate_cas(cas: str) -> bool:
+    """標準 CAS Registry Number 格式與 Checksum 校驗演算法，防範 AI 幻覺號碼。"""
+    s = str(cas or "").strip()
+    if not s or not re.fullmatch(r"\d{2,7}-\d{2}-\d", s):
+        return False
+    digits = s.replace("-", "")
+    check_digit = int(digits[-1])
+    body = digits[:-1]
+    checksum = sum(int(d) * (idx + 1) for idx, d in enumerate(reversed(body)))
+    return (checksum % 10) == check_digit
+
+
+def sanitize_cas_list(raw_cas_list, fallback_text: str = "") -> list[str]:
+    """清理並以標準 Checksum 校驗 CAS No. 清單，同時補抓明確寫在標題／摘要中的合法 CAS。"""
+    candidates: list[str] = []
+    if isinstance(raw_cas_list, str):
+        candidates.extend(CAS_EXTRACT_RE.findall(raw_cas_list))
+    elif isinstance(raw_cas_list, (list, tuple, set)):
+        for entry in raw_cas_list:
+            if not entry:
+                continue
+            s = str(entry).strip()
+            if validate_cas(s):
+                candidates.append(s)
+            else:
+                candidates.extend(CAS_EXTRACT_RE.findall(s))
+    if fallback_text:
+        candidates.extend(CAS_EXTRACT_RE.findall(str(fallback_text)))
+
+    valid: list[str] = []
+    seen: set[str] = set()
+    for c in candidates:
+        c_clean = c.strip()
+        if validate_cas(c_clean) and c_clean not in seen:
+            valid.append(c_clean)
+            seen.add(c_clean)
+    return valid
+
+
+def load_tw_baseline(path: Path = TW_BASELINE_PATH, force_reload: bool = False) -> dict:
+    """載入離線靜態基準庫 tw_baseline.json（附記憶體快取，缺檔時安全降級回傳空字典）。"""
+    global _TW_BASELINE_MEM_CACHE
+    if not force_reload and _TW_BASELINE_MEM_CACHE is not None and path == TW_BASELINE_PATH:
+        return _TW_BASELINE_MEM_CACHE
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {}
+        if path == TW_BASELINE_PATH:
+            _TW_BASELINE_MEM_CACHE = data
+        return data
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"[警告] 無法讀取 {path}：{exc}", flush=True)
+        return {}
+
+
+def make_record_gap_key(url: str, page_updated: str = "", title: str = "") -> str:
+    """為歸檔紀錄產生穩定的 Phase 2 快取索引鍵（支援同一網址跨日多筆歸檔）。"""
+    norm_u = normalize_url_for_dedup(str(url or "").strip())
+    upd = str(page_updated or "").strip()
+    if upd == "未標註":
+        upd = ""
+    title_sig = normalize_text(str(title or "")).lower()[:80]
+    return f"{norm_u}|{upd}|{title_sig}"
+
+
+def load_tw_gap_cache(path: Path = TW_GAP_CACHE_PATH) -> dict:
+    if not path.exists():
+        return {"schema_version": "2.0", "updated_at": "", "records": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("records"), dict):
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"schema_version": "2.0", "updated_at": "", "records": {}}
+
+
+def save_tw_gap_cache(path: Path, cache: dict) -> None:
+    cache["updated_at"] = now_taipei().isoformat(timespec="seconds")
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def sanitize_chemical_groups(raw_groups, tw_baseline: dict) -> list[str]:
+    valid_groups = set((tw_baseline.get("group_index") or {}).keys())
+    if not raw_groups:
+        return []
+    items = [raw_groups] if isinstance(raw_groups, str) else list(raw_groups) if isinstance(raw_groups, (list, tuple, set)) else []
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for g in items:
+        s = normalize_text(str(g or ""))
+        if not s:
+            continue
+        if valid_groups and s not in valid_groups:
+            continue
+        if s not in seen:
+            cleaned.append(s)
+            seen.add(s)
+    return cleaned
+
+
+def sanitize_use_tags(raw_tags, tw_baseline: dict) -> list[str]:
+    valid_codes = {
+        str(u.get("code", "")).strip()
+        for u in (tw_baseline.get("use_taxonomy") or [])
+        if isinstance(u, dict) and u.get("code")
+    }
+    if not raw_tags:
+        return []
+    items = [raw_tags] if isinstance(raw_tags, str) else list(raw_tags) if isinstance(raw_tags, (list, tuple, set)) else []
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for t in items:
+        s = str(t or "").strip().upper()
+        if not s:
+            continue
+        if valid_codes and s not in valid_codes:
+            continue
+        if s not in seen:
+            cleaned.append(s)
+            seen.add(s)
+    return cleaned
+
+
+def sanitize_str_list(raw_val, max_items: int = 12) -> list[str]:
+    if not raw_val:
+        return []
+    if isinstance(raw_val, str):
+        parts = [normalize_text(p) for p in re.split(r"[\n;；]+", raw_val) if normalize_text(p)]
+    elif isinstance(raw_val, (list, tuple, set)):
+        parts = [normalize_text(str(p)) for p in raw_val if normalize_text(str(p or ""))]
+    else:
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for p in parts:
+        if p not in seen:
+            out.append(p)
+            seen.add(p)
+        if len(out) >= max_items:
+            break
+    return out
+
+
+def sanitize_intl_limits(raw_val) -> str | None:
+    if raw_val is None:
+        return None
+    s = normalize_text(str(raw_val))
+    if not s or s.lower() in ("null", "none", "n/a", "無", "未提及", "未載明"):
+        return None
+    return s
+
+
+def build_phase2_prompt_guide(tw_baseline: dict) -> str:
+    """依 tw_baseline.json 動態組裝受控詞表說明，供 Layer 1 AI 結構化擷取使用。"""
+    groups = list((tw_baseline.get("group_index") or {}).keys())
+    group_line = "、".join(groups) if groups else (
+        "PFAS、雙酚類、鄰苯二甲酸酯、氯化石蠟、溴化阻燃劑、重金屬及其化合物、防污漆與殺生物劑"
+    )
+    tax_lines = []
+    for u in (tw_baseline.get("use_taxonomy") or []):
+        if isinstance(u, dict) and u.get("code"):
+            tax_lines.append(f"  - `{u['code']}`：{u.get('zh_label', '')}（{u.get('en_label', '')}）")
+    tax_block = "\n".join(tax_lines) if tax_lines else "  - （無受控用途表）"
+    return (
+        f"- 可選化學家族標籤 `chemical_group`（僅限從下列受控清單擇一或複選，無對應則回傳 `[]`）：\n"
+        f"  {group_line}\n"
+        f"- 可選國際用途代碼 `intl_use_tags`（僅限從下列 14 大類代碼擇一或複選，無對應則回傳 `[]`）：\n"
+        f"{tax_block}"
+    )
+
+
+def evaluate_tw_gap(item: dict, tw_baseline: dict) -> dict:
+    """第一層 100% 確定性國內落差比對引擎（不呼叫 LLM）。
+
+    查詢 tw_baseline.json 的 cas_index、group_index、use_taxonomy 與 inter_ministerial_catalog，
+    產出標準化 tw_gap_assessment 物件：
+      - UNLISTED_PRIORITY（🔴 國際已管・國內未列管）：mentioned_cas 非空且全數未命中 cas_index
+      - LISTED_NEW_ACTION（🟡 國內已管・國際有新動態）：mentioned_cas 至少有一組命中 cas_index
+      - GROUP_OR_NO_CAS（⚪ 群組／未帶單一 CAS 案件）：mentioned_cas 為空
+    """
+    baseline = tw_baseline if isinstance(tw_baseline, dict) else {}
+    cas_index: dict[str, list[str]] = baseline.get("cas_index") or {}
+    group_index: dict[str, list[str]] = baseline.get("group_index") or {}
+    im_catalog: dict[str, dict] = baseline.get("inter_ministerial_catalog") or {}
+    tax_map: dict[str, dict] = {
+        str(u.get("code", "")).strip(): u
+        for u in (baseline.get("use_taxonomy") or [])
+        if isinstance(u, dict) and u.get("code")
+    }
+    subs_by_id: dict[str, dict] = {
+        str(s.get("id", "")).strip(): s
+        for s in (baseline.get("substances") or [])
+        if isinstance(s, dict) and s.get("id")
+    }
+
+    mentioned_cas = sanitize_cas_list(item.get("mentioned_cas") or [])
+    chemical_group = sanitize_chemical_groups(item.get("chemical_group") or [], baseline)
+    intl_use_tags = sanitize_use_tags(item.get("intl_use_tags") or [], baseline)
+
+    matched_cas: list[str] = []
+    unmatched_cas: list[str] = []
+    tw_matched_ids: list[str] = []
+    seen_ids: set[str] = set()
+    id_to_matched_cas: dict[str, list[str]] = {}
+
+    for cas in mentioned_cas:
+        hit_ids = cas_index.get(cas) or []
+        if hit_ids:
+            matched_cas.append(cas)
+            for sid in hit_ids:
+                id_to_matched_cas.setdefault(sid, [])
+                if cas not in id_to_matched_cas[sid]:
+                    id_to_matched_cas[sid].append(cas)
+                if sid not in seen_ids:
+                    tw_matched_ids.append(sid)
+                    seen_ids.add(sid)
+        else:
+            unmatched_cas.append(cas)
+
+    if not mentioned_cas:
+        status = "GROUP_OR_NO_CAS"
+    elif tw_matched_ids:
+        status = "LISTED_NEW_ACTION"
+    else:
+        status = "UNLISTED_PRIORITY"
+
+    tw_matched_substances: list[dict] = []
+    for sid in tw_matched_ids:
+        sub = subs_by_id.get(sid)
+        if not sub:
+            continue
+        tw_matched_substances.append(
+            {
+                "id": sid,
+                "category": sub.get("category", ""),
+                "listed_no": sub.get("listed_no", ""),
+                "series_no": sub.get("series_no", ""),
+                "chinese_name": sub.get("chinese_name", ""),
+                "english_name": sub.get("english_name", ""),
+                "regulatory_tier": sub.get("regulatory_tier", ""),
+                "control_conc": sub.get("control_conc", ""),
+                "regulatory_mode": sub.get("regulatory_mode", ""),
+                "matched_cas": id_to_matched_cas.get(sid, []),
+            }
+        )
+
+    # 群組覆蓋摘要：針對命中的化學家族帶出臺灣目前已列管之物質摘要（特別供 ⚪ 群組案與 🔴 評估參照）
+    group_tw_coverage: list[dict] = []
+    for grp in chemical_group:
+        grp_ids = group_index.get(grp) or []
+        grp_subs: list[dict] = []
+        for sid in grp_ids:
+            sub = subs_by_id.get(sid)
+            if not sub:
+                continue
+            grp_subs.append(
+                {
+                    "id": sid,
+                    "chinese_name": sub.get("chinese_name", ""),
+                    "english_name": sub.get("english_name", ""),
+                    "regulatory_tier": sub.get("regulatory_tier", ""),
+                    "control_conc": sub.get("control_conc", ""),
+                    "regulatory_mode": sub.get("regulatory_mode", ""),
+                    "cas_count": len(sub.get("cas_list") or []),
+                }
+            )
+        group_tw_coverage.append(
+            {
+                "group": grp,
+                "total_count": len(grp_subs),
+                "substances": grp_subs,
+            }
+        )
+
+    # 跨部會覆核提示自動掛載：合併 intl_use_tags 對應機關 ＋ 命中物質之 inter_ministerial_alerts
+    im_codes: list[str] = []
+    seen_im: set[str] = set()
+
+    def _add_im(code: str) -> None:
+        c = str(code or "").strip()
+        if c and c in im_catalog and c not in seen_im:
+            im_codes.append(c)
+            seen_im.add(c)
+
+    for tag in intl_use_tags:
+        tax = tax_map.get(tag)
+        if tax:
+            for code in (tax.get("inter_ministerial") or []):
+                _add_im(code)
+
+    for sid in tw_matched_ids:
+        sub = subs_by_id.get(sid)
+        if sub:
+            for code in (sub.get("inter_ministerial_alerts") or []):
+                _add_im(code)
+
+    inter_ministerial_alerts: list[dict] = [
+        {
+            "code": code,
+            "agency": str(im_catalog[code].get("agency", "")),
+            "scope": str(im_catalog[code].get("scope", "")),
+        }
+        for code in im_codes
+    ]
+
+    return {
+        "status": status,
+        "status_label": TW_GAP_STATUS_LABELS[status],
+        "matched_cas": matched_cas,
+        "unmatched_cas": unmatched_cas,
+        "tw_matched_ids": tw_matched_ids,
+        "tw_matched_substances": tw_matched_substances,
+        "group_tw_coverage": group_tw_coverage,
+        "inter_ministerial_alerts": inter_ministerial_alerts,
+    }
+
+
+def extract_phase2_fields_with_gemini(
+    client: genai.Client,
+    record_info: dict,
+    tw_baseline: dict,
+) -> dict:
+    """針對既有歸檔動態執行第二階段第一層結構化欄位擷取（供 backfill_phase2_gaps.py 呼叫）。"""
+    guide = build_phase2_prompt_guide(tw_baseline)
+    title = str(record_info.get("title") or "").strip()
+    source = str(record_info.get("source") or "").strip()
+    summary = str(record_info.get("summary") or "").strip()
+    url = str(record_info.get("url") or "").strip()
+    eff_date = str(record_info.get("effective_date") or "").strip()
+    cached_text = str(record_info.get("cached_text") or "").strip()[:2500]
+    text_block = f"\n【原文純文字節錄】：\n{cached_text}" if cached_text else ""
+
+    prompt = f"""你是臺灣環境部化學物質管理署《毒性及關注化學物質管理法》國際法規比對分析師。
+請針對下列國際化學品法規動態，精準擷取供臺灣國內落差快篩所需之 5 個結構化欄位（嚴禁使用私人企業產品清查或供應鏈合規模板語氣）：
+
+【來源機構】：{source}
+【動態標題】：{title}
+【動態網址】：{url}
+【法規預計生效日】：{eff_date or '未標註'}
+【中文摘要】：{summary}{text_block}
+
+{guide}
+
+【嚴格擷取規則】：
+1. `mentioned_cas`（字串陣列）：
+   - 優先擷取標題、摘要或原文節錄中明確出現之 CAS No.（格式如 `"80-05-7"`）。
+   - 若該動態明確針對特定單一化學物質（例如二氯甲烷、三氯乙烯、四氯乙烯、四氯化碳、PFOS、PFOA、PFHxS、PFNS、PFDS、雙酚A、汞等），且你能以 100% 把握確認其唯一標準 CAS No.，可填入（系統會執行標準 CAS Checksum 校驗並自動剔除無效號碼）。
+   - 若該動態屬泛稱家族、總覽報告、多物質未具名清單或程序會議通知（例如泛稱 PFAS 限制案、POPs 修訂總覽、CLP 4,822 筆清單更新），**嚴禁猜測或編造 CAS**，請回傳空陣列 `[]` 並於 `chemical_group` 標註對應家族。
+2. `chemical_group`（字串陣列）：僅能使用上方「可選化學家族標籤」中的精確中文名稱；若無明確對應則回傳 `[]`。
+3. `intl_restricted_uses`（字串陣列）：以精簡條列摘要該國際動態所限制、禁用或評估之具體用途（採中英對照要點，例如 `"紋身與永久化妝墨水（Tattoo inks and permanent make-up）"`）；若屬一般程序／未提及具體用途則回傳 `[]`。
+4. `intl_use_tags`（字串陣列）：僅能使用上方 14 大類 `USE_*` 精確代碼；若未涉及特定用途則回傳 `[]`。
+5. `intl_limits`（字串或 `null`）：摘要國際規定之濃度限值、暴露限值（如 ECEL、ppm、ppb、wt%）或門檻；若無明確數值或限值條件則嚴格回傳 `null`。
+
+請嚴格輸出 JSON 物件，僅包含 `mentioned_cas`、`chemical_group`、`intl_restricted_uses`、`intl_use_tags`、`intl_limits` 五個欄位。
+"""
+    for attempt in range(1, 4):
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            result = json.loads(response.text)
+            if isinstance(result, list):
+                result = result[0] if (result and isinstance(result[0], dict)) else {}
+            if not isinstance(result, dict):
+                result = {}
+            fallback_blob = f"{title}\n{summary}"
+            return {
+                "mentioned_cas": sanitize_cas_list(result.get("mentioned_cas"), fallback_text=fallback_blob),
+                "chemical_group": sanitize_chemical_groups(result.get("chemical_group"), tw_baseline),
+                "intl_restricted_uses": sanitize_str_list(result.get("intl_restricted_uses"), max_items=10),
+                "intl_use_tags": sanitize_use_tags(result.get("intl_use_tags"), tw_baseline),
+                "intl_limits": sanitize_intl_limits(result.get("intl_limits")),
+            }
+        except Exception as exc:
+            err_msg = str(exc)
+            if attempt < 3 and ("503" in err_msg or "429" in err_msg or "UNAVAILABLE" in err_msg):
+                wait_sec = 5 * attempt
+                print(f"    [重試 {attempt}/3] Gemini 忙碌，{wait_sec} 秒後重試...", flush=True)
+                time.sleep(wait_sec)
+            else:
+                raise
+
+
+def analyze_use_gap_diff_with_gemini(
+    client: genai.Client,
+    record_info: dict,
+    phase2_fields: dict,
+    tw_gap_assessment: dict,
+    tw_baseline: dict,
+) -> dict | None:
+    """第二層：僅針對 🟡 LISTED_NEW_ACTION 案件進行中英文雙語法條級語意比對（省額度設計）。"""
+    if tw_gap_assessment.get("status") != "LISTED_NEW_ACTION":
+        return None
+    matched_ids = list(tw_gap_assessment.get("tw_matched_ids") or [])
+    if not matched_ids:
+        return None
+
+    subs_by_id = {
+        str(s.get("id", "")).strip(): s
+        for s in (tw_baseline.get("substances") or [])
+        if isinstance(s, dict) and s.get("id")
+    }
+    selected_subs = [subs_by_id[sid] for sid in matched_ids if sid in subs_by_id][:6]
+    if not selected_subs:
+        return None
+
+    tw_blocks: list[str] = []
+    for s in selected_subs:
+        mode = str(s.get("regulatory_mode") or "")
+        mode_desc = REGULATORY_MODE_GUIDE.get(mode, mode)
+        tw_blocks.append(
+            f"### {s.get('id')}｜{s.get('chinese_name')}（{s.get('english_name')}）\n"
+            f"- 列管位階：{s.get('regulatory_tier')}\n"
+            f"- 管制模式：`{mode}`（{mode_desc}）\n"
+            f"- 臺灣管制濃度門檻：{s.get('control_conc') or '未標註'}\n"
+            f"- 附表二禁止運作事項原文：{s.get('prohibited_uses_raw') or '（無附表二禁止事項）'}\n"
+            f"- 附表三得使用用途原文：{s.get('permitted_uses_raw') or '（無附表三正面表列）'}\n"
+            f"- 豁免／附註原文：{s.get('exemptions_raw') or '（無）'}"
+        )
+    if len(matched_ids) > len(selected_subs):
+        tw_blocks.append(f"（註：本案共命中 {len(matched_ids)} 筆臺灣列管物質，上列呈現前 {len(selected_subs)} 筆重點條文）")
+
+    intl_uses = phase2_fields.get("intl_restricted_uses") or []
+    intl_uses_text = "\n".join(f"- {u}" for u in intl_uses) if intl_uses else "（未條列具體用途，請參考摘要）"
+    cached_excerpt = str(record_info.get("cached_text") or "").strip()[:1800]
+    excerpt_sec = f"\n【國際原文節錄】：\n{cached_excerpt}" if cached_excerpt else ""
+
+    prompt = f"""你是臺灣環境部化學物質管理署《毒性及關注化學物質管理法》法規落差研析專家。
+請執行「國際法規動態 vs 臺灣《毒管法》現行附表條文」之雙語語意對照，協助政策承辦人檢視潛在列管或用途落差。
+
+【國際法規動態】：
+- 來源機構：{record_info.get('source', '')}
+- 標題：{record_info.get('title', '')}
+- 發布／修訂日：{record_info.get('page_updated') or record_info.get('published_date') or '未標註'}
+- 預計生效日：{record_info.get('effective_date') or '未標註'}
+- 中文摘要：{record_info.get('summary', '')}
+- 國際限制／評估用途：
+{intl_uses_text}
+- 國際濃度／暴露限值：{phase2_fields.get('intl_limits') or '未載明'}{excerpt_sec}
+
+【臺灣《毒管法》對應列管物質現行規定（基準庫原文）】：
+{chr(10).join(tw_blocks)}
+
+【嚴格法理判讀約束（不可違反）】：
+1. 必須嚴格區分臺灣五種管制模式：
+   - `FULL_BAN_RDE_ONLY`：原則全面禁止商業運作（僅允許研究、試驗、教育），不可誤判為未管制；重點僅在檢視豁免或限值細節。
+   - `POSITIVE_LIST_STRICT`：第一至三類毒化物採**正面表列**，附表三未列之用途依法不得使用（**嚴禁誤判為未管制**）；比對重點為「附表三目前仍得使用、但國際已新增禁用／加嚴之用途」或「管制濃度門檻差距」。
+   - `CLASS4_DECLARED_ONLY` / `CONCERN_TRACKED_NO_USE_BAN`：國內未納入附表二／三用途禁用，須明確標註「國內僅申報／追蹤管理，無明文用途禁令」。
+   - `CONCERN_USE_RESTRICTED`：逐條比對附註禁令（如環丁烴禁防污漆、食安類禁食品、笑氣限工業用）。
+2. **審慎政策用語要求**：
+   - 全文一律採用審慎研析措辭（如「疑似用途／限值落差（待覆核）」、「建議檢視附表三得使用用途涵蓋情形」、「建議併同相關目的事業主管機關確認」），**嚴禁武斷宣稱「國內未管制」**。
+   - 嚴禁出現私人企業產品清單或供應鏈合規模板語氣；一律聚焦臺灣《毒管法》列管與政策覆核視角。
+
+請嚴格輸出 JSON 物件，包含以下 3 個欄位：
+- `"suspected_gaps"`：陣列（0 至 6 筆），每筆為物件包含：
+  - `"tw_id"`：臺灣列管編號（如 `"TOX-054-01"`）
+  - `"substance_name"`：物質中文名稱
+  - `"gap_type"`：從 `"疑似用途落差（待覆核）"`、`"疑似濃度限值落差（待覆核）"`、`"國內僅申報／追蹤管理（無用途禁令）"`、`"原則已涵蓋（建議確認豁免與細節）"` 擇一
+  - `"intl_measure"`：國際管制措施要點（40 字以內）
+  - `"tw_current_rule"`：臺灣現行管制模式與關鍵規定（40 字以內）
+  - `"analysis"`：具體比對說明（70 字以內，採審慎用語）
+- `"conc_gap_note"`：字串（80 字以內），對照國際濃度／暴露限值與臺灣管制濃度門檻差異（若國際屬職場暴露限值如 ECEL 或無明確濃度百分比，請註明量綱差異並提示跨部會如勞動部職安署覆核）。
+- `"policy_review_note"`：字串（120 字以內），給國內政策承辦人之具體審慎覆核建議（聚焦《毒管法》附表一～三／關注物質檢討及跨部會分際）。
+"""
+    for attempt in range(1, 4):
+        try:
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            result = json.loads(response.text)
+            if isinstance(result, list):
+                result = result[0] if (result and isinstance(result[0], dict)) else {}
+            if not isinstance(result, dict):
+                result = {}
+
+            raw_gaps = result.get("suspected_gaps")
+            clean_gaps: list[dict] = []
+            if isinstance(raw_gaps, list):
+                for g in raw_gaps[:6]:
+                    if isinstance(g, dict):
+                        clean_gaps.append(
+                            {
+                                "tw_id": normalize_text(str(g.get("tw_id") or "")),
+                                "substance_name": normalize_text(str(g.get("substance_name") or "")),
+                                "gap_type": normalize_text(str(g.get("gap_type") or "疑似用途／限值落差（待覆核）")),
+                                "intl_measure": normalize_text(str(g.get("intl_measure") or "")),
+                                "tw_current_rule": normalize_text(str(g.get("tw_current_rule") or "")),
+                                "analysis": normalize_text(str(g.get("analysis") or "")),
+                            }
+                        )
+                    elif isinstance(g, str) and normalize_text(g):
+                        clean_gaps.append(
+                            {
+                                "tw_id": matched_ids[0],
+                                "substance_name": "",
+                                "gap_type": "疑似用途／限值落差（待覆核）",
+                                "intl_measure": "",
+                                "tw_current_rule": "",
+                                "analysis": normalize_text(g),
+                            }
+                        )
+
+            return {
+                "suspected_gaps": clean_gaps,
+                "conc_gap_note": normalize_text(str(result.get("conc_gap_note") or "")) or "尚待確認國際與國內濃度／暴露限值基準差異。",
+                "policy_review_note": normalize_text(str(result.get("policy_review_note") or "")) or "建議承辦人依《毒管法》現行附表與相關目的事業主管機關規範進一步覆核。",
+            }
+        except Exception as exc:
+            err_msg = str(exc)
+            if attempt < 3 and ("503" in err_msg or "429" in err_msg or "UNAVAILABLE" in err_msg):
+                wait_sec = 5 * attempt
+                print(f"    [重試 {attempt}/3] Layer 2 Gemini 忙碌，{wait_sec} 秒後重試...", flush=True)
+                time.sleep(wait_sec)
+            else:
+                raise
+
+
+def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | None = None) -> dict:
     attachments_preview = "\n".join(item["new_attachments"][:15]) or "（無新增附件）"
     if len(item["new_attachments"]) > 15:
         attachments_preview += f"\n...（其餘 {len(item['new_attachments']) - 15} 筆附件省略）"
@@ -4121,8 +4677,11 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
     if known_eff_hint:
         date_context += f"\n【已偵測之法規生效日期提示】：{known_eff_hint}"
 
-    prompt = f"""你是一位專精於國際化學品與環境法規的專家。
-請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文、日文或韓文），判斷它與以下核心主題與各國重點化學品管制動態的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類，同時統一翻譯並產出繁體中文標題、摘要與建議處置方向：
+    baseline = tw_baseline if isinstance(tw_baseline, dict) else load_tw_baseline()
+    phase2_guide = build_phase2_prompt_guide(baseline)
+
+    prompt = f"""你是臺灣環境部化學物質管理署《毒性及關注化學物質管理法》國際化學品法規監測專家。
+請閱讀以下來自【{item["source"]}】的網頁變更內容（原文可能為英文、德文、日文或韓文），判斷它與以下核心主題與各國重點化學品管制動態的關聯性，並嚴格依照指定的「主分級」與「細分類子項」進行分類，同時統一翻譯並產出繁體中文標題、摘要、臺灣《毒管法》列管落差政策研析建議與第二階段結構化欄位（嚴禁出現私人企業產品清單或供應鏈合規模板語氣）：
 
 核心監測主題與各國管制範圍：
 1. PFAS（全氟及多氟烷基物質／日文：ペルフルオロ／韓文：과불화화합물、PFOS、PFOA、PFHxS、PFCA 等）
@@ -4173,7 +4732,10 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
      - "修法草案討論"（法規修訂草案、國會法案審議進度、UK REACH 優先審查原則、유해성심사 危害性審查結果、評估報告、實務指引、工作計畫或早期政策研議）
      - "公眾諮詢"（官方公開徵求利害關係人意見、Konsultation、意見聴取、행정예고 行政預告、입법예고 立法預告、의견수렴 意見徵集或豁免評估諮詢）
 
-請嚴格輸出 JSON 物件，包含以下 10 個欄位：
+【第二階段結構化欄位受控詞表（供臺灣《毒管法》落差快篩用）】：
+{phase2_guide}
+
+請嚴格輸出 JSON 物件，包含以下 15 個欄位：
 - "substantive_change": 布林值（true / false）。本次是否具有實質法規異動；若僅為文字微調、連結更新、版面維護、重述既有舊法規或與化學品法規無關，一律為 false。
 - "published_date": 字串，網頁實際發布／公告／修訂的過去或當日日期（"YYYY-MM-DD" 格式，必須 ≤ 今日 {today_str}，嚴禁填入未來法規生效日；若網頁無明確發布日期請填 ""）。
 - "effective_date": 字串，法規明確的生效／施行／禁令開始日期（"YYYY-MM-DD" 格式，例如 "2027-01-01"；若內文無明確生效日期則填 ""）。
@@ -4182,8 +4744,13 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
 - "level": 字串，只能是 "重大"、"重要"、"無實質法規異動"、"無關" 四選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 且 substantive_change 為 true 時，必須完全符合上述對應的 8 個子項名稱之一；否則一律填 ""。
 - "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容）。若 level 為 "重大"，請提供 100 字以內完整摘要；若 level 為 "重要"，必須嚴格控制在 35 個中文字以內的精準事實陳述；若被過濾則簡述原因即可。
-- "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請提出具體的「建議啟動後續研析」方向；若 level 為 "重要"、"無實質法規異動" 或 "無關"，一律直接輸出空字串 ""。
+- "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請聚焦「臺灣《毒性及關注化學物質管理法》國內列管落差與政策評估研析」方向（嚴禁私人企業供應鏈合規語氣）；若 level 為 "重要"、"無實質法規異動" 或 "無關"，一律直接輸出空字串 ""。
 - "filter_reason": 字串，當 level 為 "無實質法規異動" 或 "無關" 時，用 30 字以內簡述過濾原因（例如「僅網頁修改日微調，重述既有 PFAS NEMP 3.1 架構」）；若為 "重大" 或 "重要" 則填 ""。
+- "mentioned_cas": 字串陣列，該動態明確提及之 CAS No.（若明確針對特定單一化學物質且能以 100% 把握確認標準 CAS 可一併填入；屬泛稱家族或總覽則嚴禁猜測，回傳 []）。
+- "chemical_group": 字串陣列，嚴格對應上方受控「化學家族標籤」清單；無對應則回傳 []。
+- "intl_restricted_uses": 字串陣列，國際法規限制／評估用途之中英對照精簡條列；無具體用途則回傳 []。
+- "intl_use_tags": 字串陣列，嚴格對應上方 14 大類 `USE_*` 代碼；無對應則回傳 []。
+- "intl_limits": 字串或 null，國際規定之濃度限值或暴露門檻摘要；無則嚴格填 null。
 """
 
     for attempt in range(1, 4):
@@ -4244,6 +4811,13 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
             eff_date = extract_iso_date(str(raw_eff)) or pub_overflow_eff
             web_mod_date, _ = sanitize_published_date(result.get("web_modified_date") or "", today_str)
 
+            fallback_cas_blob = f"{item.get('title', '')}\n{raw_summary}"
+            mentioned_cas = sanitize_cas_list(result.get("mentioned_cas"), fallback_text=fallback_cas_blob)
+            chemical_group = sanitize_chemical_groups(result.get("chemical_group"), baseline)
+            intl_restricted_uses = sanitize_str_list(result.get("intl_restricted_uses"), max_items=10)
+            intl_use_tags = sanitize_use_tags(result.get("intl_use_tags"), baseline)
+            intl_limits = sanitize_intl_limits(result.get("intl_limits"))
+
             return {
                 "zh_title": normalize_text(str(result.get("zh_title") or "")),
                 "published_date": pub_date,
@@ -4256,6 +4830,11 @@ def analyze_with_gemini(client: genai.Client, item: dict) -> dict:
                 "sub_category": final_sub,
                 "summary": raw_summary,
                 "action_suggestion": final_action,
+                "mentioned_cas": mentioned_cas,
+                "chemical_group": chemical_group,
+                "intl_restricted_uses": intl_restricted_uses,
+                "intl_use_tags": intl_use_tags,
+                "intl_limits": intl_limits,
             }
         except Exception as exc:
             err_msg = str(exc)
@@ -4756,6 +5335,9 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
         return [], ai_stats
 
     client = genai.Client(api_key=api_key, http_options=dict(api_version="v1beta"))
+    tw_baseline = load_tw_baseline()
+    gap_cache = load_tw_gap_cache()
+    gap_cache_dirty = False
     crawl_time_str = now_taipei().strftime("%Y-%m-%d %H:%M")
     csv_rows: list[dict] = []
 
@@ -4765,7 +5347,7 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
             time.sleep(AI_DELAY)
         print(f"[AI {idx}/{len(changes)}] ({item['source']}) {item['title']}", flush=True)
         try:
-            ai_res = analyze_with_gemini(client, item)
+            ai_res = analyze_with_gemini(client, item, tw_baseline=tw_baseline)
             ai_stats["ai_succeeded"] += 1
             if ai_res["level"] not in ("重大", "重要"):
                 ai_stats["ai_irrelevant_filtered"] += 1
@@ -4791,8 +5373,73 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
             zh_title = str(ai_res.get("zh_title") or "").strip()
             display_title = format_mandatory_zh_title(zh_title, orig_title, ai_res["summary"])
             eff_log = f"｜生效日期：{effective_date}" if effective_date else ""
+
+            # 第二階段 Layer 1：100% 確定性國內落差比對
+            phase2_fields = {
+                "mentioned_cas": ai_res.get("mentioned_cas") or [],
+                "chemical_group": ai_res.get("chemical_group") or [],
+                "intl_restricted_uses": ai_res.get("intl_restricted_uses") or [],
+                "intl_use_tags": ai_res.get("intl_use_tags") or [],
+                "intl_limits": ai_res.get("intl_limits"),
+            }
+            tw_gap_assessment = evaluate_tw_gap(phase2_fields, tw_baseline) if tw_baseline else {
+                "status": "GROUP_OR_NO_CAS",
+                "status_label": TW_GAP_STATUS_LABELS["GROUP_OR_NO_CAS"],
+                "matched_cas": [],
+                "unmatched_cas": [],
+                "tw_matched_ids": [],
+                "tw_matched_substances": [],
+                "group_tw_coverage": [],
+                "inter_ministerial_alerts": [],
+            }
+
+            # 第二階段 Layer 2：僅針對 🟡 LISTED_NEW_ACTION 執行雙語條文語意對照（省額度）
+            use_gap_diff = None
+            if tw_baseline and tw_gap_assessment.get("status") == "LISTED_NEW_ACTION":
+                time.sleep(AI_DELAY)
+                try:
+                    use_gap_diff = analyze_use_gap_diff_with_gemini(
+                        client,
+                        {
+                            "source": item["source"],
+                            "title": display_title,
+                            "page_updated": page_updated,
+                            "effective_date": effective_date,
+                            "summary": ai_res["summary"],
+                            "cached_text": item.get("diff_text") or item.get("text") or "",
+                        },
+                        phase2_fields,
+                        tw_gap_assessment,
+                        tw_baseline,
+                    )
+                except Exception as l2_exc:
+                    print(f"    [警告] Layer 2 雙語條文比對失敗（已保留 Layer 1 結果）：{l2_exc}", flush=True)
+
+            phase2_payload = {
+                **phase2_fields,
+                "tw_gap_assessment": tw_gap_assessment,
+                "use_gap_diff": use_gap_diff,
+                "assessed_at": now_taipei().isoformat(timespec="seconds"),
+            }
+            rec_gap_key = make_record_gap_key(item["url"], page_updated, display_title)
+            gap_cache["records"][rec_gap_key] = phase2_payload
+            gap_cache_dirty = True
+
+            st_entry = state.get(item["url"])
+            if isinstance(st_entry, dict):
+                st_entry["phase2_gap"] = phase2_payload
+                by_key = st_entry.get("phase2_gap_by_key")
+                if not isinstance(by_key, dict):
+                    by_key = {}
+                    st_entry["phase2_gap_by_key"] = by_key
+                by_key[rec_gap_key] = phase2_payload
+
+            gap_badge = {"UNLISTED_PRIORITY": "🔴", "LISTED_NEW_ACTION": "🟡", "GROUP_OR_NO_CAS": "⚪"}.get(
+                tw_gap_assessment.get("status", ""), "⚪"
+            )
             print(
                 f"    ▶ 發布/更新：{page_updated}{eff_log}｜分級：【{ai_res['level']} > {ai_res['sub_category']}】\n"
+                f"    ▶ 國內落差：{gap_badge} {tw_gap_assessment.get('status_label')}｜CAS={phase2_fields['mentioned_cas']}｜命中={tw_gap_assessment.get('tw_matched_ids')}\n"
                 f"    ▶ 標題：{display_title}\n"
                 f"    ▶ 摘要：{ai_res['summary']}\n"
                 f"    ▶ 建議：{ai_res['action_suggestion']}",
@@ -4828,6 +5475,9 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
     ai_stats["completion_rate"] = round(
         (ai_stats["ai_succeeded"] / len(changes)) * 100.0, 1
     )
+
+    if gap_cache_dirty:
+        save_tw_gap_cache(TW_GAP_CACHE_PATH, gap_cache)
 
     if csv_rows:
         saved_rows = append_to_csv(ARCHIVE_PATH, csv_rows, state)
@@ -5189,12 +5839,17 @@ def main() -> None:
     print("========================================", flush=True)
 
     merged = dict(old_state)
-    # 保留各頁面首次巡查日期 first_seen，並寫入最新基準
+    # 保留各頁面首次巡查日期 first_seen 與既有第二階段國內落差評估資料，並寫入最新基準
     for u_key, p_info in all_pages.items():
         prev_info = old_state.get(u_key)
-        if isinstance(prev_info, dict) and prev_info.get("first_seen"):
-            p_info["first_seen"] = prev_info["first_seen"]
-        elif not p_info.get("first_seen"):
+        if isinstance(prev_info, dict):
+            if prev_info.get("first_seen"):
+                p_info["first_seen"] = prev_info["first_seen"]
+            if "phase2_gap" in prev_info and "phase2_gap" not in p_info:
+                p_info["phase2_gap"] = prev_info["phase2_gap"]
+            if "phase2_gap_by_key" in prev_info and "phase2_gap_by_key" not in p_info:
+                p_info["phase2_gap_by_key"] = prev_info["phase2_gap_by_key"]
+        if not p_info.get("first_seen"):
             p_info["first_seen"] = extract_iso_date(str(p_info.get("last_checked") or "")) or today_taipei_str()
     merged.update(all_pages)
     sanitize_site_state_dates(merged)
