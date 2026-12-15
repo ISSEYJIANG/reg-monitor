@@ -2984,12 +2984,17 @@ def crawl_via_rss(
 
     all_feed_items: list[dict] = []
     not_mod_feeds = 0
+    not_mod_cached_items = 0
+    per_feed_stats: dict[str, dict] = {}
     for f_idx, rss_url in enumerate(feed_urls, start=1):
         if f_idx > 1:
             polite_sleep()
         v_prev = (prev_validators or {}).get(rss_url) if prev_success_cnt > 0 else None
-        etag = str(v_prev.get("etag") or "") if isinstance(v_prev, dict) else ""
-        lm = str(v_prev.get("last_modified") or "") if isinstance(v_prev, dict) else ""
+        has_prev_cnt = isinstance(v_prev, dict) and isinstance(v_prev.get("last_item_count"), int) and v_prev["last_item_count"] > 0
+        # 多 Feed 來源僅在已記錄該 Feed 前次筆數（last_item_count）時送出條件式 304 標頭，確保部分 304 可精準累加
+        can_send_cond = isinstance(v_prev, dict) and (len(feed_urls) == 1 or has_prev_cnt)
+        etag = str(v_prev.get("etag") or "") if can_send_cond else ""
+        lm = str(v_prev.get("last_modified") or "") if can_send_cond else ""
 
         resp, r_diag = http_get_smart(
             session,
@@ -3005,9 +3010,24 @@ def crawl_via_rss(
 
         if r_diag["category"] == "not_modified" and prev_success_cnt > 0:
             not_mod_feeds += 1
+            cached_cnt = int(v_prev.get("last_item_count") or 0) if isinstance(v_prev, dict) else 0
+            not_mod_cached_items += cached_cnt
             if v_prev:
                 diag["entry_validators"][rss_url] = dict(v_prev)
-            print(f"    [HTTP 304] 官方 RSS 無異動 ({rss_url})。", flush=True)
+            per_feed_stats[rss_url] = {
+                "url": rss_url,
+                "http_status": 304,
+                "raw_count": cached_cnt,
+                "matched_count": 0,
+                "excluded_count": 0,
+                "not_modified": True,
+            }
+            print(
+                f"    [HTTP 304] 官方 RSS 無異動 ({rss_url})"
+                + (f"（沿用前次 {cached_cnt} 筆基準）" if cached_cnt > 0 else "")
+                + "。",
+                flush=True,
+            )
             continue
 
         if r_diag["should_circuit_break"]:
@@ -3095,8 +3115,19 @@ def crawl_via_rss(
             parsed_items.extend(more_items)
             next_page_url = _find_atom_next_link(nxt_resp.content, next_page_url)
 
-        if rss_url in diag["entry_validators"] and isinstance(diag["entry_validators"][rss_url], dict):
-            diag["entry_validators"][rss_url]["last_item_count"] = len(parsed_items)
+        val_entry = dict(vals) if vals else {}
+        val_entry["last_item_count"] = len(parsed_items)
+        diag["entry_validators"][rss_url] = val_entry
+        per_feed_stats[rss_url] = {
+            "url": rss_url,
+            "http_status": r_diag["http_status"],
+            "raw_count": len(parsed_items),
+            "matched_count": 0,
+            "excluded_count": 0,
+            "not_modified": False,
+        }
+        for p_it in parsed_items:
+            p_it["_feed_url"] = rss_url
 
         print(f"    官方 RSS 解析完成 ({f_idx}/{len(feed_urls)})，共 {len(parsed_items)} 筆項目", flush=True)
         all_feed_items.extend(parsed_items)
@@ -3140,9 +3171,12 @@ def crawl_via_rss(
         raw_blob = f"{title} {desc} {link}"
         blob = raw_blob.lower()
 
-        # 排除明顯非化學法規主體之噪音條目（例如地名含 Reach 之漁業、道路、鐵路、港灣命令）
+        # 排除明顯非化學法規主體之噪音條目（例如外交制裁、地名含 Reach 之漁業、道路、鐵路、港灣命令）
+        f_url = it.get("_feed_url") or ""
         if rss_exclude_keywords and any(ex_kw in blob for ex_kw in rss_exclude_keywords):
             excluded_noise_titles.append(title)
+            if f_url in per_feed_stats:
+                per_feed_stats[f_url]["excluded_count"] += 1
             continue
 
         if rss_keywords:
@@ -3152,9 +3186,13 @@ def crawl_via_rss(
             # 若僅憑小寫 "reach" 命中且標題／摘要未出現全大寫縮寫 "REACH"，判定為地名或一般動詞噪音並排除
             if hit_kws == ["reach"] and not re.search(r"\bREACH\b", f"{title} {desc}"):
                 excluded_noise_titles.append(title)
+                if f_url in per_feed_stats:
+                    per_feed_stats[f_url]["excluded_count"] += 1
                 continue
 
         matched_items.append(it)
+        if f_url in per_feed_stats:
+            per_feed_stats[f_url]["matched_count"] += 1
 
     if excluded_noise_titles:
         diag["excluded_noise_count"] = len(excluded_noise_titles)
@@ -3193,10 +3231,16 @@ def crawl_via_rss(
         }
         page_texts[doc_url] = body[:3000]
 
-    # 以 Feed 實際回傳總筆數作為健康度觀測值（避免全站型 Feed 當週無化學關鍵字時誤判為 0 頁連線異常）
-    observed = len(all_feed_items) if rss_keywords else len(pages)
-    if observed == 0 and not_mod_feeds > 0 and prev_success_cnt > 0:
-        observed = prev_success_cnt
+    # 以 Feed 實際回傳總筆數 ＋ 未異動（HTTP 304）Feed 之既有基準筆數作為健康度觀測值
+    # （避免多 Feed 部分回傳 HTTP 304 時漏計未異動 Feed，造成誤報數量驟減）
+    if rss_keywords:
+        observed = len(all_feed_items) + not_mod_cached_items
+    else:
+        observed = len(pages) + not_mod_cached_items
+    if not_mod_feeds > 0 and not diag["entry_errors"] and not_mod_cached_items == 0 and prev_success_cnt > 0:
+        observed = max(observed, prev_success_cnt)
+    diag["not_modified_pages"] = not_mod_cached_items
+    diag["per_feed_stats"] = list(per_feed_stats.values())
     diag["observed_count"] = observed
     return pages, page_texts, failures, diag
 

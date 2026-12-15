@@ -1,24 +1,17 @@
 {
-  "generated_at": "2026-12-15 11:49",
-  "last_updated": "2026-12-15 11:48",
+  "generated_at": "2026-12-15 12:45",
+  "last_updated": "2026-12-15 12:45",
   "last_run_log": "最後排程/執行完成時間：2026-12-14 18:04:47\n寫入基準頁面：282｜失敗：0｜新增有效動態：0｜健康度異常：0｜數量驟減警告：1｜AI 完整率：100.0%",
   "health_summary": {
     "checked_at": "2026-12-14 17:52",
     "has_audit_log": true,
-    "overall_status": "warning",
+    "overall_status": "ok",
     "error_count": 0,
-    "warning_count": 1,
+    "warning_count": 0,
     "manual_count": 3,
-    "ok_count": 20,
-    "attention_count": 4,
-    "alerts": [
-      {
-        "source": "英國國家法規庫 Legislation.gov.uk",
-        "status": "warning",
-        "label": "數量驟減",
-        "note": "抓取數量驟減 67%（本次 16 頁／上次 48 頁，疑似網站改版，已保留既有基準）"
-      }
-    ],
+    "ok_count": 21,
+    "attention_count": 3,
+    "alerts": [],
     "ai_audit": {
       "changed_pages_detected": 10,
       "ai_attempted": 10,
@@ -709,19 +702,19 @@
       "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
       "page_count": 15,
       "attachment_count": 0,
-      "last_checked": "2026-12-15 11:48",
-      "health_status": "warning",
-      "health_label": "數量驟減",
-      "health_note": "抓取數量驟減 67%（本次 16 頁／上次 48 頁，疑似網站改版，已保留既有基準）",
+      "last_checked": "2026-12-15 12:45",
+      "health_status": "ok",
+      "health_label": "正常",
+      "health_note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "last_run_count": 16,
+      "last_run_count": 48,
       "prev_success_count": 48,
       "failure_count": 0,
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-15 11:48"
+      "last_direct_probe_at": "2026-12-15 12:45"
     }
   ],
   "records": [

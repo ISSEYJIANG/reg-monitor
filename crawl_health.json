@@ -448,21 +448,29 @@
       "source": "英國國家法規庫 Legislation.gov.uk",
       "mode": "rss",
       "fetch_channel": "official_rss",
-      "status": "warning",
-      "label": "數量驟減",
-      "note": "抓取數量驟減 67%（本次 16 頁／上次 48 頁，疑似網站改版，已保留既有基準）",
+      "status": "ok",
+      "label": "正常",
+      "note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "observed_count": 16,
+      "observed_count": 48,
       "prev_success_count": 48,
       "last_success_count": 48,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-15 11:48",
-      "last_direct_probe_at": "2026-12-15 11:48",
+      "checked_at": "2026-12-15 12:45",
+      "last_direct_probe_at": "2026-12-15 12:45",
       "entry_validators": {
         "https://www.legislation.gov.uk/uksi?title=REACH": {
           "last_modified": "Mon, 14 Dec 2026 23:59:59 GMT",
           "last_item_count": 16
+        },
+        "https://www.legislation.gov.uk/uksi/data.feed?title=Persistent+Organic+Pollutants": {
+          "last_modified": "Mon, 30 Nov 2026 23:59:59 GMT",
+          "last_item_count": 12
+        },
+        "https://www.legislation.gov.uk/uksi/data.feed?title=Chemical": {
+          "last_modified": "Thu, 26 Nov 2026 17:05:01 GMT",
+          "last_item_count": 20
         }
       },
       "prefixes_sig": "b7ca3611298a"

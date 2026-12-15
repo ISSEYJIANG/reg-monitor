@@ -407,6 +407,10 @@
     "region": "英國",
     "mode": "rss",
     "rss_url": "https://www.legislation.gov.uk/uksi?title=REACH",
+    "extra_rss_urls": [
+      "https://www.legislation.gov.uk/uksi/data.feed?title=Persistent+Organic+Pollutants",
+      "https://www.legislation.gov.uk/uksi/data.feed?title=Chemical"
+    ],
     "rss_keywords": [
       "reach",
       "persistent organic pollutant",
@@ -419,6 +423,9 @@
       "biocid"
     ],
     "rss_exclude_keywords": [
+      "chemical weapons",
+      "sanctions",
+      "asset-freezing",
       "oyster",
       "fishery",
       "trunk road",
@@ -435,6 +442,6 @@
     "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
     "allowed_host": "www.legislation.gov.uk",
     "allowed_prefixes": ["/uksi/", "/ukdsi/", "/id/uksi/", "/id/ukdsi/"],
-    "max_pages": 20
+    "max_pages": 15
   }
 ]
