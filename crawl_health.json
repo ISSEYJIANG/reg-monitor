@@ -457,17 +457,12 @@
       "last_success_count": 48,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-14 17:52",
-      "last_direct_probe_at": "2026-12-14 17:52",
+      "checked_at": "2026-12-15 11:48",
+      "last_direct_probe_at": "2026-12-15 11:48",
       "entry_validators": {
-        "https://www.legislation.gov.uk/uksi/data.feed?title=REACH": {
-          "last_modified": "Mon, 14 Dec 2026 10:04:10 GMT"
-        },
-        "https://www.legislation.gov.uk/uksi/data.feed?title=Persistent+Organic+Pollutants": {
-          "last_modified": "Mon, 30 Nov 2026 23:59:59 GMT"
-        },
-        "https://www.legislation.gov.uk/uksi/data.feed?title=Chemical": {
-          "last_modified": "Thu, 26 Nov 2026 17:05:01 GMT"
+        "https://www.legislation.gov.uk/uksi?title=REACH": {
+          "last_modified": "Mon, 14 Dec 2026 23:59:59 GMT",
+          "last_item_count": 16
         }
       },
       "prefixes_sig": "b7ca3611298a"

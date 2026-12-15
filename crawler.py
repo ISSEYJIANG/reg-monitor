@@ -2955,6 +2955,7 @@ def crawl_via_rss(
     use_cffi = bool(source.get("use_cffi", False))
     verify_ssl = bool(source.get("verify_ssl", True))
     rss_keywords = [str(k).lower() for k in (source.get("rss_keywords") or []) if str(k).strip()]
+    rss_exclude_keywords = [str(k).lower() for k in (source.get("rss_exclude_keywords") or []) if str(k).strip()]
 
     session = make_session()
     session.headers["Accept"] = "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"
@@ -3131,14 +3132,38 @@ def crawl_via_rss(
 
     checked_at = now_taipei().isoformat(timespec="seconds")
     matched_items: list[dict] = []
+    excluded_noise_titles: list[str] = []
     for it in dedup_items:
         title = it["title"]
         link = it["link"]
+        desc = it.get("description") or ""
+        raw_blob = f"{title} {desc} {link}"
+        blob = raw_blob.lower()
+
+        # 排除明顯非化學法規主體之噪音條目（例如地名含 Reach 之漁業、道路、鐵路、港灣命令）
+        if rss_exclude_keywords and any(ex_kw in blob for ex_kw in rss_exclude_keywords):
+            excluded_noise_titles.append(title)
+            continue
+
         if rss_keywords:
-            blob = f"{title} {it['description']} {link}".lower()
-            if not any(kw in blob for kw in rss_keywords):
+            hit_kws = [kw for kw in rss_keywords if kw in blob]
+            if not hit_kws:
                 continue
+            # 若僅憑小寫 "reach" 命中且標題／摘要未出現全大寫縮寫 "REACH"，判定為地名或一般動詞噪音並排除
+            if hit_kws == ["reach"] and not re.search(r"\bREACH\b", f"{title} {desc}"):
+                excluded_noise_titles.append(title)
+                continue
+
         matched_items.append(it)
+
+    if excluded_noise_titles:
+        diag["excluded_noise_count"] = len(excluded_noise_titles)
+        diag["excluded_noise_titles"] = excluded_noise_titles
+        print(
+            f"    [噪音過濾] 已排除 {len(excluded_noise_titles)} 筆明顯非化學法規條目："
+            + "；".join(excluded_noise_titles[:5]),
+            flush=True,
+        )
 
     if rss_keywords:
         print(f"    經化學品法規關鍵字過濾後命中 {len(matched_items)} 筆", flush=True)
@@ -5783,7 +5808,7 @@ def main() -> None:
             json.dumps(sorted(src.get("allowed_prefixes") or []), ensure_ascii=False).encode("utf-8")
         ).hexdigest()[:12]
         prev_prefixes_sig = str(prev_rec.get("prefixes_sig") or "")
-        if mode == "sitemap" and prev_prefixes_sig != cur_prefixes_sig:
+        if (mode == "sitemap" and prev_prefixes_sig != cur_prefixes_sig) or str(prev_rec.get("status") or "") in ("warning", "error"):
             prev_validators = {}
         raw_prev_success = int(prev_rec.get("last_success_count") or old_state_counts.get(src_name, 0) or 0)
         # 若切換了抓取模式（例如升級為官方 rss/api），當次不以舊頁數誤判 50% 數量驟減

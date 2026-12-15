@@ -418,6 +418,20 @@
       "toxic",
       "biocid"
     ],
+    "rss_exclude_keywords": [
+      "oyster",
+      "fishery",
+      "trunk road",
+      "motorway",
+      "de-restriction",
+      "speed limit",
+      "parking",
+      "harbour",
+      "railway",
+      "footpath",
+      "bridleway",
+      "creek"
+    ],
     "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
     "allowed_host": "www.legislation.gov.uk",
     "allowed_prefixes": ["/uksi/", "/ukdsi/", "/id/uksi/", "/id/ukdsi/"],

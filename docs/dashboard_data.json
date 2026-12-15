@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-15 10:55",
-  "last_updated": "2026-12-14 18:03",
+  "generated_at": "2026-12-15 11:49",
+  "last_updated": "2026-12-15 11:48",
   "last_run_log": "最後排程/執行完成時間：2026-12-14 18:04:47\n寫入基準頁面：282｜失敗：0｜新增有效動態：0｜健康度異常：0｜數量驟減警告：1｜AI 完整率：100.0%",
   "health_summary": {
     "checked_at": "2026-12-14 17:52",
@@ -709,7 +709,7 @@
       "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
       "page_count": 15,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 17:52",
+      "last_checked": "2026-12-15 11:48",
       "health_status": "warning",
       "health_label": "數量驟減",
       "health_note": "抓取數量驟減 67%（本次 16 頁／上次 48 頁，疑似網站改版，已保留既有基準）",
@@ -721,7 +721,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-15 11:48"
     }
   ],
   "records": [
