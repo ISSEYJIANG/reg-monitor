@@ -3366,6 +3366,29 @@
       color: var(--risk-yellow-text);
     }
 
+    .ws-tab-scope-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.69rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      border: 1px dashed var(--border-strong);
+      color: var(--text-muted);
+      background: transparent;
+    }
+
+    .workspace-tab-btn.active .ws-tab-scope-tag {
+      border-color: rgba(125, 211, 252, 0.55);
+      color: #BAE6FD;
+    }
+
+    html[data-theme="light"] .workspace-tab-btn.active .ws-tab-scope-tag {
+      border-color: rgba(2, 132, 199, 0.45);
+      color: #0369A1;
+    }
+
     /* Compact Gap Badge on Phase 1 Record Cards */
     .gap-pill-btn {
       display: inline-flex;
@@ -4494,12 +4517,13 @@
       <div class="workspace-tabs" role="tablist" aria-label="主工作台視圖切換">
         <button id="ws-tab-intl" class="workspace-tab-btn active" type="button" role="tab" aria-selected="true" data-ws-tab="intl">
           <span>國際動態監看</span>
-          <span id="ws-tab-intl-count" class="ws-tab-pill">0</span>
+          <span id="ws-tab-intl-count" class="ws-tab-pill" title="目前篩選條件下之動態筆數">0</span>
         </button>
         <button id="ws-tab-radar" class="workspace-tab-btn" type="button" role="tab" aria-selected="false" data-ws-tab="radar">
           <span>國內落差對照</span>
-          <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="國際已管・國內未列管">未列管 0</span>
-          <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="國內已管・國際有新動態">已管新動態 0</span>
+          <span id="ws-tab-radar-scope" class="ws-tab-scope-tag" title="統計口徑：目前機構／國家視角下之全部歷史歸檔動態（不受時間區間篩選影響）">全歷史</span>
+          <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="統計口徑：全部歷史｜國際已管・國內未列管">未列管 0</span>
+          <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="統計口徑：全部歷史｜國內已管・國際有新動態">已管新動態 0</span>
         </button>
       </div>
 
@@ -5870,6 +5894,7 @@
     function renderFilteredSections() {
       const filteredData = getFilteredData();
       renderRecordsSection(filteredData);
+      syncWorkspaceTabs(filteredData);
     }
 
     function renderSourcesTable() {
@@ -5909,7 +5934,7 @@
     // =========================================
     // Phase 2: TW Gap Radar Workbench & Use-Gap Matrix Slide-over Drawer
     // =========================================
-    function syncWorkspaceTabs() {
+    function syncWorkspaceTabs(filteredData = null) {
       const isRadar = state.activeMainTab === "radar";
       const intlView = document.getElementById("view-intl-monitor");
       const radarView = document.getElementById("view-tw-radar");
@@ -5926,15 +5951,37 @@
         btnRadar.setAttribute("aria-selected", String(isRadar));
       }
 
+      const viewLabel = getViewDisplayLabel();
+      const periodLabel = getPeriodLabel(state.timeRange);
+      const fd = filteredData || (DATA ? getFilteredData() : { activeRows: [] });
+      const activeIntlCount = Array.isArray(fd.activeRows) ? fd.activeRows.length : 0;
+
       const scoped = getViewRecords();
       const redCnt = scoped.filter((r) => getRecordGapObj(r).status === "UNLISTED_PRIORITY").length;
       const yelCnt = scoped.filter((r) => getRecordGapObj(r).status === "LISTED_NEW_ACTION").length;
+
       const intlCntEl = document.getElementById("ws-tab-intl-count");
+      const radScopeEl = document.getElementById("ws-tab-radar-scope");
       const radRedEl = document.getElementById("ws-tab-radar-red");
       const radYelEl = document.getElementById("ws-tab-radar-yel");
-      if (intlCntEl) intlCntEl.textContent = fmtNum(scoped.length);
-      if (radRedEl) radRedEl.textContent = `未列管 ${fmtNum(redCnt)}`;
-      if (radYelEl) radYelEl.textContent = `已管新動態 ${fmtNum(yelCnt)}`;
+      const scopeDesc = `${viewLabel}・全部歷史（共 ${fmtNum(scoped.length)} 筆，隨左側視角連動、不受分頁一時間區間篩選影響）`;
+
+      if (intlCntEl) {
+        intlCntEl.textContent = fmtNum(activeIntlCount);
+        intlCntEl.title = `目前生效篩選結果：${viewLabel}｜${periodLabel}（共 ${fmtNum(activeIntlCount)} 筆）`;
+      }
+      if (radScopeEl) {
+        radScopeEl.textContent = state.selectedView === GLOBAL_VIEW ? "全歷史" : `${viewLabel}・全歷史`;
+        radScopeEl.title = `統計口徑：${scopeDesc}`;
+      }
+      if (radRedEl) {
+        radRedEl.textContent = `未列管 ${fmtNum(redCnt)}`;
+        radRedEl.title = `統計口徑：${scopeDesc}｜國際已管・國內未列管：${fmtNum(redCnt)} 筆`;
+      }
+      if (radYelEl) {
+        radYelEl.textContent = `已管新動態 ${fmtNum(yelCnt)}`;
+        radYelEl.title = `統計口徑：${scopeDesc}｜國內已管・國際有新動態：${fmtNum(yelCnt)} 筆`;
+      }
     }
 
     function getModeInfo(mode) {
