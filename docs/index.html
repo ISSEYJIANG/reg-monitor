@@ -38,10 +38,14 @@
       --risk-red-text: #FCA5A5;
       --risk-red-bg: rgba(248, 113, 113, 0.14);
       --risk-red-border: rgba(248, 113, 113, 0.38);
-      --risk-yellow: #FBBF24;
-      --risk-yellow-text: #FDE68A;
-      --risk-yellow-bg: rgba(251, 191, 36, 0.14);
-      --risk-yellow-border: rgba(251, 191, 36, 0.38);
+      --risk-yellow: #C9A24B;
+      --risk-yellow-text: #D6BE86;
+      --risk-yellow-bg: rgba(201, 162, 75, 0.09);
+      --risk-yellow-border: rgba(201, 162, 75, 0.28);
+      --unlisted-accent: #7C98B6;
+      --unlisted-text: #B8CCE0;
+      --unlisted-bg: rgba(124, 152, 182, 0.14);
+      --unlisted-border: rgba(124, 152, 182, 0.38);
       --pill-neutral-bg: #263449;
       --pill-neutral-border: #3B4C66;
       --pill-neutral-text: #CBD5E1;
@@ -90,10 +94,14 @@
       --risk-red-text: #B91C1C;
       --risk-red-bg: #FECACA;
       --risk-red-border: #FCA5A5;
-      --risk-yellow: #EAB308;
-      --risk-yellow-text: #854D0E;
-      --risk-yellow-bg: #FEF08A;
-      --risk-yellow-border: #EAB308;
+      --risk-yellow: #B8933F;
+      --risk-yellow-text: #786026;
+      --risk-yellow-bg: #FAF6EA;
+      --risk-yellow-border: #E2D4AE;
+      --unlisted-accent: #526B87;
+      --unlisted-text: #334E68;
+      --unlisted-bg: #EDF2F7;
+      --unlisted-border: #B8C9DB;
       --pill-neutral-bg: #F1F5F9;
       --pill-neutral-border: #CBD5E1;
       --pill-neutral-text: #1E293B;
@@ -3355,15 +3363,16 @@
     }
 
     .ws-tab-pill-red {
-      background: var(--risk-red-bg);
-      border-color: var(--risk-red-border);
-      color: var(--risk-red-text);
+      background: var(--unlisted-bg);
+      border-color: var(--unlisted-border);
+      color: var(--unlisted-text);
     }
 
     .ws-tab-pill-yellow {
       background: var(--risk-yellow-bg);
       border-color: var(--risk-yellow-border);
       color: var(--risk-yellow-text);
+      font-weight: 600;
     }
 
     .ws-tab-scope-tag {
@@ -3415,21 +3424,24 @@
     }
 
     .gap-pill-btn.gap-red {
-      background: var(--risk-red-bg);
-      border-color: var(--risk-red-border);
-      color: var(--risk-red-text);
+      background: var(--unlisted-bg);
+      border-color: var(--unlisted-border);
+      color: var(--unlisted-text);
+      font-weight: 600;
     }
 
     .gap-pill-btn.gap-yellow {
       background: var(--risk-yellow-bg);
       border-color: var(--risk-yellow-border);
       color: var(--risk-yellow-text);
+      font-weight: 600;
     }
 
     .gap-pill-btn.gap-gray {
       background: var(--pill-neutral-bg);
       border-color: var(--pill-neutral-border);
       color: var(--pill-neutral-text);
+      font-weight: 600;
     }
 
     .gap-dot {
@@ -3440,7 +3452,7 @@
       flex-shrink: 0;
     }
 
-    .gap-dot-red { background: var(--risk-red); }
+    .gap-dot-red { background: var(--unlisted-accent); }
     .gap-dot-yellow { background: var(--risk-yellow); }
     .gap-dot-gray { background: var(--text-dim); }
 
@@ -3479,8 +3491,8 @@
     }
 
     .radar-kpi-card.active-red {
-      border-color: var(--risk-red);
-      box-shadow: 0 0 0 1px var(--risk-red-border);
+      border-color: var(--unlisted-accent);
+      box-shadow: 0 0 0 1px var(--unlisted-border);
     }
 
     .radar-kpi-card.active-yellow {
@@ -3527,7 +3539,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .radar-kpi-num.num-red { color: var(--risk-red-text); }
+    .radar-kpi-num.num-red { color: var(--unlisted-text); }
     .radar-kpi-num.num-yellow { color: var(--risk-yellow-text); }
     .radar-kpi-num.num-gray { color: var(--text-primary); }
 
@@ -3741,7 +3753,7 @@
       background: var(--bg-card-hover);
     }
 
-    .radar-case-card.status-red { border-left: 3px solid var(--risk-red); }
+    .radar-case-card.status-red { border-left: 3px solid var(--unlisted-accent); }
     .radar-case-card.status-yellow { border-left: 3px solid var(--risk-yellow); }
     .radar-case-card.status-gray { border-left: 3px solid var(--text-dim); }
 
@@ -3797,9 +3809,9 @@
     }
 
     .cas-chip-unlisted {
-      border-color: var(--risk-red-border);
-      background: var(--risk-red-bg);
-      color: var(--risk-red-text);
+      border-color: var(--unlisted-border);
+      background: var(--unlisted-bg);
+      color: var(--unlisted-text);
     }
 
     .group-chip {
@@ -4081,7 +4093,7 @@
       transition: border-color 0.15s ease;
     }
 
-    .sub-rollup-card.status-red { border-left: 3px solid var(--risk-red); }
+    .sub-rollup-card.status-red { border-left: 3px solid var(--unlisted-accent); }
     .sub-rollup-card.status-yellow { border-left: 3px solid var(--risk-yellow); }
     .sub-rollup-card.status-gray { border-left: 3px solid var(--text-dim); }
 
@@ -4557,7 +4569,7 @@
         <button id="ws-tab-radar" class="workspace-tab-btn" type="button" role="tab" aria-selected="false" data-ws-tab="radar">
           <span>國內落差對照</span>
           <span id="ws-tab-radar-scope" class="ws-tab-scope-tag" title="統計口徑：目前機構／國家視角下之全部歷史歸檔動態（不受時間區間篩選影響）">全歷史</span>
-          <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="統計口徑：全部歷史｜國際已管・國內未列管">未列管 0</span>
+          <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="統計口徑：全部歷史｜國際已管・國內未列管">未列管候選 0</span>
           <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="統計口徑：全部歷史｜國內已管・國際有新動態">已管新動態 0</span>
         </button>
       </div>
@@ -4743,7 +4755,7 @@
         <div id="radar-list-panel" class="radar-case-list"></div>
 
         <div class="footer-note">
-          國內落差比對基準：臺灣《毒性及關注化學物質管理法》離線靜態基準庫（./tw_baseline.json），僅供政策評估與跨部會覆核參考
+          比對基準僅限《毒管法》公告列管清單（./tw_baseline.json），不含其他部會專法規範。
         </div>
       </section>
     </main>
@@ -4811,7 +4823,7 @@
 
     const GAP_STATUS_META = {
       UNLISTED_PRIORITY: {
-        shortLabel: "未列管優先",
+        shortLabel: "未列管候選",
         fullLabel: "國際已管・國內未列管",
         dotClass: "gap-dot-red",
         pillClass: "gap-red",
@@ -6010,8 +6022,8 @@
         radScopeEl.title = `統計口徑：${scopeDesc}`;
       }
       if (radRedEl) {
-        radRedEl.textContent = `未列管 ${fmtNum(redCnt)}`;
-        radRedEl.title = `統計口徑：${scopeDesc}｜國際已管・國內未列管：${fmtNum(redCnt)} 筆`;
+        radRedEl.textContent = `未列管候選 ${fmtNum(redCnt)}`;
+        radRedEl.title = `統計口徑：${scopeDesc}｜國際已管・國內未列管候選：${fmtNum(redCnt)} 筆`;
       }
       if (radYelEl) {
         radYelEl.textContent = `已管新動態 ${fmtNum(yelCnt)}`;
@@ -6117,7 +6129,6 @@
               <div class="baseline-raw-box"><span class="baseline-raw-label">附表二禁止運作事項／附註禁令原文</span>${esc(s.prohibited_uses_raw || "（無附表二禁止事項或明文用途禁令）")}</div>
               <div class="baseline-raw-box"><span class="baseline-raw-label">附表三得使用用途（正面表列）／豁免原文</span>${esc(s.permitted_uses_raw || "（無附表三正面表列）")}${s.exemptions_raw ? `\n\n【豁免／附註】\n${esc(s.exemptions_raw)}` : ""}</div>
             </div>
-            ${uniqueIm.length ? `<div class="im-chip-list"><span class="drawer-kv-label" style="margin:0 4px 0 0;">跨部會覆核：</span>${uniqueIm.map((a) => `<span class="im-chip">${esc(a)}</span>`).join("")}</div>` : ""}
           </div>
         `;
       }).join("");
@@ -6177,7 +6188,7 @@
           <button type="button" class="radar-kpi-card ${state.radarStatus === "UNLISTED_PRIORITY" ? "active-red" : ""}" data-radar-kpi="UNLISTED_PRIORITY">
             <div class="radar-kpi-head">
               <span class="radar-kpi-title"><span class="gap-dot gap-dot-red"></span>國際已管・國內未列管</span>
-              <span class="radar-kpi-tag">優先評估標的</span>
+              <span class="radar-kpi-tag">未列管候選</span>
             </div>
             <div class="radar-kpi-num num-red">${fmtNum(redCnt)}</div>
             <div class="radar-kpi-desc">明確帶入 CAS No. 且全數未命中臺灣《毒管法》928 組列管索引</div>
@@ -6322,12 +6333,8 @@
             return `${g.group}共 ${fmtNum(g.total_count)} 筆${sample ? `（如 ${sample}${g.total_count > 3 ? " 等" : ""}）` : ""}`;
           }).join("；");
         } else {
-          previewText = r.summary || "未附單一 CAS No.，點擊檢視國際動態摘要與跨部會覆核提示。";
+          previewText = r.summary || "未附單一 CAS No.，點擊檢視國際動態摘要與同家族列管涵蓋。";
         }
-
-        const uniqueAgencies = [...new Set(gap.inter_ministerial_alerts.map((a) => a.agency).filter(Boolean))];
-        const imHtml = uniqueAgencies.slice(0, 4).map((ag) => `<span class="im-chip">${esc(ag)}</span>`).join("") +
-          (uniqueAgencies.length > 4 ? `<span class="im-chip">+${fmtNum(uniqueAgencies.length - 4)}</span>` : "");
 
         return `
           <article class="radar-case-card ${meta.cardClass} js-open-gap-drawer" data-rec-id="${esc(r._recId)}" role="button" tabindex="0">
@@ -6344,8 +6351,7 @@
             <h3 class="radar-case-title">${esc(r.title)}</h3>
             ${(casHtml || grpHtml) ? `<div class="radar-case-chips">${casHtml}${grpHtml}</div>` : ""}
             <div class="radar-case-preview">${esc(previewText)}</div>
-            <div class="radar-case-foot">
-              <div class="im-chip-list">${imHtml || `<span class="im-chip">一般跨部會覆核提醒</span>`}</div>
+            <div class="radar-case-foot" style="justify-content:flex-end;">
               <a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">官方原文 ↗</a>
             </div>
           </article>
@@ -6450,7 +6456,7 @@
                   casList: [cas],
                   chineseName: r.title || `未列管物質 (${cas})`,
                   englishName: "",
-                  regulatoryTier: "國內未列管（優先評估標的）",
+                  regulatoryTier: "國內未列管（未列管候選）",
                   regulatoryMode: "",
                   controlConc: "—",
                 },
@@ -6790,9 +6796,9 @@
         `;
       } else if (gap.status === "UNLISTED_PRIORITY") {
         rightBodyHtml += `
-          <div class="tw-sub-detail-card" style="border-color:var(--risk-red-border);">
-            <div style="font-weight:800;color:var(--risk-red-text);">查無臺灣《毒管法》列管紀錄（優先評估標的）</div>
-            <div style="line-height:1.55;">本案提及之 ${fmtNum(casArr.length)} 組有效 CAS No. 皆未命中現行靜態基準庫（343 種毒化物＋19 種關注化學物質，共 928 組唯一 CAS）。建議評估是否納入國內列管評估或擴大既有關聯家族列管範圍。</div>
+          <div class="tw-sub-detail-card" style="border-color:var(--unlisted-border);">
+            <div style="font-weight:800;color:var(--unlisted-text);">查無臺灣《毒管法》列管紀錄（未列管候選）</div>
+            <div style="line-height:1.55;">本案提及之 ${fmtNum(casArr.length)} 組有效 CAS No. 皆未命中現行靜態基準庫（343 種毒化物＋19 種關注化學物質，共 928 組唯一 CAS）。可納入後續評估或檢視同家族列管涵蓋。</div>
           </div>
         `;
       } else {
@@ -6849,17 +6855,6 @@
         </div>
       `;
 
-      // 4. Bottom Mandatory Inter-ministerial Verification Block
-      const imAlerts = gap.inter_ministerial_alerts;
-      const imCardsHtml = imAlerts.length
-        ? `<div class="drawer-im-grid">${imAlerts.map((a) => `
-            <div class="drawer-im-card">
-              <div class="drawer-im-agency">${esc(a.agency)}</div>
-              <div class="drawer-im-scope">${esc(a.scope)}</div>
-            </div>
-          `).join("")}</div>`
-        : `<div class="drawer-im-card"><div class="drawer-im-agency">一般跨部會覆核提醒</div><div class="drawer-im-scope">本案未觸發特定用途代碼；建議依物質實際流向併查衛福部食藥署（TFDA）、經濟部標檢局（BSMI）、勞動部職安署（OSHA）、農業部或交通部航港局相關專法。</div></div>`;
-
       if (bodyEl) {
         bodyEl.innerHTML = `
           <div class="drawer-status-strip">
@@ -6868,13 +6863,6 @@
           <div class="drawer-matrix-grid">
             ${leftColHtml}
             ${rightColHtml}
-          </div>
-          <div class="drawer-im-box" role="region" aria-label="跨部會覆核提示">
-            <div class="drawer-im-title">跨部會覆核提示（避免權責誤判）</div>
-            ${imCardsHtml}
-            <div class="drawer-im-disclaimer">
-              備註：本國內落差對照基準僅限環境部《毒性及關注化學物質管理法》公告列管清單；未列管或未於附表二／三明文禁用之用途，仍可能已由其他目的事業主管機關依商品檢驗、食安、化粧品、藥事、農藥或職業安全衛生法規管制，政策研析前請務必跨部會覆核。
-            </div>
           </div>
         `;
       }
