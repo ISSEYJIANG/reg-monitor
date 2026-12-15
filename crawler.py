@@ -2861,6 +2861,82 @@ def _parse_feed_items(raw_bytes: bytes) -> list[dict]:
     return items_out
 
 
+def _discover_alternate_feed_url(raw_bytes: bytes, base_url: str) -> str:
+    """從 HTML 搜尋結果頁（如 legislation.gov.uk/uksi?title=REACH）自動探測官方 Atom/RSS 訂閱連結。"""
+    try:
+        soup = BeautifulSoup(raw_bytes, "html.parser")
+    except Exception:
+        return ""
+    for link_el in soup.find_all("link", rel=True, href=True):
+        rels = [str(r).lower() for r in (link_el.get("rel") or [])]
+        if "alternate" not in rels:
+            continue
+        ltype = str(link_el.get("type") or "").lower()
+        href = str(link_el.get("href") or "").strip()
+        if any(t in ltype for t in ("atom", "rss", "xml")) or "data.feed" in href.lower():
+            return urljoin(base_url, href)
+    return ""
+
+
+def _parse_html_results_fallback(raw_bytes: bytes, base_url: str, allowed_prefixes: list[str] | None = None) -> list[dict]:
+    """當查詢頁面為 HTML 列表且無可用 Atom Feed 時，解析結果表格（如 legislation.gov.uk 檢索表）。"""
+    try:
+        soup = BeautifulSoup(raw_bytes, "html.parser")
+    except Exception:
+        return []
+    prefixes = [str(p).lower() for p in (allowed_prefixes or []) if str(p).strip()]
+    items: list[dict] = []
+    seen_links: set[str] = set()
+    for tr in soup.select("table tbody tr, #content tr"):
+        tds = tr.find_all("td")
+        if not tds:
+            continue
+        a = tr.find("a", href=True)
+        if not a:
+            continue
+        href = str(a.get("href") or "").strip()
+        if not href:
+            continue
+        full_link = urljoin(base_url, href)
+        path_lower = (urlparse(full_link).path or "").lower()
+        if prefixes and not any(path_lower.startswith(p) for p in prefixes):
+            continue
+        norm = normalize_url_for_dedup(canonicalize(full_link))
+        if norm in seen_links:
+            continue
+        seen_links.add(norm)
+        title = normalize_text(a.get_text(" ", strip=True))
+        if not title:
+            continue
+        meta_txt = normalize_text(" | ".join(td.get_text(" ", strip=True) for td in tds[1:] if td.get_text(strip=True)))
+        pub_date = extract_iso_date(meta_txt) or extract_iso_date(full_link)
+        items.append(
+            {
+                "title": title,
+                "link": full_link,
+                "pub_date": pub_date,
+                "description": meta_txt,
+                "attachments": [],
+            }
+        )
+    return items
+
+
+def _find_atom_next_link(raw_bytes: bytes, base_url: str) -> str:
+    """檢查 Atom Feed 是否包含 rel='next' 分頁連結（支援多頁官方訂閱源）。"""
+    try:
+        root = ET.fromstring(raw_bytes)
+    except ET.ParseError:
+        return ""
+    for child in root:
+        tag = child.tag.split("}", 1)[-1].lower()
+        if tag == "link" and (child.attrib.get("rel") or "").lower() == "next":
+            href = (child.attrib.get("href") or "").strip()
+            if href:
+                return urljoin(base_url, href)
+    return ""
+
+
 def crawl_via_rss(
     source: dict,
     old_state: dict | None = None,
@@ -2966,7 +3042,61 @@ def crawl_via_rss(
         if vals:
             diag["entry_validators"][rss_url] = vals
 
+        ct_lower = str(resp.headers.get("Content-Type") or "").lower()
         parsed_items = _parse_feed_items(resp.content)
+        feed_bytes_for_next = resp.content
+        active_feed_url = rss_url
+
+        # 若目標為 HTML 檢索頁（例如 https://www.legislation.gov.uk/uksi?title=REACH），
+        # 自動探測 <link rel="alternate"> 官方 Atom/RSS Feed；若無則降級解析 HTML 結果表
+        if not parsed_items and ("html" in ct_lower or b"<html" in resp.content[:512].lower()):
+            alt_feed_url = _discover_alternate_feed_url(resp.content, rss_url)
+            if alt_feed_url:
+                print(f"    [自動探測官方 Feed] {rss_url} -> {alt_feed_url}", flush=True)
+                alt_resp, alt_diag = http_get_smart(
+                    session,
+                    alt_feed_url,
+                    use_cffi=use_cffi,
+                    verify_ssl=verify_ssl,
+                    transient_budget=budget,
+                )
+                if alt_diag["category"] == "ok" and alt_resp is not None:
+                    parsed_items = _parse_feed_items(alt_resp.content)
+                    feed_bytes_for_next = alt_resp.content
+                    active_feed_url = alt_feed_url
+            if not parsed_items:
+                parsed_items = _parse_html_results_fallback(
+                    resp.content,
+                    rss_url,
+                    allowed_prefixes=source.get("allowed_prefixes") or [],
+                )
+                if parsed_items:
+                    print(f"    [HTML 結果表備援解析] 自 {rss_url} 擷取 {len(parsed_items)} 筆條目", flush=True)
+
+        # 若 Atom Feed 帶 rel="next" 分頁，最多向後續抓 2 頁（共 3 頁）避免漏頁
+        next_page_url = _find_atom_next_link(feed_bytes_for_next, active_feed_url) if parsed_items else ""
+        page_hops = 0
+        while next_page_url and page_hops < 2 and (max_pages <= 0 or len(parsed_items) < max_pages):
+            page_hops += 1
+            polite_sleep()
+            nxt_resp, nxt_diag = http_get_smart(
+                session,
+                next_page_url,
+                use_cffi=use_cffi,
+                verify_ssl=verify_ssl,
+                transient_budget=budget,
+            )
+            if nxt_diag["category"] != "ok" or nxt_resp is None:
+                break
+            more_items = _parse_feed_items(nxt_resp.content)
+            if not more_items:
+                break
+            parsed_items.extend(more_items)
+            next_page_url = _find_atom_next_link(nxt_resp.content, next_page_url)
+
+        if rss_url in diag["entry_validators"] and isinstance(diag["entry_validators"][rss_url], dict):
+            diag["entry_validators"][rss_url]["last_item_count"] = len(parsed_items)
+
         print(f"    官方 RSS 解析完成 ({f_idx}/{len(feed_urls)})，共 {len(parsed_items)} 筆項目", flush=True)
         all_feed_items.extend(parsed_items)
 

@@ -3203,18 +3203,18 @@
       }
     }
     /* =========================================
-       Phase 2: Dual-View Underline Tabs, TW Gap Radar & Use-Gap Matrix Drawer
+       Phase 2: Dual-View High-Contrast Tabs, TW Gap Comparison & Use-Gap Matrix Drawer
        ========================================= */
     .workspace-tabs {
       display: flex;
       align-items: flex-end;
-      gap: 4px;
+      gap: 8px;
       width: 100%;
       margin: 0 0 20px;
       padding: 0;
       background: transparent;
       border: none;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--border-strong);
       flex-wrap: nowrap;
       overflow-x: auto;
       white-space: nowrap;
@@ -3231,13 +3231,14 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 12px 20px 11px;
+      padding: 11px 20px 10px;
       margin-bottom: -1px;
-      border: none;
+      border: 1px solid #263449;
+      border-top: 3px solid transparent;
       border-bottom: 3px solid transparent;
-      border-radius: 8px 8px 0 0;
-      background: transparent;
-      color: var(--text-muted);
+      border-radius: 10px 10px 0 0;
+      background: rgba(11, 18, 33, 0.72);
+      color: #8496AE;
       font-size: 0.94rem;
       font-weight: 600;
       font-family: inherit;
@@ -3245,52 +3246,77 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+      transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       font-variant-numeric: tabular-nums;
     }
 
     .workspace-tab-btn:hover:not(.active) {
-      color: var(--text-primary);
-      background: rgba(148, 163, 184, 0.1);
-      border-bottom-color: var(--border-strong);
+      color: #F1F5F9;
+      background: #1A2940;
+      border-color: #475569;
+      border-top-color: rgba(56, 189, 248, 0.45);
+      border-bottom-color: transparent;
     }
 
     .workspace-tab-btn:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid #38BDF8;
       outline-offset: -2px;
     }
 
     .workspace-tab-btn.active {
+      z-index: 2;
       font-weight: 700;
-      color: #38BDF8;
-      border-bottom-color: #38BDF8;
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.02) 0%, rgba(56, 189, 248, 0.11) 100%);
+      color: #FFFFFF;
+      border: 1px solid #38BDF8;
+      border-top: 3px solid #38BDF8;
+      border-bottom: 3px solid #38BDF8;
+      background: linear-gradient(180deg, #1E3A5F 0%, #132B47 100%);
+      box-shadow: 0 -2px 14px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(125, 211, 252, 0.22);
+    }
+
+    html[data-theme="light"] .workspace-tabs {
+      border-bottom-color: #CBD5E1;
     }
 
     html[data-theme="light"] .workspace-tab-btn {
+      background: #EEF2F7;
       color: #64748B;
+      border: 1px solid #CBD5E1;
+      border-top: 3px solid transparent;
+      border-bottom: 3px solid transparent;
     }
 
     html[data-theme="light"] .workspace-tab-btn:hover:not(.active) {
       color: #0F172A;
-      background: rgba(15, 23, 42, 0.045);
-      border-bottom-color: #94A3B8;
+      background: #E2E8F0;
+      border-color: #94A3B8;
+      border-top-color: rgba(2, 132, 199, 0.4);
+      border-bottom-color: transparent;
     }
 
     html[data-theme="light"] .workspace-tab-btn.active {
-      color: #0369A1;
-      border-bottom-color: #0284C7;
-      background: linear-gradient(180deg, rgba(2, 132, 199, 0.02) 0%, rgba(2, 132, 199, 0.09) 100%);
+      color: #0C4A6E;
+      border: 1px solid #0284C7;
+      border-top: 3px solid #0284C7;
+      border-bottom: 3px solid #0284C7;
+      background: linear-gradient(180deg, #E0F2FE 0%, #FFFFFF 100%);
+      box-shadow: 0 -2px 10px rgba(2, 132, 199, 0.14);
     }
 
     .ws-tab-sub {
       font-size: 0.84rem;
       font-weight: 600;
-      opacity: 0.82;
+      opacity: 0.78;
     }
 
     .workspace-tab-btn.active .ws-tab-sub {
-      opacity: 0.95;
+      color: #BAE6FD;
+      opacity: 1;
+    }
+
+    html[data-theme="light"] .workspace-tab-btn.active .ws-tab-sub {
+      color: #0369A1;
+      opacity: 1;
     }
 
     .ws-tab-pill {
@@ -3310,10 +3336,20 @@
       color: var(--pill-neutral-text);
     }
 
+    .workspace-tab-btn:not(.active) .ws-tab-pill {
+      opacity: 0.82;
+    }
+
     .workspace-tab-btn.active .ws-tab-pill:not(.ws-tab-pill-red):not(.ws-tab-pill-yellow) {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      color: var(--accent-text);
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.65);
+      color: #FFFFFF;
+    }
+
+    html[data-theme="light"] .workspace-tab-btn.active .ws-tab-pill:not(.ws-tab-pill-red):not(.ws-tab-pill-yellow) {
+      background: #0284C7;
+      border-color: #0369A1;
+      color: #FFFFFF;
     }
 
     .ws-tab-pill-red {
@@ -4207,7 +4243,7 @@
           <span id="ws-tab-intl-count" class="ws-tab-pill">0</span>
         </button>
         <button id="ws-tab-radar" class="workspace-tab-btn" type="button" role="tab" aria-selected="false" data-ws-tab="radar">
-          <span>國內落差雷達</span>
+          <span>國內落差對照</span>
           <span class="ws-tab-sub">· 《毒管法》基準對照</span>
           <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="國際已管・國內未列管">未列管 0</span>
           <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="國內已管・國際有新動態">已管新動態 0</span>
@@ -4332,7 +4368,7 @@
       </div><!-- /#view-intl-monitor -->
 
       <!-- Phase 2: Taiwan TCSCA Domestic Gap Radar Workspace -->
-      <section id="view-tw-radar" class="radar-workspace" style="display:none;" aria-label="臺灣《毒管法》國內落差評估雷達工作台">
+      <section id="view-tw-radar" class="radar-workspace" style="display:none;" aria-label="臺灣《毒管法》國內落差對照工作台">
         <div class="radar-kpi-grid" id="radar-kpi-grid"></div>
 
         <!-- Built-in TW Baseline Quick Lookup Bar -->
@@ -6173,7 +6209,7 @@
             <div class="drawer-im-title">跨部會覆核提示（避免權責誤判）</div>
             ${imCardsHtml}
             <div class="drawer-im-disclaimer">
-              備註：本雷達比對基準僅限環境部《毒性及關注化學物質管理法》公告列管清單；未列管或未於附表二／三明文禁用之用途，仍可能已由其他目的事業主管機關依商品檢驗、食安、化粧品、藥事、農藥或職業安全衛生法規管制，政策研析前請務必跨部會覆核。
+              備註：本國內落差對照基準僅限環境部《毒性及關注化學物質管理法》公告列管清單；未列管或未於附表二／三明文禁用之用途，仍可能已由其他目的事業主管機關依商品檢驗、食安、化粧品、藥事、農藥或職業安全衛生法規管制，政策研析前請務必跨部會覆核。
             </div>
           </div>
         `;

@@ -406,11 +406,7 @@
     "name": "英國國家法規庫 Legislation.gov.uk",
     "region": "英國",
     "mode": "rss",
-    "rss_url": "https://www.legislation.gov.uk/uksi/data.feed?title=REACH",
-    "extra_rss_urls": [
-      "https://www.legislation.gov.uk/uksi/data.feed?title=Persistent+Organic+Pollutants",
-      "https://www.legislation.gov.uk/uksi/data.feed?title=Chemical"
-    ],
+    "rss_url": "https://www.legislation.gov.uk/uksi?title=REACH",
     "rss_keywords": [
       "reach",
       "persistent organic pollutant",
@@ -425,6 +421,6 @@
     "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
     "allowed_host": "www.legislation.gov.uk",
     "allowed_prefixes": ["/uksi/", "/ukdsi/", "/id/uksi/", "/id/ukdsi/"],
-    "max_pages": 15
+    "max_pages": 20
   }
 ]
