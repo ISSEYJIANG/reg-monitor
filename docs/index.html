@@ -3203,67 +3203,117 @@
       }
     }
     /* =========================================
-       Phase 2: Dual-View Workspace, TW Gap Radar & Use-Gap Matrix Drawer
+       Phase 2: Dual-View Underline Tabs, TW Gap Radar & Use-Gap Matrix Drawer
        ========================================= */
     .workspace-tabs {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 0 18px;
-      padding: 5px;
-      border-radius: 12px;
-      background: var(--bg-subtle);
-      border: 1px solid var(--border);
-      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 4px;
+      width: 100%;
+      margin: 0 0 20px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .workspace-tabs::-webkit-scrollbar {
+      display: none;
     }
 
     .workspace-tab-btn {
+      position: relative;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 9px 16px;
-      border-radius: 9px;
-      border: 1px solid transparent;
+      padding: 12px 20px 11px;
+      margin-bottom: -1px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      border-radius: 8px 8px 0 0;
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.9rem;
-      font-weight: 700;
+      font-size: 0.94rem;
+      font-weight: 600;
       font-family: inherit;
+      letter-spacing: 0.01em;
       cursor: pointer;
-      transition: all 0.16s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
       font-variant-numeric: tabular-nums;
     }
 
-    .workspace-tab-btn:hover {
+    .workspace-tab-btn:hover:not(.active) {
       color: var(--text-primary);
-      background: var(--bg-card-hover);
+      background: rgba(148, 163, 184, 0.1);
+      border-bottom-color: var(--border-strong);
+    }
+
+    .workspace-tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
     }
 
     .workspace-tab-btn.active {
-      background: var(--bg-card);
-      color: var(--text-primary);
-      border-color: var(--accent-border);
-      box-shadow: var(--shadow-card);
+      font-weight: 700;
+      color: #38BDF8;
+      border-bottom-color: #38BDF8;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.02) 0%, rgba(56, 189, 248, 0.11) 100%);
+    }
+
+    html[data-theme="light"] .workspace-tab-btn {
+      color: #64748B;
+    }
+
+    html[data-theme="light"] .workspace-tab-btn:hover:not(.active) {
+      color: #0F172A;
+      background: rgba(15, 23, 42, 0.045);
+      border-bottom-color: #94A3B8;
+    }
+
+    html[data-theme="light"] .workspace-tab-btn.active {
+      color: #0369A1;
+      border-bottom-color: #0284C7;
+      background: linear-gradient(180deg, rgba(2, 132, 199, 0.02) 0%, rgba(2, 132, 199, 0.09) 100%);
     }
 
     .ws-tab-sub {
-      font-size: 0.74rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      color: var(--text-dim);
+      opacity: 0.82;
+    }
+
+    .workspace-tab-btn.active .ws-tab-sub {
+      opacity: 0.95;
     }
 
     .ws-tab-pill {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 4px;
-      padding: 2px 7px;
+      min-width: 24px;
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       font-weight: 700;
+      line-height: 1.35;
       font-variant-numeric: tabular-nums;
       background: var(--pill-neutral-bg);
       border: 1px solid var(--pill-neutral-border);
       color: var(--pill-neutral-text);
+    }
+
+    .workspace-tab-btn.active .ws-tab-pill:not(.ws-tab-pill-red):not(.ws-tab-pill-yellow) {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
     }
 
     .ws-tab-pill-red {
@@ -4150,15 +4200,15 @@
         </div>
       </div>
 
-      <!-- Dual-View Workspace Tabs (Phase 2) -->
+      <!-- Dual-View Underline Workspace Tabs (Phase 2) -->
       <div class="workspace-tabs" role="tablist" aria-label="主工作台視圖切換">
         <button id="ws-tab-intl" class="workspace-tab-btn active" type="button" role="tab" aria-selected="true" data-ws-tab="intl">
           <span>國際動態監看</span>
-          <span id="ws-tab-intl-count" class="ws-tab-pill">0 筆</span>
+          <span id="ws-tab-intl-count" class="ws-tab-pill">0</span>
         </button>
         <button id="ws-tab-radar" class="workspace-tab-btn" type="button" role="tab" aria-selected="false" data-ws-tab="radar">
           <span>國內落差雷達</span>
-          <span class="ws-tab-sub">《毒管法》基準對照</span>
+          <span class="ws-tab-sub">· 《毒管法》基準對照</span>
           <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="國際已管・國內未列管">未列管 0</span>
           <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="國內已管・國際有新動態">已管新動態 0</span>
         </button>
@@ -5584,7 +5634,7 @@
       const intlCntEl = document.getElementById("ws-tab-intl-count");
       const radRedEl = document.getElementById("ws-tab-radar-red");
       const radYelEl = document.getElementById("ws-tab-radar-yel");
-      if (intlCntEl) intlCntEl.textContent = `${fmtNum(scoped.length)} 筆`;
+      if (intlCntEl) intlCntEl.textContent = fmtNum(scoped.length);
       if (radRedEl) radRedEl.textContent = `未列管 ${fmtNum(redCnt)}`;
       if (radYelEl) radYelEl.textContent = `已管新動態 ${fmtNum(yelCnt)}`;
     }
