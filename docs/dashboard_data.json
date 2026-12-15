@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15 16:09",
+  "generated_at": "2026-12-15 16:27",
   "last_updated": "2026-12-15 12:45",
   "last_run_log": "最後排程/執行完成時間：2026-12-14 18:04:47\n寫入基準頁面：282｜失敗：0｜新增有效動態：0｜健康度異常：0｜數量驟減警告：1｜AI 完整率：100.0%",
   "health_summary": {
@@ -211,13 +211,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-022-01",
+      "display_id": "022-01",
       "cas_list": [
         "7439-97-6"
       ],
       "chinese_name": "汞",
       "english_name": "Mercury",
-      "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": true,
+      "has_permitted_uses": true,
       "control_conc": "95%",
       "group_key": "tw:TOX-022-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -241,13 +244,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-064-01",
+      "display_id": "064-01",
       "cas_list": [
         "79-01-6"
       ],
       "chinese_name": "三氯乙烯",
       "english_name": "Trichloroethylene",
-      "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1,2類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": true,
+      "has_permitted_uses": true,
       "control_conc": "10%",
       "group_key": "tw:TOX-064-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -264,13 +270,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-079-01",
+      "display_id": "079-01",
       "cas_list": [
         "75-09-2"
       ],
       "chinese_name": "二氯甲烷",
       "english_name": "Dichloromethane(Methy lenechloride)",
-      "regulatory_tier": "第4類毒性化學物質（僅第四類）",
+      "regulatory_tier": "第4類毒性化學物質",
       "regulatory_mode": "CLASS4_DECLARED_ONLY",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": false,
       "control_conc": "25%",
       "group_key": "tw:TOX-079-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -287,13 +296,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-063-01",
+      "display_id": "063-01",
       "cas_list": [
         "127-18-4"
       ],
       "chinese_name": "四氯乙烯",
       "english_name": "Tetrachloroethylene",
-      "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1,2類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": true,
+      "has_permitted_uses": true,
       "control_conc": "10%",
       "group_key": "tw:TOX-063-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -310,13 +322,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-053-01",
+      "display_id": "053-01",
       "cas_list": [
         "56-23-5"
       ],
       "chinese_name": "四氯化碳",
       "english_name": "Carbontetrachloride",
-      "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": true,
       "control_conc": "50%",
       "group_key": "tw:TOX-053-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -333,13 +348,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-066-01",
+      "display_id": "066-01",
       "cas_list": [
         "50-00-0"
       ],
       "chinese_name": "甲醛",
       "english_name": "Formaldehyde",
-      "regulatory_tier": "第2,3類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第2,3類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": true,
       "control_conc": "15%",
       "group_key": "tw:TOX-066-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -356,13 +374,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-068-01",
+      "display_id": "068-01",
       "cas_list": [
         "117-81-7"
       ],
       "chinese_name": "鄰苯二甲酸二(2-乙基己基)酯",
       "english_name": "Di(2-ethylhexyl)phthalate（ DEHP）",
-      "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1,2類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": true,
       "control_conc": "10%",
       "group_key": "tw:TOX-068-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -379,13 +400,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-080-02",
+      "display_id": "080-02",
       "cas_list": [
         "84-74-2"
       ],
       "chinese_name": "鄰苯二甲酸二丁酯",
       "english_name": "Dibutyl phthalate（DBP）",
-      "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1,2類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": true,
       "control_conc": "10%",
       "group_key": "tw:TOX-080-02",
       "highest_status": "LISTED_NEW_ACTION",
@@ -402,13 +426,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-068-14",
+      "display_id": "068-14",
       "cas_list": [
         "27554-26-3"
       ],
       "chinese_name": "鄰苯二甲酸二異辛酯",
       "english_name": "Di-iso-octyl Phthalate (DIOP)",
-      "regulatory_tier": "第4類毒性化學物質（僅第四類）",
+      "regulatory_tier": "第4類毒性化學物質",
       "regulatory_mode": "CLASS4_DECLARED_ONLY",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": false,
       "control_conc": "10%",
       "group_key": "tw:TOX-068-14",
       "highest_status": "LISTED_NEW_ACTION",
@@ -425,6 +452,7 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-169-05",
+      "display_id": "169-05",
       "cas_list": [
         "355-46-4",
         "111393-39-6",
@@ -433,8 +461,10 @@
       ],
       "chinese_name": "全氟己烷磺酸及其鹽類與相關化合物（詳附件一所列化學物質）",
       "english_name": "Perfluorohexane sulfonic acid(PFHxS), its salts andPFHxS-relatedcompounds",
-      "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1類毒性化學物質",
       "regulatory_mode": "FULL_BAN_RDE_ONLY",
+      "has_prohibited_uses": true,
+      "has_permitted_uses": true,
       "control_conc": "全濃度（非故意添加PFHxS及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
       "group_key": "tw:TOX-169-05",
       "highest_status": "LISTED_NEW_ACTION",
@@ -451,13 +481,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-068-13",
+      "display_id": "068-13",
       "cas_list": [
         "84-61-7"
       ],
       "chinese_name": "鄰苯二甲酸二環己酯",
       "english_name": "DicyclohexylPhthalate (DCHP)",
-      "regulatory_tier": "第4類毒性化學物質（僅第四類）",
+      "regulatory_tier": "第4類毒性化學物質",
       "regulatory_mode": "CLASS4_DECLARED_ONLY",
+      "has_prohibited_uses": false,
+      "has_permitted_uses": false,
       "control_conc": "10%",
       "group_key": "tw:TOX-068-13",
       "highest_status": "LISTED_NEW_ACTION",
@@ -474,13 +507,16 @@
     {
       "group_type": "listed",
       "tw_id": "TOX-093-01",
+      "display_id": "093-01",
       "cas_list": [
         "123-91-1"
       ],
       "chinese_name": "1,4-二氧陸圜",
       "english_name": "1,4-Dioxane",
-      "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+      "regulatory_tier": "第1類毒性化學物質",
       "regulatory_mode": "POSITIVE_LIST_STRICT",
+      "has_prohibited_uses": true,
+      "has_permitted_uses": true,
       "control_conc": "1%",
       "group_key": "tw:TOX-093-01",
       "highest_status": "LISTED_NEW_ACTION",
@@ -1961,14 +1997,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-053-01",
+            "display_id": "053-01",
             "category": "毒性化學物質",
             "listed_no": "053",
             "series_no": "01",
             "chinese_name": "四氯化碳",
             "english_name": "Carbontetrachloride",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "50%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": true,
             "matched_cas": [
               "56-23-5"
             ],
@@ -1978,14 +2018,18 @@
           },
           {
             "id": "TOX-079-01",
+            "display_id": "079-01",
             "category": "毒性化學物質",
             "listed_no": "079",
             "series_no": "01",
             "chinese_name": "二氯甲烷",
             "english_name": "Dichloromethane(Methy lenechloride)",
             "regulatory_tier": "第4類毒性化學物質（僅第四類）",
+            "regulatory_tier_compact": "第4類毒性化學物質",
             "control_conc": "25%",
             "regulatory_mode": "CLASS4_DECLARED_ONLY",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": false,
             "matched_cas": [
               "75-09-2"
             ],
@@ -1995,14 +2039,18 @@
           },
           {
             "id": "TOX-063-01",
+            "display_id": "063-01",
             "category": "毒性化學物質",
             "listed_no": "063",
             "series_no": "01",
             "chinese_name": "四氯乙烯",
             "english_name": "Tetrachloroethylene",
             "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1,2類毒性化學物質",
             "control_conc": "10%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "127-18-4"
             ],
@@ -2012,14 +2060,18 @@
           },
           {
             "id": "TOX-064-01",
+            "display_id": "064-01",
             "category": "毒性化學物質",
             "listed_no": "064",
             "series_no": "01",
             "chinese_name": "三氯乙烯",
             "english_name": "Trichloroethylene",
             "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1,2類毒性化學物質",
             "control_conc": "10%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "79-01-6"
             ],
@@ -2298,14 +2350,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-022-01",
+            "display_id": "022-01",
             "category": "毒性化學物質",
             "listed_no": "022",
             "series_no": "01",
             "chinese_name": "汞",
             "english_name": "Mercury",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "95%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "7439-97-6"
             ],
@@ -5460,14 +5516,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-080-02",
+            "display_id": "080-02",
             "category": "毒性化學物質",
             "listed_no": "080",
             "series_no": "02",
             "chinese_name": "鄰苯二甲酸二丁酯",
             "english_name": "Dibutyl phthalate（DBP）",
             "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1,2類毒性化學物質",
             "control_conc": "10%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": true,
             "matched_cas": [
               "84-74-2"
             ],
@@ -5477,14 +5537,18 @@
           },
           {
             "id": "TOX-068-01",
+            "display_id": "068-01",
             "category": "毒性化學物質",
             "listed_no": "068",
             "series_no": "01",
             "chinese_name": "鄰苯二甲酸二(2-乙基己基)酯",
             "english_name": "Di(2-ethylhexyl)phthalate（ DEHP）",
             "regulatory_tier": "第1,2類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1,2類毒性化學物質",
             "control_conc": "10%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": true,
             "matched_cas": [
               "117-81-7"
             ],
@@ -5494,14 +5558,18 @@
           },
           {
             "id": "TOX-068-14",
+            "display_id": "068-14",
             "category": "毒性化學物質",
             "listed_no": "068",
             "series_no": "14",
             "chinese_name": "鄰苯二甲酸二異辛酯",
             "english_name": "Di-iso-octyl Phthalate (DIOP)",
             "regulatory_tier": "第4類毒性化學物質（僅第四類）",
+            "regulatory_tier_compact": "第4類毒性化學物質",
             "control_conc": "10%",
             "regulatory_mode": "CLASS4_DECLARED_ONLY",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": false,
             "matched_cas": [
               "27554-26-3"
             ],
@@ -6126,14 +6194,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-022-01",
+            "display_id": "022-01",
             "category": "毒性化學物質",
             "listed_no": "022",
             "series_no": "01",
             "chinese_name": "汞",
             "english_name": "Mercury",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "95%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "7439-97-6"
             ],
@@ -6639,14 +6711,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-169-05",
+            "display_id": "169-05",
             "category": "毒性化學物質",
             "listed_no": "169",
             "series_no": "05",
             "chinese_name": "全氟己烷磺酸及其鹽類與相關化合物（詳附件一所列化學物質）",
             "english_name": "Perfluorohexane sulfonic acid(PFHxS), its salts andPFHxS-relatedcompounds",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "全濃度（非故意添加PFHxS及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
             "regulatory_mode": "FULL_BAN_RDE_ONLY",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "355-46-4"
             ],
@@ -8907,14 +8983,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-022-01",
+            "display_id": "022-01",
             "category": "毒性化學物質",
             "listed_no": "022",
             "series_no": "01",
             "chinese_name": "汞",
             "english_name": "Mercury",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "95%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "7439-97-6"
             ],
@@ -9899,14 +9979,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-022-01",
+            "display_id": "022-01",
             "category": "毒性化學物質",
             "listed_no": "022",
             "series_no": "01",
             "chinese_name": "汞",
             "english_name": "Mercury",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "95%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "7439-97-6"
             ],
@@ -11255,14 +11339,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-022-01",
+            "display_id": "022-01",
             "category": "毒性化學物質",
             "listed_no": "022",
             "series_no": "01",
             "chinese_name": "汞",
             "english_name": "Mercury",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "95%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "7439-97-6"
             ],
@@ -12577,14 +12665,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-022-01",
+            "display_id": "022-01",
             "category": "毒性化學物質",
             "listed_no": "022",
             "series_no": "01",
             "chinese_name": "汞",
             "english_name": "Mercury",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "95%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "7439-97-6"
             ],
@@ -13617,14 +13709,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-093-01",
+            "display_id": "093-01",
             "category": "毒性化學物質",
             "listed_no": "093",
             "series_no": "01",
             "chinese_name": "1,4-二氧陸圜",
             "english_name": "1,4-Dioxane",
             "regulatory_tier": "第1類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第1類毒性化學物質",
             "control_conc": "1%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": true,
+            "has_permitted_uses": true,
             "matched_cas": [
               "123-91-1"
             ],
@@ -17856,14 +17952,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-066-01",
+            "display_id": "066-01",
             "category": "毒性化學物質",
             "listed_no": "066",
             "series_no": "01",
             "chinese_name": "甲醛",
             "english_name": "Formaldehyde",
             "regulatory_tier": "第2,3類毒性化學物質（第一至三類正面表列）",
+            "regulatory_tier_compact": "第2,3類毒性化學物質",
             "control_conc": "15%",
             "regulatory_mode": "POSITIVE_LIST_STRICT",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": true,
             "matched_cas": [
               "50-00-0"
             ],
@@ -18869,14 +18969,18 @@
         "tw_matched_substances": [
           {
             "id": "TOX-068-13",
+            "display_id": "068-13",
             "category": "毒性化學物質",
             "listed_no": "068",
             "series_no": "13",
             "chinese_name": "鄰苯二甲酸二環己酯",
             "english_name": "DicyclohexylPhthalate (DCHP)",
             "regulatory_tier": "第4類毒性化學物質（僅第四類）",
+            "regulatory_tier_compact": "第4類毒性化學物質",
             "control_conc": "10%",
             "regulatory_mode": "CLASS4_DECLARED_ONLY",
+            "has_prohibited_uses": false,
+            "has_permitted_uses": false,
             "matched_cas": [
               "84-61-7"
             ],

@@ -4221,6 +4221,41 @@
       color: #FFFFFF;
     }
 
+    .clause-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .clause-pill-prohibited {
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #FCA5A5;
+    }
+
+    .clause-pill-permitted {
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: #5EEAD4;
+    }
+
+    html[data-theme="light"] .clause-pill-prohibited {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      color: #B91C1C;
+    }
+
+    html[data-theme="light"] .clause-pill-permitted {
+      background: #F0FDFA;
+      border-color: #5EEAD4;
+      color: #0F766E;
+    }
+
     .mode-badge {
       display: inline-flex;
       align-items: center;
@@ -6318,6 +6353,30 @@
       }).join("");
     }
 
+    function formatCompactTwId(twId) {
+      return String(twId || "").trim().replace(/^(?:TOX|CON)-/i, "");
+    }
+
+    function formatCompactTier(tier) {
+      return String(tier || "").trim().replace(/（(?:第一至三類正面表列|僅第四類)）/g, "").trim();
+    }
+
+    function getSubstanceClauseFlags(twId, fallbackObj = null) {
+      const fullSub = twId ? BASELINE_BY_ID.get(twId) : null;
+      if (fullSub) {
+        const hasProhibited = Boolean(fullSub.prohibited_uses_raw && String(fullSub.prohibited_uses_raw).trim());
+        const hasPermitted = Boolean(
+          (fullSub.permitted_uses_raw && String(fullSub.permitted_uses_raw).trim()) ||
+          (Array.isArray(fullSub.permitted_uses_items) && fullSub.permitted_uses_items.length > 0)
+        );
+        return { hasProhibited, hasPermitted };
+      }
+      return {
+        hasProhibited: Boolean(fallbackObj && fallbackObj.has_prohibited_uses),
+        hasPermitted: Boolean(fallbackObj && fallbackObj.has_permitted_uses),
+      };
+    }
+
     function buildFilteredSubstanceGroups(rows, todayStr) {
       const groupMap = new Map();
       const upsert = (key, initMeta, r, status) => {
@@ -6358,16 +6417,20 @@
               ...(Array.isArray(fullSub.cas_list) ? fullSub.cas_list.slice(0, 4) : []),
             ];
             const uniqueCas = [...new Set(boundCas.filter(Boolean))];
+            const clauseFlags = getSubstanceClauseFlags(s.id, s);
             upsert(
               `tw:${s.id}`,
               {
                 groupType: "listed",
                 twId: s.id,
+                displayId: formatCompactTwId(s.id),
                 casList: uniqueCas,
                 chineseName: fullSub.chinese_name || s.chinese_name || s.id,
                 englishName: fullSub.english_name || s.english_name || "",
-                regulatoryTier: fullSub.regulatory_tier || s.regulatory_tier || s.category || "",
+                regulatoryTier: formatCompactTier(fullSub.regulatory_tier || s.regulatory_tier || s.category || ""),
                 regulatoryMode: fullSub.regulatory_mode || s.regulatory_mode || "",
+                hasProhibited: clauseFlags.hasProhibited,
+                hasPermitted: clauseFlags.hasPermitted,
                 controlConc: fullSub.control_conc || s.control_conc || "未標註",
               },
               r,
@@ -6461,7 +6524,10 @@
           const cls = g.groupType === "listed" ? "cas-chip cas-chip-matched" : "cas-chip cas-chip-unlisted";
           return `<span class="${cls}">CAS ${esc(c)}</span>`;
         }).join("") + (g.casList.length > 4 ? `<span class="cas-chip">+${fmtNum(g.casList.length - 4)} 組 CAS</span>` : "");
-        const modeInfo = g.regulatoryMode ? getModeInfo(g.regulatoryMode) : null;
+        const displayId = g.displayId || formatCompactTwId(g.twId);
+        const clauseTagsHtml = (g.groupType === "listed")
+          ? `${g.hasProhibited ? `<span class="clause-pill clause-pill-prohibited" title="具附表二禁止運作事項或關注物質明文用途禁令">禁限用</span>` : ""}${g.hasPermitted ? `<span class="clause-pill clause-pill-permitted" title="具附表三得使用用途正面表列規定">得使用</span>` : ""}`
+          : "";
 
         const recItemsHtml = g.records.map((r) => {
           const rawPub = String(r.page_updated || "").trim();
@@ -6494,7 +6560,7 @@
               <div class="sub-rollup-top">
                 <div class="sub-rollup-title-row">
                   <span class="gap-pill-btn ${meta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${meta.dotClass}"></span><span>${esc(meta.shortLabel)}</span></span>
-                  ${g.twId ? `<span class="cas-chip">${esc(g.twId)}</span>` : ""}
+                  ${displayId ? `<span class="cas-chip" title="臺灣列管編號：${esc(g.twId)}">${esc(displayId)}</span>` : ""}
                   <span class="sub-rollup-name">${esc(g.chineseName)}</span>
                   ${g.englishName ? `<span class="sub-rollup-en">${esc(g.englishName)}</span>` : ""}
                 </div>
@@ -6506,8 +6572,8 @@
               </div>
               <div class="radar-case-chips">
                 ${casChips}
-                <span class="meta-pill pill-source">${esc(g.regulatoryTier)}</span>
-                ${modeInfo ? `<span class="${modeInfo.badgeClass}">${esc(modeInfo.label)}</span>` : ""}
+                <span class="meta-pill pill-source">${esc(formatCompactTier(g.regulatoryTier))}</span>
+                ${clauseTagsHtml}
                 <span class="meta-pill pill-date">管制濃度：${esc(g.controlConc)}</span>
               </div>
             </button>

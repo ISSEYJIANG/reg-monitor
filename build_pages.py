@@ -119,6 +119,26 @@ def make_record_gap_key(url: str, page_updated: str = "", title: str = "") -> st
     return f"{norm_u}|{upd}|{title_sig}"
 
 
+def _format_compact_tw_id(tw_id: str) -> str:
+    return re.sub(r"^(?:TOX|CON)-", "", str(tw_id or "").strip(), flags=re.IGNORECASE)
+
+
+def _compact_regulatory_tier(tier: str) -> str:
+    s = str(tier or "").strip()
+    return re.sub(r"（(?:第一至三類正面表列|僅第四類)）", "", s).strip()
+
+
+def _has_prohibited_clause(sub: dict) -> bool:
+    return bool(str(sub.get("prohibited_uses_raw") or "").strip())
+
+
+def _has_permitted_clause(sub: dict) -> bool:
+    if str(sub.get("permitted_uses_raw") or "").strip():
+        return True
+    items = sub.get("permitted_uses_items")
+    return isinstance(items, list) and len(items) > 0
+
+
 def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dict:
     """純標準函式庫版本之第一層 100% 確定性國內落差比對（不依賴第三方套件，確保 GitHub Pages 建置穩定）。"""
     baseline = tw_baseline if isinstance(tw_baseline, dict) else {}
@@ -196,14 +216,18 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
         tw_matched_substances.append(
             {
                 "id": sid,
+                "display_id": _format_compact_tw_id(sid),
                 "category": sub.get("category", ""),
                 "listed_no": sub.get("listed_no", ""),
                 "series_no": sub.get("series_no", ""),
                 "chinese_name": sub.get("chinese_name", ""),
                 "english_name": sub.get("english_name", ""),
                 "regulatory_tier": sub.get("regulatory_tier", ""),
+                "regulatory_tier_compact": _compact_regulatory_tier(sub.get("regulatory_tier", "")),
                 "control_conc": sub.get("control_conc", ""),
                 "regulatory_mode": sub.get("regulatory_mode", ""),
+                "has_prohibited_uses": _has_prohibited_clause(sub),
+                "has_permitted_uses": _has_permitted_clause(sub),
                 "matched_cas": id_to_cas.get(sid, []),
                 "cas_list": list(sub.get("cas_list") or [])[:6],
             }
@@ -325,11 +349,14 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                 {
                     "group_type": "listed",
                     "tw_id": sid,
+                    "display_id": _format_compact_tw_id(sid),
                     "cas_list": cas_list,
                     "chinese_name": str(full_s.get("chinese_name") or s.get("chinese_name") or sid),
                     "english_name": str(full_s.get("english_name") or s.get("english_name") or ""),
-                    "regulatory_tier": str(full_s.get("regulatory_tier") or s.get("regulatory_tier") or ""),
+                    "regulatory_tier": _compact_regulatory_tier(full_s.get("regulatory_tier") or s.get("regulatory_tier") or ""),
                     "regulatory_mode": str(full_s.get("regulatory_mode") or s.get("regulatory_mode") or ""),
+                    "has_prohibited_uses": _has_prohibited_clause(full_s),
+                    "has_permitted_uses": _has_permitted_clause(full_s),
                     "control_conc": str(full_s.get("control_conc") or s.get("control_conc") or ""),
                 },
                 idx,
