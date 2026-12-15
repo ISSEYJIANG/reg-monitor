@@ -4810,8 +4810,8 @@
       const blStats = (BASELINE && BASELINE.metadata && BASELINE.metadata.stats) || {};
       const gapSummary = (DATA && DATA.tw_gap_summary) || {};
       const subs = (BASELINE && Array.isArray(BASELINE.substances)) ? BASELINE.substances : [];
-      const toxicFromSubs = subs.filter((s) => String(s.id || "").toUpperCase().startsWith("TOX-")).length;
-      const concernFromSubs = subs.filter((s) => String(s.id || "").toUpperCase().startsWith("CON-")).length;
+      const toxicFromSubs = subs.filter((s) => s.category === "毒性化學物質").length;
+      const concernFromSubs = subs.filter((s) => s.category === "關注化學物質").length;
       const totalSubstances = Number(blStats.total_substances || subs.length || gapSummary.baseline_total_substances || 0);
       const toxicCount = Number(blStats.toxic_substances || toxicFromSubs || 0);
       const concernCount = Number(blStats.concern_substances || concernFromSubs || 0);
@@ -6636,13 +6636,15 @@
               <div style="font-weight:800;">雙語法條級語意比對（${esc(selectedCompactId)} ${esc(fullSub.chinese_name || "")}）</div>
               ${gapsToShow.map((g) => {
                 const gCompactId = formatCompactTwId(g.display_id || g.tw_id);
+                const rawGapType = String(g.gap_type || "疑似落差（待覆核）");
+                const safeGapType = rawGapType.includes("僅申報") ? "無附表用途禁令（待檢視）" : stripTwPrefixInText(rawGapType);
                 return `
                   <div class="gap-diff-item">
                     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                       ${boundCas.map((c) => `<span class="cas-chip cas-chip-matched">CAS ${esc(c)}</span>`).join("")}
                       ${gCompactId ? `<span class="cas-chip">${esc(gCompactId)}</span>` : ""}
                       ${g.substance_name ? `<strong>${esc(g.substance_name)}</strong>` : ""}
-                      <span class="meta-pill pill-cat-yellow">${esc(g.gap_type || "疑似落差（待覆核）")}</span>
+                      <span class="meta-pill pill-cat-yellow">${esc(safeGapType)}</span>
                     </div>
                     ${g.intl_measure ? `<div><b>國際措施：</b>${esc(stripTwPrefixInText(g.intl_measure))}</div>` : ""}
                     ${g.tw_current_rule ? `<div><b>臺灣現行：</b>${esc(stripTwPrefixInText(g.tw_current_rule))}</div>` : ""}

@@ -147,13 +147,38 @@ def _strip_tw_prefix(val: str) -> str:
     return TW_ID_INLINE_RE.sub(r"\1", str(val or ""))
 
 
+_GAP_MODE_ENUM_PAT = r"(?:POSITIVE_LIST_STRICT|CLASS4_DECLARED_ONLY|FULL_BAN_RDE_ONLY|CONCERN_USE_RESTRICTED|CONCERN_TRACKED_NO_USE_BAN)"
+
+
+def _sanitize_gap_prose(val: str) -> str:
+    s = _strip_tw_prefix(val)
+    s = re.sub(r"採\s*FULL_BAN_RDE_ONLY\s*（僅准研究試驗教育）", "原則禁止商業運作（僅准研究試驗教育）", s)
+    s = re.sub(r"採\s*POSITIVE_LIST_STRICT\s*管制", "依附表規定管制", s)
+    s = re.sub(r"採\s*POSITIVE_LIST_STRICT[，、]\s*正面表列附表三用途", "依附表三規定管制用途", s)
+    s = re.sub(r"採\s*POSITIVE_LIST_STRICT[，、]\s*", "依附表規定，", s)
+    s = re.sub(rf"（\s*{_GAP_MODE_ENUM_PAT}\s*）", "", s)
+    s = re.sub(rf"\b{_GAP_MODE_ENUM_PAT}\b", "", s)
+    s = s.replace("採正面表列嚴格管制", "依附表規定管制").replace("正面表列嚴格管制", "依附表規定管制")
+    s = s.replace("（僅申報／追蹤管理，無附表二禁令與附表三正面表列）", "（無附表二／三用途規定）")
+    s = s.replace("僅申報／追蹤管理", "運作申報與追蹤（無附表用途禁令）")
+    s = s.replace("僅申報與追蹤管理", "運作申報與追蹤")
+    return s.strip()
+
+
+def _sanitize_gap_type(val: str) -> str:
+    s = _strip_tw_prefix(val).strip()
+    if "僅申報" in s:
+        return "無附表用途禁令（待檢視）"
+    return s
+
+
 def _sanitize_use_gap_diff(diff: dict | None) -> dict | None:
     if not isinstance(diff, dict):
         return None
     cleaned = copy.deepcopy(diff)
     for key in ("conc_gap_note", "policy_review_note"):
         if cleaned.get(key):
-            cleaned[key] = _strip_tw_prefix(cleaned[key])
+            cleaned[key] = _sanitize_gap_prose(cleaned[key])
     gaps = cleaned.get("suspected_gaps")
     if isinstance(gaps, list):
         for g in gaps:
@@ -161,9 +186,11 @@ def _sanitize_use_gap_diff(diff: dict | None) -> dict | None:
                 continue
             raw_tw_id = str(g.get("tw_id") or "").strip()
             g["display_id"] = _format_compact_tw_id(raw_tw_id)
+            if g.get("gap_type"):
+                g["gap_type"] = _sanitize_gap_type(g["gap_type"])
             for key in ("intl_measure", "tw_current_rule", "analysis"):
                 if g.get(key):
-                    g[key] = _strip_tw_prefix(g[key])
+                    g[key] = _sanitize_gap_prose(g[key])
     return cleaned
 
 
