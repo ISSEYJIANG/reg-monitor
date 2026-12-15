@@ -205,6 +205,7 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
                 "control_conc": sub.get("control_conc", ""),
                 "regulatory_mode": sub.get("regulatory_mode", ""),
                 "matched_cas": id_to_cas.get(sid, []),
+                "cas_list": list(sub.get("cas_list") or [])[:6],
             }
         )
 
@@ -271,6 +272,142 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
         "group_tw_coverage": group_tw_coverage,
         "inter_ministerial_alerts": inter_ministerial_alerts,
     }
+
+
+def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]:
+    """依臺灣列管編號 / CAS / 化學家族彙整跨國動態，供「依物質」視圖與靜態輸出使用。"""
+    subs_by_id: dict = {
+        str(s.get("id", "")).strip(): s
+        for s in (tw_baseline.get("substances") or [])
+        if isinstance(s, dict) and s.get("id")
+    }
+    status_rank = {"UNLISTED_PRIORITY": 0, "LISTED_NEW_ACTION": 1, "GROUP_OR_NO_CAS": 2}
+    groups: dict[str, dict] = {}
+
+    def _upsert(g_key: str, init_meta: dict, rec_idx: int, rec: dict, rec_status: str) -> None:
+        g = groups.get(g_key)
+        if g is None:
+            g = {
+                **init_meta,
+                "group_key": g_key,
+                "highest_status": rec_status,
+                "record_indices": [],
+                "sources": [],
+                "latest_pub_date": "",
+            }
+            groups[g_key] = g
+        if status_rank.get(rec_status, 2) < status_rank.get(g["highest_status"], 2):
+            g["highest_status"] = rec_status
+        if rec_idx not in g["record_indices"]:
+            g["record_indices"].append(rec_idx)
+        src = str(rec.get("source") or "").strip()
+        if src and src not in g["sources"]:
+            g["sources"].append(src)
+        pub = str(rec.get("eff_date") or "").strip()
+        if pub and pub > g["latest_pub_date"]:
+            g["latest_pub_date"] = pub
+
+    for idx, rec in enumerate(records):
+        gap = rec.get("tw_gap_assessment") if isinstance(rec.get("tw_gap_assessment"), dict) else {}
+        status = str(gap.get("status") or "GROUP_OR_NO_CAS")
+        matched_subs = gap.get("tw_matched_substances") or []
+        unmatched_cas = gap.get("unmatched_cas") or []
+        chem_groups = rec.get("chemical_group") or []
+
+        for s in matched_subs:
+            sid = str(s.get("id") or "").strip()
+            if not sid:
+                continue
+            full_s = subs_by_id.get(sid) or s
+            cas_list = list(dict.fromkeys(list(s.get("matched_cas") or []) + list(full_s.get("cas_list") or [])[:4]))
+            _upsert(
+                f"tw:{sid}",
+                {
+                    "group_type": "listed",
+                    "tw_id": sid,
+                    "cas_list": cas_list,
+                    "chinese_name": str(full_s.get("chinese_name") or s.get("chinese_name") or sid),
+                    "english_name": str(full_s.get("english_name") or s.get("english_name") or ""),
+                    "regulatory_tier": str(full_s.get("regulatory_tier") or s.get("regulatory_tier") or ""),
+                    "regulatory_mode": str(full_s.get("regulatory_mode") or s.get("regulatory_mode") or ""),
+                    "control_conc": str(full_s.get("control_conc") or s.get("control_conc") or ""),
+                },
+                idx,
+                rec,
+                "LISTED_NEW_ACTION",
+            )
+
+        if status == "UNLISTED_PRIORITY" and unmatched_cas:
+            if len(unmatched_cas) <= 5:
+                for cas in unmatched_cas:
+                    _upsert(
+                        f"cas:{cas}",
+                        {
+                            "group_type": "unlisted",
+                            "tw_id": "",
+                            "cas_list": [cas],
+                            "chinese_name": str(rec.get("title") or f"未列管物質 ({cas})")[:48],
+                            "english_name": "",
+                            "regulatory_tier": "國內未列管（優先評估標的）",
+                            "regulatory_mode": "",
+                            "control_conc": "—",
+                        },
+                        idx,
+                        rec,
+                        "UNLISTED_PRIORITY",
+                    )
+            else:
+                batch_key = f"unlisted_batch:{unmatched_cas[0]}:{len(unmatched_cas)}"
+                _upsert(
+                    batch_key,
+                    {
+                        "group_type": "unlisted",
+                        "tw_id": "",
+                        "cas_list": list(unmatched_cas),
+                        "chinese_name": str(rec.get("title") or "未列管多物質批次")[:56],
+                        "english_name": "",
+                        "regulatory_tier": f"國內未列管（多 CAS 群組・共 {len(unmatched_cas)} 組）",
+                        "regulatory_mode": "",
+                        "control_conc": "—",
+                    },
+                    idx,
+                    rec,
+                    "UNLISTED_PRIORITY",
+                )
+        elif status == "GROUP_OR_NO_CAS" and chem_groups:
+            for grp_name in chem_groups:
+                _upsert(
+                    f"family:{grp_name}",
+                    {
+                        "group_type": "family",
+                        "tw_id": "",
+                        "cas_list": [],
+                        "chinese_name": grp_name,
+                        "english_name": "化學家族群組（未附單一 CAS）",
+                        "regulatory_tier": f"國內同家族現行列管 {len((tw_baseline.get('group_index') or {}).get(grp_name) or [])} 筆",
+                        "regulatory_mode": "",
+                        "control_conc": "依個別公告",
+                    },
+                    idx,
+                    rec,
+                    "GROUP_OR_NO_CAS",
+                )
+
+    out: list[dict] = []
+    for g in groups.values():
+        g["record_count"] = len(g["record_indices"])
+        g["source_count"] = len(g["sources"])
+        out.append(g)
+
+    out.sort(
+        key=lambda x: (
+            status_rank.get(x["highest_status"], 2),
+            -x["record_count"],
+            -(int(x["latest_pub_date"].replace("-", "")) if len(x["latest_pub_date"]) == 10 else -1),
+            x["chinese_name"],
+        )
+    )
+    return out
 
 ISO_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 
@@ -1352,6 +1489,7 @@ def build() -> None:
     last_run_log = LOG_PATH.read_text(encoding="utf-8").strip() if LOG_PATH.exists() else ""
     health_summary = build_health_summary(sources_out, raw_health, last_updated)
 
+    substance_groups = build_substance_groups(records, tw_baseline)
     baseline_meta = tw_baseline.get("metadata") if isinstance(tw_baseline.get("metadata"), dict) else {}
     baseline_stats = baseline_meta.get("stats") if isinstance(baseline_meta.get("stats"), dict) else {}
     tw_gap_summary = {
@@ -1363,6 +1501,9 @@ def build() -> None:
         ),
         "group_or_no_cas_count": sum(
             1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "GROUP_OR_NO_CAS"
+        ),
+        "unique_listed_substances_hit": sum(
+            1 for g in substance_groups if g.get("group_type") == "listed"
         ),
         "baseline_version": str(baseline_meta.get("schema_version") or ""),
         "baseline_generated_at": str(baseline_meta.get("generated_at") or ""),
@@ -1376,6 +1517,7 @@ def build() -> None:
         "last_run_log": last_run_log,
         "health_summary": health_summary,
         "tw_gap_summary": tw_gap_summary,
+        "substance_groups": substance_groups,
         "categories": [
             {"name": n, "color": c, "desc": d} for n, c, d in CATEGORIES_META
         ],
