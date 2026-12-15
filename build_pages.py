@@ -1,5 +1,6 @@
 """將最新法規監測資料（sources.json / site_state.json / archive.csv）建置為 GitHub Pages 靜態資料檔與 PDF 摘要報表。"""
 
+import copy
 import csv
 import json
 import logging
@@ -139,6 +140,33 @@ def _has_permitted_clause(sub: dict) -> bool:
     return isinstance(items, list) and len(items) > 0
 
 
+TW_ID_INLINE_RE = re.compile(r"(?<![A-Za-z0-9])(?:TOX|CON)-([A-Z]?\d{3}-\d{2})(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def _strip_tw_prefix(val: str) -> str:
+    return TW_ID_INLINE_RE.sub(r"\1", str(val or ""))
+
+
+def _sanitize_use_gap_diff(diff: dict | None) -> dict | None:
+    if not isinstance(diff, dict):
+        return None
+    cleaned = copy.deepcopy(diff)
+    for key in ("conc_gap_note", "policy_review_note"):
+        if cleaned.get(key):
+            cleaned[key] = _strip_tw_prefix(cleaned[key])
+    gaps = cleaned.get("suspected_gaps")
+    if isinstance(gaps, list):
+        for g in gaps:
+            if not isinstance(g, dict):
+                continue
+            raw_tw_id = str(g.get("tw_id") or "").strip()
+            g["display_id"] = _format_compact_tw_id(raw_tw_id)
+            for key in ("intl_measure", "tw_current_rule", "analysis"):
+                if g.get(key):
+                    g[key] = _strip_tw_prefix(g[key])
+    return cleaned
+
+
 def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dict:
     """純標準函式庫版本之第一層 100% 確定性國內落差比對（不依賴第三方套件，確保 GitHub Pages 建置穩定）。"""
     baseline = tw_baseline if isinstance(tw_baseline, dict) else {}
@@ -222,7 +250,7 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
                 "series_no": sub.get("series_no", ""),
                 "chinese_name": sub.get("chinese_name", ""),
                 "english_name": sub.get("english_name", ""),
-                "regulatory_tier": sub.get("regulatory_tier", ""),
+                "regulatory_tier": _compact_regulatory_tier(sub.get("regulatory_tier", "")),
                 "regulatory_tier_compact": _compact_regulatory_tier(sub.get("regulatory_tier", "")),
                 "control_conc": sub.get("control_conc", ""),
                 "regulatory_mode": sub.get("regulatory_mode", ""),
@@ -244,11 +272,15 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
             grp_subs.append(
                 {
                     "id": sid,
+                    "display_id": _format_compact_tw_id(sid),
                     "chinese_name": sub.get("chinese_name", ""),
                     "english_name": sub.get("english_name", ""),
-                    "regulatory_tier": sub.get("regulatory_tier", ""),
+                    "regulatory_tier": _compact_regulatory_tier(sub.get("regulatory_tier", "")),
+                    "regulatory_tier_compact": _compact_regulatory_tier(sub.get("regulatory_tier", "")),
                     "control_conc": sub.get("control_conc", ""),
                     "regulatory_mode": sub.get("regulatory_mode", ""),
+                    "has_prohibited_uses": _has_prohibited_clause(sub),
+                    "has_permitted_uses": _has_permitted_clause(sub),
                     "cas_count": len(sub.get("cas_list") or []),
                 }
             )
@@ -375,7 +407,7 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                             "cas_list": [cas],
                             "chinese_name": str(rec.get("title") or f"未列管物質 ({cas})")[:48],
                             "english_name": "",
-                            "regulatory_tier": "國內未列管（優先評估標的）",
+                            "regulatory_tier": "國內未列管（未列管候選）",
                             "regulatory_mode": "",
                             "control_conc": "—",
                         },
@@ -1140,8 +1172,8 @@ def generate_pdf_report(
     )
     yellow_cat_style = FontFace(
         emphasis="BOLD",
-        color=(133, 77, 14),  # #854D0E
-        fill_color=(254, 240, 138),  # #FEF08A
+        color=(120, 96, 38),  # #786026
+        fill_color=(250, 246, 234),  # #FAF6EA
     )
 
     col_widths = (43, 76, 33, 121)  # 總寬 273mm
@@ -1340,7 +1372,7 @@ def build() -> None:
             intl_restricted_uses = [str(u).strip() for u in (p2_entry.get("intl_restricted_uses") or []) if str(u).strip()]
             intl_use_tags = [str(t).strip() for t in (p2_entry.get("intl_use_tags") or []) if str(t).strip()]
             intl_limits = p2_entry.get("intl_limits") if p2_entry.get("intl_limits") else None
-            use_gap_diff = p2_entry.get("use_gap_diff") if isinstance(p2_entry.get("use_gap_diff"), dict) else None
+            use_gap_diff = _sanitize_use_gap_diff(p2_entry.get("use_gap_diff")) if isinstance(p2_entry.get("use_gap_diff"), dict) else None
 
             if tw_baseline:
                 tw_gap_assessment = evaluate_tw_gap_deterministic(
