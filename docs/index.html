@@ -4881,7 +4881,20 @@
       return Number(n || 0).toLocaleString("zh-TW");
     }
 
-    function getTodayStr() {
+    function extractIsoDate(val) {
+      const m = String(val || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return "";
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+        return "";
+      }
+      return `${m[1]}-${m[2]}-${m[3]}`;
+    }
+
+    function getBrowserTodayStr() {
       const d = new Date();
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -4889,29 +4902,45 @@
       return `${y}-${m}-${day}`;
     }
 
-    function getCutoffStr(days) {
-      const d = new Date();
-      d.setDate(d.getDate() - days);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+    function getAnchorDateStr() {
+      return (
+        extractIsoDate(DATA?.last_updated) ||
+        extractIsoDate(DATA?.generated_at) ||
+        getBrowserTodayStr()
+      );
     }
 
-    function getSafePastIso(val, todayStr) {
-      const s = String(val || "").trim().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
-      return s > todayStr ? "" : s;
+    function shiftIsoDate(isoDate, deltaDays) {
+      const valid = extractIsoDate(isoDate);
+      if (!valid) return "";
+      const [y, mo, d] = valid.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      dt.setUTCDate(dt.getUTCDate() + Number(deltaDays || 0));
+      const ry = dt.getUTCFullYear();
+      const rm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const rd = String(dt.getUTCDate()).padStart(2, "0");
+      return `${ry}-${rm}-${rd}`;
     }
 
-    function getRecordSortDate(r, todayStr = getTodayStr()) {
-      const pubIso = getSafePastIso(r?.page_updated, todayStr);
+    function getCutoffStr(days, anchorStr = getAnchorDateStr()) {
+      const span = Math.max(1, Number(days) || 1);
+      return shiftIsoDate(anchorStr, -(span - 1));
+    }
+
+    function getSafePastIso(val, anchorStr = getAnchorDateStr()) {
+      const s = extractIsoDate(val);
+      if (!s) return "";
+      return s > anchorStr ? "" : s;
+    }
+
+    function getRecordSortDate(r, anchorStr = getAnchorDateStr()) {
+      const pubIso = getSafePastIso(r?.page_updated, anchorStr);
       if (pubIso) return pubIso;
-      const seenIso = getSafePastIso(r?.first_seen, todayStr);
+      const seenIso = getSafePastIso(r?.first_seen, anchorStr);
       if (seenIso) return seenIso;
-      const effIso = getSafePastIso(r?.eff_date, todayStr);
+      const effIso = getSafePastIso(r?.eff_date, anchorStr);
       if (effIso) return effIso;
-      const crawlIso = getSafePastIso(r?.crawl_time, todayStr);
+      const crawlIso = getSafePastIso(r?.crawl_time, anchorStr);
       if (crawlIso) return crawlIso;
       return "";
     }
@@ -4942,7 +4971,7 @@
     function sortRecordsThreeTier(rows) {
       const catOrder = new Map((DATA?.categories || []).map((c, idx) => [c.name, idx]));
       const fallbackIdx = (DATA?.categories || []).length;
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       return rows.slice().sort((a, b) => {
         // 1. 風險色系：紅色警示置頂，黃色關注在後
         const colorDiff = (a.color === "red" ? 0 : 1) - (b.color === "red" ? 0 : 1);
@@ -4953,9 +4982,9 @@
         const catB = catOrder.has(b.sub_category) ? catOrder.get(b.sub_category) : fallbackIdx;
         if (catA !== catB) return catA - catB;
 
-        // 3. 同分類內依發布／首次巡查日期由新到舊（嚴格不得超過今日）
-        const strA = getRecordSortDate(a, todayStr);
-        const strB = getRecordSortDate(b, todayStr);
+        // 3. 同分類內依發布／首次巡查日期由新到舊（嚴格不得超過最後巡查基準日）
+        const strA = getRecordSortDate(a, anchorStr);
+        const strB = getRecordSortDate(b, anchorStr);
         const dateA = strA.length === 10 ? Number(strA.replace(/-/g, "")) : -1;
         const dateB = strB.length === 10 ? Number(strB.replace(/-/g, "")) : -1;
         if (dateA !== dateB) return dateB - dateA;
@@ -5002,9 +5031,9 @@
       const seqBadge = opts.seq != null
         ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
         : "";
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
-      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
       const pubDate = esc((!rawPub || isFuturePub) ? "未標註" : rawPub);
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
       const effBadge = effDateRaw
@@ -5248,11 +5277,11 @@
       if (rangeKey === "all") {
         return rows.slice();
       }
-      const todayStr = getTodayStr();
-      const cutoff = getCutoffStr(Number(rangeKey));
+      const anchorStr = getAnchorDateStr();
+      const cutoff = getCutoffStr(Number(rangeKey), anchorStr);
       return rows.filter((r) => {
-        const d = getRecordSortDate(r, todayStr);
-        return !d || (d >= cutoff && d <= todayStr);
+        const d = getRecordSortDate(r, anchorStr);
+        return Boolean(d) && d >= cutoff && d <= anchorStr;
       });
     }
 
@@ -5804,16 +5833,21 @@
 
       const { rows7d, rows30d, rowsAll, activeRows } = filteredData || getFilteredData();
 
+      const anchorStr = getAnchorDateStr();
+      const cutoff7 = getCutoffStr(7, anchorStr);
+      const cutoff30 = getCutoffStr(30, anchorStr);
       const tab7Btn = document.getElementById("tab-7d-btn");
       const tab30Btn = document.getElementById("tab-30d-btn");
       const tabAllBtn = document.getElementById("tab-all-btn");
       if (tab7Btn) {
         tab7Btn.textContent = `近 7 天（${fmtNum(rows7d.length)} 筆）`;
+        tab7Btn.title = `以最後巡查日為基準：${cutoff7} ～ ${anchorStr}（含當日共 7 天，不含無日期紀錄）`;
         tab7Btn.classList.toggle("active", state.timeRange === "7");
         tab7Btn.setAttribute("aria-selected", String(state.timeRange === "7"));
       }
       if (tab30Btn) {
         tab30Btn.textContent = `近 30 天（${fmtNum(rows30d.length)} 筆）`;
+        tab30Btn.title = `以最後巡查日為基準：${cutoff30} ～ ${anchorStr}（含當日共 30 天，不含無日期紀錄）`;
         tab30Btn.classList.toggle("active", state.timeRange === "30");
         tab30Btn.setAttribute("aria-selected", String(state.timeRange === "30"));
       }
@@ -6141,13 +6175,13 @@
 
       const rows = radarData.activeRows.slice();
 
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       rows.sort((a, b) => {
         const ra = (GAP_STATUS_META[getRecordGapObj(a).status] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
         const rb = (GAP_STATUS_META[getRecordGapObj(b).status] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
         if (ra !== rb) return ra - rb;
-        const da = getRecordSortDate(a, todayStr);
-        const db = getRecordSortDate(b, todayStr);
+        const da = getRecordSortDate(a, anchorStr);
+        const db = getRecordSortDate(b, anchorStr);
         if (da !== db) return db.localeCompare(da);
         return String(b.crawl_time || "").localeCompare(String(a.crawl_time || ""));
       });
@@ -6183,12 +6217,12 @@
       }
 
       if (state.radarViewMode === "substances") {
-        const subGroups = buildFilteredSubstanceGroups(rows, todayStr);
+        const subGroups = buildFilteredSubstanceGroups(rows, anchorStr);
         const matchSummary = document.getElementById("radar-match-summary");
         if (matchSummary) {
           matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：彙整為 ${fmtNum(subGroups.length)} 組物質／家族（涵蓋 ${fmtNum(rows.length)} 筆跨國動態）`;
         }
-        listEl.innerHTML = renderSubstanceRollupHtml(subGroups, todayStr);
+        listEl.innerHTML = renderSubstanceRollupHtml(subGroups, anchorStr);
         return;
       }
 
@@ -6201,7 +6235,7 @@
         const gap = getRecordGapObj(r);
         const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.GROUP_OR_NO_CAS;
         const rawPub = String(r.page_updated || "").trim();
-        const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+        const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
         const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
         const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
         const matchedSet = new Set(gap.matched_cas);
@@ -6260,7 +6294,7 @@
       }).join("");
     }
 
-    function buildFilteredSubstanceGroups(rows, todayStr) {
+    function buildFilteredSubstanceGroups(rows, anchorStr = getAnchorDateStr()) {
       const groupMap = new Map();
       const upsert = (key, initMeta, r, status) => {
         let g = groupMap.get(key);
@@ -6284,7 +6318,7 @@
           g.records.push(r);
         }
         if (r.source) g.sources.add(r.source);
-        const dt = getRecordSortDate(r, todayStr);
+        const dt = getRecordSortDate(r, anchorStr);
         if (dt && dt > g.latestDate) g.latestDate = dt;
       };
 
@@ -6386,7 +6420,7 @@
 
       const list = [...groupMap.values()];
       list.forEach((g) => {
-        g.records.sort((a, b) => getRecordSortDate(b, todayStr).localeCompare(getRecordSortDate(a, todayStr)));
+        g.records.sort((a, b) => getRecordSortDate(b, anchorStr).localeCompare(getRecordSortDate(a, anchorStr)));
       });
       list.sort((a, b) => {
         const ra = (GAP_STATUS_META[a.highestStatus] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
@@ -6399,7 +6433,7 @@
       return list;
     }
 
-    function renderSubstanceRollupHtml(subGroups, todayStr) {
+    function renderSubstanceRollupHtml(subGroups, anchorStr = getAnchorDateStr()) {
       return subGroups.map((g) => {
         const meta = GAP_STATUS_META[g.highestStatus] || GAP_STATUS_META.GROUP_OR_NO_CAS;
         const isExpanded = state.expandedSubGroups.has(g.key);
@@ -6414,7 +6448,7 @@
 
         const recItemsHtml = g.records.map((r) => {
           const rawPub = String(r.page_updated || "").trim();
-          const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+          const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
           const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
           const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
           return `
@@ -6498,9 +6532,9 @@
       if (!r) return;
       const gap = getRecordGapObj(r);
       const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.GROUP_OR_NO_CAS;
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
-      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
       const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
 
