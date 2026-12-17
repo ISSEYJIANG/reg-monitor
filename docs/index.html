@@ -3422,6 +3422,20 @@
       font-weight: 600;
     }
 
+    .gap-pill-btn.gap-blue {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .pill-group-case {
+      background: var(--unlisted-bg);
+      border-color: var(--unlisted-border);
+      color: var(--unlisted-text);
+      font-weight: 600;
+    }
+
     .gap-dot {
       display: inline-block;
       width: 7px;
@@ -3433,6 +3447,7 @@
     .gap-dot-red { background: var(--unlisted-accent); }
     .gap-dot-yellow { background: var(--risk-yellow); }
     .gap-dot-gray { background: var(--text-dim); }
+    .gap-dot-blue { background: var(--accent); }
 
     /* Phase 2: TW Gap Radar Workbench */
     .radar-workspace {
@@ -3673,9 +3688,42 @@
 
     .radar-filter-row {
       display: grid;
-      grid-template-columns: minmax(240px, 1.8fr) repeat(2, minmax(170px, 1fr));
+      grid-template-columns: minmax(220px, 1.5fr) minmax(195px, 1fr) auto minmax(160px, 0.9fr);
       gap: 10px;
       align-items: center;
+    }
+
+    .radar-delib-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-body);
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .radar-delib-pill:hover {
+      border-color: var(--accent-border);
+      background: var(--bg-control-hover);
+      color: var(--accent-text);
+    }
+
+    .radar-delib-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      box-shadow: 0 0 0 1px var(--accent-border);
     }
 
     .radar-filter-foot {
@@ -3734,6 +3782,7 @@
     .radar-case-card.status-red { border-left: 3px solid var(--unlisted-accent); }
     .radar-case-card.status-yellow { border-left: 3px solid var(--risk-yellow); }
     .radar-case-card.status-gray { border-left: 3px solid var(--text-dim); }
+    .radar-case-card.status-blue { border-left: 3px solid var(--accent); }
 
     .radar-case-top {
       display: flex;
@@ -4074,6 +4123,7 @@
     .sub-rollup-card.status-red { border-left: 3px solid var(--unlisted-accent); }
     .sub-rollup-card.status-yellow { border-left: 3px solid var(--risk-yellow); }
     .sub-rollup-card.status-gray { border-left: 3px solid var(--text-dim); }
+    .sub-rollup-card.status-blue { border-left: 3px solid var(--accent); }
 
     .sub-rollup-card.expanded {
       border-color: var(--accent-border);
@@ -4473,8 +4523,8 @@
         </button>
         <button id="ws-tab-radar" class="workspace-tab-btn" type="button" role="tab" aria-selected="false" data-ws-tab="radar">
           <span>國內落差對照</span>
-          <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="目前篩選條件下｜國際已管・國內未列管候選">未列管候選 0</span>
-          <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="目前篩選條件下｜國內已管・國際有新動態">已管新動態 0</span>
+          <span id="ws-tab-radar-red" class="ws-tab-pill ws-tab-pill-red" title="目前篩選條件下｜第一級：核心公約決議・優先評估">公約決議 0</span>
+          <span id="ws-tab-radar-yel" class="ws-tab-pill ws-tab-pill-yellow" title="目前篩選條件下｜第二級：美歐已管動態・用途限值覆核">美歐覆核 0</span>
         </button>
       </div>
 
@@ -4632,11 +4682,16 @@
               <button id="radar-keyword-clear" class="search-clear-btn" type="button" title="清除關鍵字" aria-label="清除關鍵字">✕</button>
             </div>
             <select id="radar-status-filter" class="filter-control" aria-label="落差狀態篩選">
-              <option value="all">全部落差狀態</option>
-              <option value="UNLISTED_PRIORITY">國際已管・國內未列管</option>
-              <option value="LISTED_NEW_ACTION">國內已管・國際有新動態</option>
-              <option value="GROUP_OR_NO_CAS">群組／未帶單一 CAS</option>
+              <option value="all">實質管制聚焦（前三大卡）</option>
+              <option value="CONVENTION_ADOPTED">第一級：核心公約決議・優先評估</option>
+              <option value="US_EU_LISTED_REVIEW">第二級：美歐已管動態・用途限值覆核</option>
+              <option value="OTHER_REGULATIONS_WATCH">第三級：各國與美歐新增管制・情報備查</option>
+              <option value="CONVENTION_DELIBERATION">公約審議中／程序動態</option>
             </select>
+            <button id="radar-deliberation-pill" type="button" class="radar-delib-pill" data-radar-kpi="CONVENTION_DELIBERATION" aria-pressed="false" title="點擊展開或收合斯德哥爾摩／水俣公約之審議中與程序性公告">
+              <span class="gap-dot gap-dot-blue" aria-hidden="true"></span>
+              <span id="radar-deliberation-pill-text">公約審議中／程序動態（0 筆）</span>
+            </button>
             <select id="radar-group-filter" class="filter-control" aria-label="化學家族篩選">
               <option value="all">全部化學家族</option>
             </select>
@@ -4723,29 +4778,37 @@
     let RECORD_INDEX_MAP = new Map();
 
     const GAP_STATUS_META = {
-      UNLISTED_PRIORITY: {
-        shortLabel: "未列管候選",
-        fullLabel: "國際已管・國內未列管",
+      CONVENTION_ADOPTED: {
+        shortLabel: "公約決議",
+        fullLabel: "核心公約決議・優先評估",
         dotClass: "gap-dot-red",
         pillClass: "gap-red",
         cardClass: "status-red",
         rank: 0,
       },
-      LISTED_NEW_ACTION: {
-        shortLabel: "已管新動態",
-        fullLabel: "國內已管・國際有新動態",
+      US_EU_LISTED_REVIEW: {
+        shortLabel: "美歐覆核",
+        fullLabel: "美歐已管動態・用途限值覆核",
         dotClass: "gap-dot-yellow",
         pillClass: "gap-yellow",
         cardClass: "status-yellow",
         rank: 1,
       },
-      GROUP_OR_NO_CAS: {
-        shortLabel: "群組／無CAS",
-        fullLabel: "群組／未帶單一 CAS 案件",
+      OTHER_REGULATIONS_WATCH: {
+        shortLabel: "各國情報",
+        fullLabel: "各國與美歐新增管制・情報備查",
         dotClass: "gap-dot-gray",
         pillClass: "gap-gray",
         cardClass: "status-gray",
         rank: 2,
+      },
+      CONVENTION_DELIBERATION: {
+        shortLabel: "公約審議中",
+        fullLabel: "公約審議中／程序動態",
+        dotClass: "gap-dot-blue",
+        pillClass: "gap-blue",
+        cardClass: "status-blue",
+        rank: 3,
       },
     };
 
@@ -4810,8 +4873,8 @@
       const blStats = (BASELINE && BASELINE.metadata && BASELINE.metadata.stats) || {};
       const gapSummary = (DATA && DATA.tw_gap_summary) || {};
       const subs = (BASELINE && Array.isArray(BASELINE.substances)) ? BASELINE.substances : [];
-      const toxicFromSubs = subs.filter((s) => String(s.id || "").toUpperCase().startsWith("TOX-")).length;
-      const concernFromSubs = subs.filter((s) => String(s.id || "").toUpperCase().startsWith("CON-")).length;
+      const toxicFromSubs = subs.filter((s) => s.category === "毒性化學物質").length;
+      const concernFromSubs = subs.filter((s) => s.category === "關注化學物質").length;
       const totalSubstances = Number(blStats.total_substances || subs.length || gapSummary.baseline_total_substances || 0);
       const toxicCount = Number(blStats.toxic_substances || toxicFromSubs || 0);
       const concernCount = Number(blStats.concern_substances || concernFromSubs || 0);
@@ -4826,11 +4889,19 @@
 
     function getRecordGapObj(r) {
       const g = (r && typeof r.tw_gap_assessment === "object" && r.tw_gap_assessment) ? r.tw_gap_assessment : {};
-      const status = GAP_STATUS_META[g.status] ? g.status : "GROUP_OR_NO_CAS";
+      const status = GAP_STATUS_META[g.status] ? g.status : "OTHER_REGULATIONS_WATCH";
+      const matchedCas = Array.isArray(g.matched_cas) ? g.matched_cas : [];
+      const casArr = Array.isArray(r?.mentioned_cas) ? r.mentioned_cas : [];
+      const grpArr = Array.isArray(r?.chemical_group) ? r.chemical_group : [];
+      const isGroupCase = typeof g.is_group_case === "boolean"
+        ? g.is_group_case
+        : (casArr.length === 0 || (grpArr.length > 0 && matchedCas.length === 0));
       return {
         status,
         status_label: g.status_label || GAP_STATUS_META[status].fullLabel,
-        matched_cas: Array.isArray(g.matched_cas) ? g.matched_cas : [],
+        is_group_case: isGroupCase,
+        match_basis: g.match_basis || (matchedCas.length ? "cas" : "none"),
+        matched_cas: matchedCas,
         unmatched_cas: Array.isArray(g.unmatched_cas) ? g.unmatched_cas : [],
         tw_matched_ids: Array.isArray(g.tw_matched_ids) ? g.tw_matched_ids : [],
         tw_matched_substances: Array.isArray(g.tw_matched_substances) ? g.tw_matched_substances : [],
@@ -4839,12 +4910,18 @@
       };
     }
 
+    function buildGroupCaseTagHtml(r, gapObj = null) {
+      const gap = gapObj || getRecordGapObj(r);
+      if (!gap.is_group_case) return "";
+      return `<span class="meta-pill pill-group-case" title="化學家族或未帶單一 CAS 編號案件">群組案件</span>`;
+    }
+
     function buildGapPillHtml(r) {
       const gap = getRecordGapObj(r);
-      const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.GROUP_OR_NO_CAS;
+      const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH;
       const recId = r && r._recId != null ? r._recId : "";
       const tip = `臺灣《毒管法》國內落差：${meta.fullLabel}（點擊開啟左右對照抽屜）`;
-      return `<button type="button" class="gap-pill-btn ${meta.pillClass} js-open-gap-drawer" data-rec-id="${esc(recId)}" title="${esc(tip)}"><span class="gap-dot ${meta.dotClass}" aria-hidden="true"></span><span>${esc(meta.shortLabel)}</span></button>`;
+      return `<button type="button" class="gap-pill-btn ${meta.pillClass} js-open-gap-drawer" data-rec-id="${esc(recId)}" title="${esc(tip)}"><span class="gap-dot ${meta.dotClass}" aria-hidden="true"></span><span>${esc(meta.shortLabel)}</span></button>${buildGroupCaseTagHtml(r, gap)}`;
     }
 
     function isPfasRecord(r) {
@@ -4881,7 +4958,20 @@
       return Number(n || 0).toLocaleString("zh-TW");
     }
 
-    function getTodayStr() {
+    function extractIsoDate(val) {
+      const m = String(val || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return "";
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+        return "";
+      }
+      return `${m[1]}-${m[2]}-${m[3]}`;
+    }
+
+    function getBrowserTodayStr() {
       const d = new Date();
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -4889,29 +4979,45 @@
       return `${y}-${m}-${day}`;
     }
 
-    function getCutoffStr(days) {
-      const d = new Date();
-      d.setDate(d.getDate() - days);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+    function getAnchorDateStr() {
+      return (
+        extractIsoDate(DATA?.last_updated) ||
+        extractIsoDate(DATA?.generated_at) ||
+        getBrowserTodayStr()
+      );
     }
 
-    function getSafePastIso(val, todayStr) {
-      const s = String(val || "").trim().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
-      return s > todayStr ? "" : s;
+    function shiftIsoDate(isoDate, deltaDays) {
+      const valid = extractIsoDate(isoDate);
+      if (!valid) return "";
+      const [y, mo, d] = valid.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      dt.setUTCDate(dt.getUTCDate() + Number(deltaDays || 0));
+      const ry = dt.getUTCFullYear();
+      const rm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+      const rd = String(dt.getUTCDate()).padStart(2, "0");
+      return `${ry}-${rm}-${rd}`;
     }
 
-    function getRecordSortDate(r, todayStr = getTodayStr()) {
-      const pubIso = getSafePastIso(r?.page_updated, todayStr);
+    function getCutoffStr(days, anchorStr = getAnchorDateStr()) {
+      const span = Math.max(1, Number(days) || 1);
+      return shiftIsoDate(anchorStr, -(span - 1));
+    }
+
+    function getSafePastIso(val, anchorStr = getAnchorDateStr()) {
+      const s = extractIsoDate(val);
+      if (!s) return "";
+      return s > anchorStr ? "" : s;
+    }
+
+    function getRecordSortDate(r, anchorStr = getAnchorDateStr()) {
+      const pubIso = getSafePastIso(r?.page_updated, anchorStr);
       if (pubIso) return pubIso;
-      const seenIso = getSafePastIso(r?.first_seen, todayStr);
+      const seenIso = getSafePastIso(r?.first_seen, anchorStr);
       if (seenIso) return seenIso;
-      const effIso = getSafePastIso(r?.eff_date, todayStr);
+      const effIso = getSafePastIso(r?.eff_date, anchorStr);
       if (effIso) return effIso;
-      const crawlIso = getSafePastIso(r?.crawl_time, todayStr);
+      const crawlIso = getSafePastIso(r?.crawl_time, anchorStr);
       if (crawlIso) return crawlIso;
       return "";
     }
@@ -4942,7 +5048,7 @@
     function sortRecordsThreeTier(rows) {
       const catOrder = new Map((DATA?.categories || []).map((c, idx) => [c.name, idx]));
       const fallbackIdx = (DATA?.categories || []).length;
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       return rows.slice().sort((a, b) => {
         // 1. 風險色系：紅色警示置頂，黃色關注在後
         const colorDiff = (a.color === "red" ? 0 : 1) - (b.color === "red" ? 0 : 1);
@@ -4953,9 +5059,9 @@
         const catB = catOrder.has(b.sub_category) ? catOrder.get(b.sub_category) : fallbackIdx;
         if (catA !== catB) return catA - catB;
 
-        // 3. 同分類內依發布／首次巡查日期由新到舊（嚴格不得超過今日）
-        const strA = getRecordSortDate(a, todayStr);
-        const strB = getRecordSortDate(b, todayStr);
+        // 3. 同分類內依發布／首次巡查日期由新到舊（嚴格不得超過最後巡查基準日）
+        const strA = getRecordSortDate(a, anchorStr);
+        const strB = getRecordSortDate(b, anchorStr);
         const dateA = strA.length === 10 ? Number(strA.replace(/-/g, "")) : -1;
         const dateB = strB.length === 10 ? Number(strB.replace(/-/g, "")) : -1;
         if (dateA !== dateB) return dateB - dateA;
@@ -5002,9 +5108,9 @@
       const seqBadge = opts.seq != null
         ? `<span class="meta-pill pill-seq" title="目前列表序號">#${fmtNum(opts.seq)}</span>`
         : "";
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
-      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
       const pubDate = esc((!rawPub || isFuturePub) ? "未標註" : rawPub);
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
       const effBadge = effDateRaw
@@ -5248,11 +5354,11 @@
       if (rangeKey === "all") {
         return rows.slice();
       }
-      const todayStr = getTodayStr();
-      const cutoff = getCutoffStr(Number(rangeKey));
+      const anchorStr = getAnchorDateStr();
+      const cutoff = getCutoffStr(Number(rangeKey), anchorStr);
       return rows.filter((r) => {
-        const d = getRecordSortDate(r, todayStr);
-        return !d || (d >= cutoff && d <= todayStr);
+        const d = getRecordSortDate(r, anchorStr);
+        return Boolean(d) && d >= cutoff && d <= anchorStr;
       });
     }
 
@@ -5804,16 +5910,21 @@
 
       const { rows7d, rows30d, rowsAll, activeRows } = filteredData || getFilteredData();
 
+      const anchorStr = getAnchorDateStr();
+      const cutoff7 = getCutoffStr(7, anchorStr);
+      const cutoff30 = getCutoffStr(30, anchorStr);
       const tab7Btn = document.getElementById("tab-7d-btn");
       const tab30Btn = document.getElementById("tab-30d-btn");
       const tabAllBtn = document.getElementById("tab-all-btn");
       if (tab7Btn) {
         tab7Btn.textContent = `近 7 天（${fmtNum(rows7d.length)} 筆）`;
+        tab7Btn.title = `以最後巡查日為基準：${cutoff7} ～ ${anchorStr}（含當日共 7 天，不含無日期紀錄）`;
         tab7Btn.classList.toggle("active", state.timeRange === "7");
         tab7Btn.setAttribute("aria-selected", String(state.timeRange === "7"));
       }
       if (tab30Btn) {
         tab30Btn.textContent = `近 30 天（${fmtNum(rows30d.length)} 筆）`;
+        tab30Btn.title = `以最後巡查日為基準：${cutoff30} ～ ${anchorStr}（含當日共 30 天，不含無日期紀錄）`;
         tab30Btn.classList.toggle("active", state.timeRange === "30");
         tab30Btn.setAttribute("aria-selected", String(state.timeRange === "30"));
       }
@@ -5927,7 +6038,7 @@
         return true;
       });
       const activeRows = state.radarStatus === "all"
-        ? baseRows
+        ? baseRows.filter((r) => getRecordGapObj(r).status !== "CONVENTION_DELIBERATION")
         : baseRows.filter((r) => getRecordGapObj(r).status === state.radarStatus);
       return { scoped, baseRows, activeRows };
     }
@@ -5954,27 +6065,27 @@
       const fd = filteredData || (DATA ? getFilteredData() : { activeRows: [] });
       const activeIntlCount = Array.isArray(fd.activeRows) ? fd.activeRows.length : 0;
 
-      const rd = radarData || (DATA ? getFilteredRadarData() : { activeRows: [] });
-      const activeRadarRows = Array.isArray(rd.activeRows) ? rd.activeRows : [];
-      const redCnt = activeRadarRows.filter((r) => getRecordGapObj(r).status === "UNLISTED_PRIORITY").length;
-      const yelCnt = activeRadarRows.filter((r) => getRecordGapObj(r).status === "LISTED_NEW_ACTION").length;
+      const rd = radarData || (DATA ? getFilteredRadarData() : { baseRows: [], activeRows: [] });
+      const baseRadarRows = Array.isArray(rd.baseRows) ? rd.baseRows : [];
+      const adoptedCnt = baseRadarRows.filter((r) => getRecordGapObj(r).status === "CONVENTION_ADOPTED").length;
+      const usEuCnt = baseRadarRows.filter((r) => getRecordGapObj(r).status === "US_EU_LISTED_REVIEW").length;
 
       const intlCntEl = document.getElementById("ws-tab-intl-count");
       const radRedEl = document.getElementById("ws-tab-radar-red");
       const radYelEl = document.getElementById("ws-tab-radar-yel");
-      const radarScopeDesc = `${viewLabel}（目前生效篩選結果共 ${fmtNum(activeRadarRows.length)} 筆）`;
+      const radarScopeDesc = `${viewLabel}（目前視角／條件範圍共 ${fmtNum(baseRadarRows.length)} 筆）`;
 
       if (intlCntEl) {
         intlCntEl.textContent = fmtNum(activeIntlCount);
         intlCntEl.title = `目前生效篩選結果：${viewLabel}｜${periodLabel}（共 ${fmtNum(activeIntlCount)} 筆）`;
       }
       if (radRedEl) {
-        radRedEl.textContent = `未列管候選 ${fmtNum(redCnt)}`;
-        radRedEl.title = `${radarScopeDesc}｜國際已管・國內未列管候選：${fmtNum(redCnt)} 筆`;
+        radRedEl.textContent = `公約決議 ${fmtNum(adoptedCnt)}`;
+        radRedEl.title = `${radarScopeDesc}｜第一級：核心公約決議・優先評估（${fmtNum(adoptedCnt)} 筆）`;
       }
       if (radYelEl) {
-        radYelEl.textContent = `已管新動態 ${fmtNum(yelCnt)}`;
-        radYelEl.title = `${radarScopeDesc}｜國內已管・國際有新動態：${fmtNum(yelCnt)} 筆`;
+        radYelEl.textContent = `美歐覆核 ${fmtNum(usEuCnt)}`;
+        radYelEl.title = `${radarScopeDesc}｜第二級：美歐已管動態・用途限值覆核（${fmtNum(usEuCnt)} 筆）`;
       }
     }
 
@@ -6097,39 +6208,50 @@
       syncWorkspaceTabs(null, radarData);
 
       const baseRows = radarData.baseRows;
-      const redCnt = baseRows.filter((r) => getRecordGapObj(r).status === "UNLISTED_PRIORITY").length;
-      const yelCnt = baseRows.filter((r) => getRecordGapObj(r).status === "LISTED_NEW_ACTION").length;
-      const whtCnt = baseRows.filter((r) => getRecordGapObj(r).status === "GROUP_OR_NO_CAS").length;
-      const blStats = getBaselineStats();
+      const adoptedCnt = baseRows.filter((r) => getRecordGapObj(r).status === "CONVENTION_ADOPTED").length;
+      const usEuCnt = baseRows.filter((r) => getRecordGapObj(r).status === "US_EU_LISTED_REVIEW").length;
+      const otherCnt = baseRows.filter((r) => getRecordGapObj(r).status === "OTHER_REGULATIONS_WATCH").length;
+      const delibCnt = baseRows.filter((r) => getRecordGapObj(r).status === "CONVENTION_DELIBERATION").length;
 
       const kpiGrid = document.getElementById("radar-kpi-grid");
       if (kpiGrid) {
         kpiGrid.innerHTML = `
-          <button type="button" class="radar-kpi-card ${state.radarStatus === "UNLISTED_PRIORITY" ? "active-red" : ""}" data-radar-kpi="UNLISTED_PRIORITY">
+          <button type="button" class="radar-kpi-card ${state.radarStatus === "CONVENTION_ADOPTED" ? "active-red" : ""}" data-radar-kpi="CONVENTION_ADOPTED">
             <div class="radar-kpi-head">
-              <span class="radar-kpi-title"><span class="gap-dot gap-dot-red"></span>國際已管・國內未列管</span>
-              <span class="radar-kpi-tag">未列管候選</span>
+              <span class="radar-kpi-title"><span class="gap-dot gap-dot-red"></span>核心公約決議・優先評估</span>
+              <span class="radar-kpi-tag">第一級</span>
             </div>
-            <div class="radar-kpi-num num-red">${fmtNum(redCnt)}</div>
-            <div class="radar-kpi-desc">明確帶入 CAS No. 且全數未命中臺灣《毒管法》${fmtNum(blStats.totalCas)} 組列管索引</div>
+            <div class="radar-kpi-num num-red">${fmtNum(adoptedCnt)}</div>
+            <div class="radar-kpi-desc">斯德哥爾摩／水俣定案・不分國內外</div>
           </button>
-          <button type="button" class="radar-kpi-card ${state.radarStatus === "LISTED_NEW_ACTION" ? "active-yellow" : ""}" data-radar-kpi="LISTED_NEW_ACTION">
+          <button type="button" class="radar-kpi-card ${state.radarStatus === "US_EU_LISTED_REVIEW" ? "active-yellow" : ""}" data-radar-kpi="US_EU_LISTED_REVIEW">
             <div class="radar-kpi-head">
-              <span class="radar-kpi-title"><span class="gap-dot gap-dot-yellow"></span>國內已管・國際有新動態</span>
-              <span class="radar-kpi-tag">用途／限值覆核</span>
+              <span class="radar-kpi-title"><span class="gap-dot gap-dot-yellow"></span>美歐已管動態・用途限值覆核</span>
+              <span class="radar-kpi-tag">第二級</span>
             </div>
-            <div class="radar-kpi-num num-yellow">${fmtNum(yelCnt)}</div>
-            <div class="radar-kpi-desc">命中臺灣列管毒化物或關注物質，具附表用途與限值雙語條文對照</div>
+            <div class="radar-kpi-num num-yellow">${fmtNum(usEuCnt)}</div>
+            <div class="radar-kpi-desc">命中臺灣《毒管法》列管／關注物質</div>
           </button>
-          <button type="button" class="radar-kpi-card ${state.radarStatus === "GROUP_OR_NO_CAS" ? "active-gray" : ""}" data-radar-kpi="GROUP_OR_NO_CAS">
+          <button type="button" class="radar-kpi-card ${state.radarStatus === "OTHER_REGULATIONS_WATCH" ? "active-gray" : ""}" data-radar-kpi="OTHER_REGULATIONS_WATCH">
             <div class="radar-kpi-head">
-              <span class="radar-kpi-title"><span class="gap-dot gap-dot-gray"></span>群組／未帶單一 CAS 案件</span>
-              <span class="radar-kpi-tag">家族缺口確認</span>
+              <span class="radar-kpi-title"><span class="gap-dot gap-dot-gray"></span>各國與美歐新增管制・情報備查</span>
+              <span class="radar-kpi-tag">第三級</span>
             </div>
-            <div class="radar-kpi-num num-gray">${fmtNum(whtCnt)}</div>
-            <div class="radar-kpi-desc">泛稱家族（如 PFAS、雙酚類）或程序公告，可檢視臺灣同家族列管涵蓋</div>
+            <div class="radar-kpi-num num-gray">${fmtNum(otherCnt)}</div>
+            <div class="radar-kpi-desc">美歐未列管新動態 ＋ 英日韓澳等國管制</div>
           </button>
         `;
+      }
+
+      const delibPill = document.getElementById("radar-deliberation-pill");
+      const delibPillText = document.getElementById("radar-deliberation-pill-text");
+      if (delibPillText) {
+        delibPillText.textContent = `公約審議中／程序動態（${fmtNum(delibCnt)} 筆）`;
+      }
+      if (delibPill) {
+        const isDelibActive = state.radarStatus === "CONVENTION_DELIBERATION";
+        delibPill.classList.toggle("active", isDelibActive);
+        delibPill.setAttribute("aria-pressed", String(isDelibActive));
       }
 
       const statusSel = document.getElementById("radar-status-filter");
@@ -6141,13 +6263,13 @@
 
       const rows = radarData.activeRows.slice();
 
-      const todayStr = getTodayStr();
+      const anchorStr = getAnchorDateStr();
       rows.sort((a, b) => {
-        const ra = (GAP_STATUS_META[getRecordGapObj(a).status] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
-        const rb = (GAP_STATUS_META[getRecordGapObj(b).status] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
+        const ra = (GAP_STATUS_META[getRecordGapObj(a).status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH).rank;
+        const rb = (GAP_STATUS_META[getRecordGapObj(b).status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH).rank;
         if (ra !== rb) return ra - rb;
-        const da = getRecordSortDate(a, todayStr);
-        const db = getRecordSortDate(b, todayStr);
+        const da = getRecordSortDate(a, anchorStr);
+        const db = getRecordSortDate(b, anchorStr);
         if (da !== db) return db.localeCompare(da);
         return String(b.crawl_time || "").localeCompare(String(a.crawl_time || ""));
       });
@@ -6168,40 +6290,54 @@
       const listEl = document.getElementById("radar-list-panel");
       if (!listEl) return;
 
+      const delibHiddenNote = (state.radarStatus === "all" && delibCnt > 0)
+        ? `（另有 ${fmtNum(delibCnt)} 筆公約審議中未展開；視角總計 ${fmtNum(baseRows.length)} 筆）`
+        : `（視角總計 ${fmtNum(baseRows.length)} 筆）`;
+
       if (!rows.length) {
         const matchSummary = document.getElementById("radar-match-summary");
         if (matchSummary) {
-          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：符合 0 / ${fmtNum(scoped.length)} 筆國際法規動態`;
+          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：顯示 0 筆${delibHiddenNote}`;
         }
-        listEl.innerHTML = `
-          <div class="radar-empty-box">
-            <div>目前複合篩選條件下無符合之國內落差評估案件（0 筆）。</div>
-            <button type="button" class="btn-radar-reset js-radar-reset-inline">重設所有篩選條件</button>
-          </div>
-        `;
+        if (state.radarStatus === "all" && delibCnt > 0) {
+          listEl.innerHTML = `
+            <div class="radar-empty-box">
+              <div>目前視角之實質管制聚焦清單為 0 筆；另有 <b>${fmtNum(delibCnt)} 筆</b>「公約審議中／程序動態」未於預設檢視展開。</div>
+              <button type="button" class="btn-radar-reset" data-radar-kpi="CONVENTION_DELIBERATION">展開公約審議中／程序動態（${fmtNum(delibCnt)} 筆）</button>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = `
+            <div class="radar-empty-box">
+              <div>目前複合篩選條件下無符合之國內落差評估案件（0 筆）。</div>
+              <button type="button" class="btn-radar-reset js-radar-reset-inline">重設所有篩選條件</button>
+            </div>
+          `;
+        }
         return;
       }
 
       if (state.radarViewMode === "substances") {
-        const subGroups = buildFilteredSubstanceGroups(rows, todayStr);
+        const subGroups = buildFilteredSubstanceGroups(rows, anchorStr);
         const matchSummary = document.getElementById("radar-match-summary");
         if (matchSummary) {
-          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：彙整為 ${fmtNum(subGroups.length)} 組物質／家族（涵蓋 ${fmtNum(rows.length)} 筆跨國動態）`;
+          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：彙整為 ${fmtNum(subGroups.length)} 組物質／家族（涵蓋 ${fmtNum(rows.length)} 筆動態）${delibHiddenNote}`;
         }
-        listEl.innerHTML = renderSubstanceRollupHtml(subGroups, todayStr);
+        listEl.innerHTML = renderSubstanceRollupHtml(subGroups, anchorStr);
         return;
       }
 
       const matchSummary = document.getElementById("radar-match-summary");
       if (matchSummary) {
-        matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：符合 ${fmtNum(rows.length)} / ${fmtNum(scoped.length)} 筆國際法規動態`;
+        matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：顯示 ${fmtNum(rows.length)} 筆國際法規動態${delibHiddenNote}`;
       }
 
       listEl.innerHTML = rows.map((r) => {
         const gap = getRecordGapObj(r);
-        const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.GROUP_OR_NO_CAS;
+        const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH;
+        const groupTagHtml = buildGroupCaseTagHtml(r, gap);
         const rawPub = String(r.page_updated || "").trim();
-        const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+        const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
         const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
         const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
         const matchedSet = new Set(gap.matched_cas);
@@ -6216,23 +6352,20 @@
           .map((g) => `<span class="group-chip">${esc(g)}</span>`).join("");
 
         let previewText = "";
-        if (gap.status === "LISTED_NEW_ACTION") {
+        if (gap.tw_matched_substances.length) {
           const names = gap.tw_matched_substances.slice(0, 3)
             .map((s) => `${formatCompactTwId(s.display_id || s.id)} ${s.chinese_name}`).join("；");
           const diffNote = (r.use_gap_diff && r.use_gap_diff.policy_review_note)
             ? `｜${stripTwPrefixInText(r.use_gap_diff.policy_review_note)}`
             : "";
           previewText = `命中臺灣列管：${names}${gap.tw_matched_substances.length > 3 ? ` 等共 ${gap.tw_matched_substances.length} 筆` : ""}${diffNote}`;
-        } else if (gap.status === "UNLISTED_PRIORITY") {
-          const grpCov = gap.group_tw_coverage.length
-            ? `｜同家族臺灣現況：${gap.group_tw_coverage.map((g) => `${g.group}（${g.total_count} 筆）`).join("、")}`
-            : "";
-          previewText = `涉及 ${fmtNum(casArr.length)} 組 CAS 皆未命中臺灣《毒管法》列管基準，可納入後續評估${grpCov}`;
         } else if (gap.group_tw_coverage.length) {
           previewText = `臺灣同家族現行列管涵蓋：` + gap.group_tw_coverage.map((g) => {
             const sample = (g.substances || []).slice(0, 3).map((s) => s.chinese_name).join("、");
             return `${g.group}共 ${fmtNum(g.total_count)} 筆${sample ? `（如 ${sample}${g.total_count > 3 ? " 等" : ""}）` : ""}`;
           }).join("；");
+        } else if (casArr.length) {
+          previewText = `涉及 ${fmtNum(casArr.length)} 組 CAS 皆未命中臺灣《毒管法》列管基準，供後續追蹤參考。`;
         } else {
           previewText = r.summary || "未附單一 CAS No.，點擊檢視國際動態摘要與同家族列管涵蓋。";
         }
@@ -6242,6 +6375,7 @@
             <div class="radar-case-top">
               <div class="radar-case-badges">
                 <span class="gap-pill-btn ${meta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${meta.dotClass}"></span><span>${esc(meta.fullLabel)}</span></span>
+                ${groupTagHtml}
                 <span class="meta-pill pill-date" title="發布／頁面更新日期">${esc(pubDate)}</span>
                 <span class="meta-pill pill-source">${esc(r.source)}</span>
                 ${effDateRaw ? `<span class="meta-pill pill-effective">生效：${esc(effDateRaw)}</span>` : ""}
@@ -6260,7 +6394,7 @@
       }).join("");
     }
 
-    function buildFilteredSubstanceGroups(rows, todayStr) {
+    function buildFilteredSubstanceGroups(rows, anchorStr = getAnchorDateStr()) {
       const groupMap = new Map();
       const upsert = (key, initMeta, r, status) => {
         let g = groupMap.get(key);
@@ -6276,15 +6410,15 @@
           };
           groupMap.set(key, g);
         }
-        const curRank = (GAP_STATUS_META[g.highestStatus] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
-        const newRank = (GAP_STATUS_META[status] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
+        const curRank = (GAP_STATUS_META[g.highestStatus] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH).rank;
+        const newRank = (GAP_STATUS_META[status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH).rank;
         if (newRank < curRank) g.highestStatus = status;
         if (!g.recIds.has(r._recId)) {
           g.recIds.add(r._recId);
           g.records.push(r);
         }
         if (r.source) g.sources.add(r.source);
-        const dt = getRecordSortDate(r, todayStr);
+        const dt = getRecordSortDate(r, anchorStr);
         if (dt && dt > g.latestDate) g.latestDate = dt;
       };
 
@@ -6317,12 +6451,10 @@
                 controlConc: fullSub.control_conc || s.control_conc || "未標註",
               },
               r,
-              "LISTED_NEW_ACTION"
+              status
             );
           });
-        }
-
-        if (status === "UNLISTED_PRIORITY" && gap.unmatched_cas.length) {
+        } else if (gap.unmatched_cas.length) {
           if (gap.unmatched_cas.length <= 5) {
             gap.unmatched_cas.forEach((cas) => {
               upsert(
@@ -6333,12 +6465,12 @@
                   casList: [cas],
                   chineseName: r.title || `未列管物質 (${cas})`,
                   englishName: "",
-                  regulatoryTier: "國內未列管（未列管候選）",
+                  regulatoryTier: "國內未列管（單一 CAS）",
                   regulatoryMode: "",
                   controlConc: "—",
                 },
                 r,
-                "UNLISTED_PRIORITY"
+                status
               );
             });
           } else {
@@ -6349,17 +6481,17 @@
                 groupType: "unlisted",
                 twId: "",
                 casList: gap.unmatched_cas.slice(),
-                chineseName: r.title || `未列管多 CAS 物質群組`,
+                chineseName: r.title || `多 CAS 物質群組`,
                 englishName: "",
-                regulatoryTier: `國內未列管（共 ${fmtNum(gap.unmatched_cas.length)} 組 CAS）`,
+                regulatoryTier: `多 CAS 群組（共 ${fmtNum(gap.unmatched_cas.length)} 組）`,
                 regulatoryMode: "",
                 controlConc: "—",
               },
               r,
-              "UNLISTED_PRIORITY"
+              status
             );
           }
-        } else if (status === "GROUP_OR_NO_CAS") {
+        } else {
           const grps = Array.isArray(r.chemical_group) && r.chemical_group.length ? r.chemical_group : ["其他／未標註家族動態"];
           grps.forEach((grpName) => {
             const twCovCount = BASELINE && BASELINE.group_index && Array.isArray(BASELINE.group_index[grpName])
@@ -6378,7 +6510,7 @@
                 controlConc: "依個別公告",
               },
               r,
-              "GROUP_OR_NO_CAS"
+              status
             );
           });
         }
@@ -6386,11 +6518,11 @@
 
       const list = [...groupMap.values()];
       list.forEach((g) => {
-        g.records.sort((a, b) => getRecordSortDate(b, todayStr).localeCompare(getRecordSortDate(a, todayStr)));
+        g.records.sort((a, b) => getRecordSortDate(b, anchorStr).localeCompare(getRecordSortDate(a, anchorStr)));
       });
       list.sort((a, b) => {
-        const ra = (GAP_STATUS_META[a.highestStatus] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
-        const rb = (GAP_STATUS_META[b.highestStatus] || GAP_STATUS_META.GROUP_OR_NO_CAS).rank;
+        const ra = (GAP_STATUS_META[a.highestStatus] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH).rank;
+        const rb = (GAP_STATUS_META[b.highestStatus] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH).rank;
         if (ra !== rb) return ra - rb;
         if (b.records.length !== a.records.length) return b.records.length - a.records.length;
         if (b.latestDate !== a.latestDate) return b.latestDate.localeCompare(a.latestDate);
@@ -6399,9 +6531,9 @@
       return list;
     }
 
-    function renderSubstanceRollupHtml(subGroups, todayStr) {
+    function renderSubstanceRollupHtml(subGroups, anchorStr = getAnchorDateStr()) {
       return subGroups.map((g) => {
-        const meta = GAP_STATUS_META[g.highestStatus] || GAP_STATUS_META.GROUP_OR_NO_CAS;
+        const meta = GAP_STATUS_META[g.highestStatus] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH;
         const isExpanded = state.expandedSubGroups.has(g.key);
         const casChips = g.casList.slice(0, 4).map((c) => {
           const cls = g.groupType === "listed" ? "cas-chip cas-chip-matched" : "cas-chip cas-chip-unlisted";
@@ -6411,16 +6543,24 @@
         const clauseTagsHtml = (g.groupType === "listed")
           ? buildClauseTagsHtml(g.twId, g)
           : "";
+        const rollupGroupTag = (g.groupType === "family" || (g.groupType === "unlisted" && g.casList.length > 5))
+          ? `<span class="meta-pill pill-group-case" title="化學家族或未帶單一 CAS 群組">群組案件</span>`
+          : "";
 
         const recItemsHtml = g.records.map((r) => {
+          const rGap = getRecordGapObj(r);
+          const rMeta = GAP_STATUS_META[rGap.status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH;
+          const rGroupTag = buildGroupCaseTagHtml(r, rGap);
           const rawPub = String(r.page_updated || "").trim();
-          const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+          const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
           const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
           const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
           return `
             <div class="sub-rollup-rec-item">
               <div class="sub-rollup-rec-head">
                 <div class="radar-case-badges">
+                  <span class="gap-pill-btn ${rMeta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${rMeta.dotClass}"></span><span>${esc(rMeta.shortLabel)}</span></span>
+                  ${rGroupTag}
                   <span class="meta-pill pill-date">${esc(pubDate)}</span>
                   <span class="meta-pill pill-source">${esc(r.source)}</span>
                   ${effDateRaw ? `<span class="meta-pill pill-effective">生效：${esc(effDateRaw)}</span>` : ""}
@@ -6443,6 +6583,7 @@
               <div class="sub-rollup-top">
                 <div class="sub-rollup-title-row">
                   <span class="gap-pill-btn ${meta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${meta.dotClass}"></span><span>${esc(meta.shortLabel)}</span></span>
+                  ${rollupGroupTag}
                   ${displayId ? `<span class="cas-chip" title="臺灣列管編號：${esc(displayId)}">${esc(displayId)}</span>` : ""}
                   <span class="sub-rollup-name">${esc(g.chineseName)}</span>
                   ${g.englishName ? `<span class="sub-rollup-en">${esc(g.englishName)}</span>` : ""}
@@ -6497,10 +6638,11 @@
     function renderGapDrawerContent(r) {
       if (!r) return;
       const gap = getRecordGapObj(r);
-      const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.GROUP_OR_NO_CAS;
-      const todayStr = getTodayStr();
+      const meta = GAP_STATUS_META[gap.status] || GAP_STATUS_META.OTHER_REGULATIONS_WATCH;
+      const groupTagHtml = buildGroupCaseTagHtml(r, gap);
+      const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
-      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > todayStr;
+      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
       const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
 
@@ -6511,6 +6653,7 @@
       if (headBadges) {
         headBadges.innerHTML = `
           <span class="gap-pill-btn ${meta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${meta.dotClass}"></span><span>${esc(meta.fullLabel)}</span></span>
+          ${groupTagHtml}
           <span class="meta-pill pill-source">${esc(r.source)}</span>
           <span class="meta-pill pill-date">發布：${esc(pubDate)}</span>
           ${effDateRaw ? `<span class="meta-pill pill-effective">預計生效：${esc(effDateRaw)}</span>` : ""}
@@ -6530,7 +6673,7 @@
       state.activeDrawerSubId = selectedSubId;
 
       let statusStripInner = "";
-      if (gap.status === "LISTED_NEW_ACTION" && gap.tw_matched_substances.length) {
+      if (gap.tw_matched_substances.length) {
         const subRowsHtml = gap.tw_matched_substances.map((s) => {
           const fullSub = BASELINE_BY_ID.get(s.id) || s;
           const isSel = s.id === selectedSubId;
@@ -6568,7 +6711,7 @@
           <div class="drawer-sub-list">${subRowsHtml}</div>
           ${unmatchedNoteHtml}
         `;
-      } else if (gap.status === "UNLISTED_PRIORITY") {
+      } else if (casArr.length) {
         const unlistedChips = casArr.map((c) => `<span class="cas-chip cas-chip-unlisted">CAS ${esc(c)}（國內未列管）</span>`).join("");
         statusStripInner = `
           <div class="radar-case-chips">${unlistedChips}${grpChips}</div>
@@ -6614,7 +6757,7 @@
       const blStats = getBaselineStats();
       let rightBodyHtml = "";
       let rightHeadSubLabel = "附表原文與落差評估";
-      if (gap.status === "LISTED_NEW_ACTION" && selectedSubId) {
+      if (gap.tw_matched_substances.length && selectedSubId) {
         const matchedMeta = gap.tw_matched_substances.find((x) => x.id === selectedSubId) || { id: selectedSubId };
         const fullSub = BASELINE_BY_ID.get(selectedSubId) || matchedMeta;
         const selectedCompactId = formatCompactTwId(selectedSubId);
@@ -6636,13 +6779,15 @@
               <div style="font-weight:800;">雙語法條級語意比對（${esc(selectedCompactId)} ${esc(fullSub.chinese_name || "")}）</div>
               ${gapsToShow.map((g) => {
                 const gCompactId = formatCompactTwId(g.display_id || g.tw_id);
+                const rawGapType = String(g.gap_type || "疑似落差（待覆核）");
+                const safeGapType = rawGapType.includes("僅申報") ? "無附表用途禁令（待檢視）" : stripTwPrefixInText(rawGapType);
                 return `
                   <div class="gap-diff-item">
                     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                       ${boundCas.map((c) => `<span class="cas-chip cas-chip-matched">CAS ${esc(c)}</span>`).join("")}
                       ${gCompactId ? `<span class="cas-chip">${esc(gCompactId)}</span>` : ""}
                       ${g.substance_name ? `<strong>${esc(g.substance_name)}</strong>` : ""}
-                      <span class="meta-pill pill-cat-yellow">${esc(g.gap_type || "疑似落差（待覆核）")}</span>
+                      <span class="meta-pill pill-cat-yellow">${esc(safeGapType)}</span>
                     </div>
                     ${g.intl_measure ? `<div><b>國際措施：</b>${esc(stripTwPrefixInText(g.intl_measure))}</div>` : ""}
                     ${g.tw_current_rule ? `<div><b>臺灣現行：</b>${esc(stripTwPrefixInText(g.tw_current_rule))}</div>` : ""}
@@ -6681,23 +6826,37 @@
             ${fullSub.exemptions_raw ? `<div class="tw-raw-clause"><span class="drawer-kv-label">豁免／附註條文原文</span>${esc(fullSub.exemptions_raw)}</div>` : ""}
           </div>
         `;
-      } else if (gap.status === "UNLISTED_PRIORITY") {
+      } else if (casArr.length) {
         rightBodyHtml += `
           <div class="tw-sub-detail-card" style="border-color:var(--unlisted-border);">
-            <div style="font-weight:800;color:var(--unlisted-text);">查無臺灣《毒管法》列管紀錄（未列管候選）</div>
-            <div style="line-height:1.55;">本案提及之 ${fmtNum(casArr.length)} 組有效 CAS No. 皆未命中現行靜態基準庫（${fmtNum(blStats.toxicCount)} 種毒化物＋${fmtNum(blStats.concernCount)} 種關注化學物質，共 ${fmtNum(blStats.totalCas)} 組唯一 CAS）。可納入後續評估或檢視同家族列管涵蓋。</div>
+            <div style="font-weight:800;color:var(--unlisted-text);">查無臺灣《毒管法》單一 CAS 列管紀錄</div>
+            <div style="line-height:1.55;">本案提及之 ${fmtNum(casArr.length)} 組有效 CAS No. 皆未直接命中現行靜態基準庫（${fmtNum(blStats.toxicCount)} 種毒化物＋${fmtNum(blStats.concernCount)} 種關注化學物質，共 ${fmtNum(blStats.totalCas)} 組唯一 CAS）。可納入後續評估或參閱下方同家族列管涵蓋。</div>
+          </div>
+        `;
+      } else if (gap.status === "CONVENTION_DELIBERATION") {
+        rightBodyHtml += `
+          <div class="tw-sub-detail-card">
+            <div style="font-weight:800;">公約審議中／程序動態（供背景追蹤）</div>
+            <div style="line-height:1.55;">本筆屬斯德哥爾摩／水俣公約之會議籌備、研討會、資訊徵集或審議階段資訊，尚未達正式決議／列入附件生效門檻；可搭配下方臺灣同家族列管現況追蹤後續 COP 進展。</div>
+          </div>
+        `;
+      } else if (gap.status === "US_EU_LISTED_REVIEW") {
+        rightBodyHtml += `
+          <div class="tw-sub-detail-card">
+            <div style="font-weight:800;">美歐已管動態・命中臺灣列管家族（用途限值覆核）</div>
+            <div style="line-height:1.55;">本案未單列特定列管 CAS，但已命中臺灣《毒管法》列管之化學家族群組，請參閱下方臺灣同家族現行列管一覽表進行用途與限值覆核。</div>
           </div>
         `;
       } else {
         rightBodyHtml += `
           <div class="tw-sub-detail-card">
-            <div style="font-weight:800;">群組／未帶單一 CAS 案件（待人工確認）</div>
-            <div style="line-height:1.55;">本筆國際動態未載明特定單一 CAS No.（多屬化學家族規範、總覽性修法或前期程序公告），請參閱下方臺灣同家族現行列管一覽表以評估家族修法缺口。</div>
+            <div style="font-weight:800;">未帶單一 CAS 案件（群組／法規情報）</div>
+            <div style="line-height:1.55;">本筆國際動態未載明特定單一 CAS No.（多屬化學家族規範、總覽性修法或政策公告），請參閱下方臺灣同家族現行列管一覽表輔助比對。</div>
           </div>
         `;
       }
 
-      if (gap.group_tw_coverage.length && gap.status !== "LISTED_NEW_ACTION") {
+      if (gap.group_tw_coverage.length && !gap.tw_matched_substances.length) {
         rightBodyHtml += gap.group_tw_coverage.map((grp) => {
           const subs = Array.isArray(grp.substances) ? grp.substances : [];
           return `
