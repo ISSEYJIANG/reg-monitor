@@ -69,10 +69,128 @@ NOJEKYLL_PATH = DOCS_DIR / ".nojekyll"
 
 CAS_TOKEN_RE = re.compile(r"(?<!\d)(\d{2,7}-\d{2}-\d)(?!\d)")
 TW_GAP_STATUS_LABELS: dict[str, str] = {
-    "UNLISTED_PRIORITY": "國際已管・國內未列管",
-    "LISTED_NEW_ACTION": "國內已管・國際有新動態",
-    "GROUP_OR_NO_CAS": "群組／未帶單一 CAS 案件",
+    "CONVENTION_ADOPTED": "核心公約決議・優先評估",
+    "US_EU_LISTED_REVIEW": "美歐已管動態・用途限值覆核",
+    "OTHER_REGULATIONS_WATCH": "各國與美歐新增管制・情報備查",
+    "CONVENTION_DELIBERATION": "公約審議中／程序動態",
 }
+
+_CONVENTION_SOURCE_RE = re.compile(
+    r"(?:斯德哥爾摩|stockholm|水俣|水銀公約|minamata)",
+    re.IGNORECASE,
+)
+_US_EU_SOURCE_RE = re.compile(
+    r"(?:歐盟|歐洲化學品管理局|\becha\b|eur-lex|european\s+(?:commission|union)|美國|\bus\s*epa\b|federal\s+register|congress\.gov)",
+    re.IGNORECASE,
+)
+_CONV_ADOPTED_EN_RE = re.compile(
+    r"(?:"
+    r"\b(?:entry|entered|enters|comes?|coming)\s+into\s+force\b"
+    r"|\blisted\s+in\s+annex(?:\s+[a-d])?\b"
+    r"|\badd(?:ed|ing)\s+[^\.;]{0,60}\bto\s+annex(?:\s+[a-d])?\b"
+    r"|\bamendment(?:s)?\s+to\s+annex(?:\s+[a-d])?\b"
+    r"|\bannex(?:\s+[a-d])?\s+amendment(?:s)?\b"
+    r"|\badopt(?:ed|s)\s+(?:decision|amendment|listing|ban|phase[- ]?out|elimination|annex)\b"
+    r"|\bdecision(?:s)?\s+adopted\b"
+    r")",
+    re.IGNORECASE,
+)
+_CONV_ADOPTED_ZH_RE = re.compile(
+    r"(?:"
+    r"(?:正式)?(?:列入|納入|增列(?:至|入)?)(?:公約)?附[件錄]"
+    r"|(?:正式)?(?:增修|修訂|修正)(?:公約)?附[件錄]"
+    r"|(?:正式)?(?:通過決議|決議通過|決議列入|決議增列|決議禁止|決議淘汰)"
+    r"|(?:正式生效|修正案生效|附件生效|公約生效)"
+    r")"
+)
+_CONV_STRONG_FINAL_RE = re.compile(
+    r"(?:"
+    r"\b(?:entry|entered|enters)\s+into\s+force\b"
+    r"|\blisted\s+in\s+annex(?:\s+[a-d])?\b"
+    r"|\badopt(?:ed|s)\s+amendment(?:s)?\s+to\s+annex(?:\s+[a-d])?\b"
+    r"|(?:正式列入|正式納入|正式增列)(?:公約)?附[件錄]"
+    r"|(?:修正案|附件|增修)正式生效"
+    r")",
+    re.IGNORECASE,
+)
+_CONV_DRAFT_ONLY_RE = re.compile(
+    r"(?:\b(?:proposed?|proposal|draft|candidate|recommend(?:ed|ation)?|poprc)\b|提案|草案|建議列入|擬議|徵求意見)",
+    re.IGNORECASE,
+)
+_CONV_PROCEDURAL_NEGATIVE_RE = re.compile(
+    r"(?:"
+    r"\b(?:preparations?|agenda|webinar|workshop|seminar|roundtable|newsletter|save\s+the\s+date|training|follow[- ]?up|work\s+programme|governing\s+board|observers?|call\s+for\s+information)\b"
+    r"|資訊徵集|籌備|議程|會議預告|網路研討會|線上研討會|線上會議|研討會|圓桌會議|通訊|培訓|工作計畫|後續行動|管理委員會"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _is_core_convention_source(source: str) -> bool:
+    return bool(_CONVENTION_SOURCE_RE.search(str(source or "")))
+
+
+def _is_us_eu_source(source: str, region: str = "") -> bool:
+    reg = str(region or "").strip()
+    if reg in {"歐盟", "美國"}:
+        return True
+    return bool(_US_EU_SOURCE_RE.search(str(source or "")))
+
+
+def _is_convention_adopted(title: str, summary: str, sub_category: str = "") -> bool:
+    """從嚴判定斯德哥爾摩／水俣公約是否已達「正式通過決議／列入或增修附件／生效」門檻。"""
+    text = f"{title or ''} {summary or ''}".strip()
+    if not text:
+        return False
+    if _CONV_DRAFT_ONLY_RE.search(text):
+        return False
+    if _CONV_STRONG_FINAL_RE.search(text):
+        return True
+    if str(sub_category or "").strip() in {"會議預告", "公眾諮詢", "修法草案討論"}:
+        return False
+    if _CONV_PROCEDURAL_NEGATIVE_RE.search(text):
+        return False
+    return bool(_CONV_ADOPTED_EN_RE.search(text) or _CONV_ADOPTED_ZH_RE.search(text))
+
+
+def classify_tw_gap_status(
+    *,
+    source: str,
+    title: str = "",
+    summary: str = "",
+    sub_category: str = "",
+    region: str = "",
+    mentioned_cas: list[str] | None = None,
+    tw_matched_ids: list[str] | None = None,
+    group_tw_coverage: list[dict] | None = None,
+) -> tuple[str, str]:
+    """依四分類互斥優先序判定國內落差狀態，回傳 (status, match_basis)。
+
+    優先序：
+      1. CONVENTION_ADOPTED：斯德哥爾摩／水俣公約且已正式定案（不論國內列管與否）
+      2. US_EU_LISTED_REVIEW：歐盟／美國來源且命中臺灣《毒管法》列管清單（單一 CAS 或臺灣已列管家族群組）
+      3. CONVENTION_DELIBERATION：斯德哥爾摩／水俣公約但屬審議中／程序性公告
+      4. OTHER_REGULATIONS_WATCH：美歐未列管動態及其他各國管制情報
+    """
+    cas_list = mentioned_cas or []
+    matched_ids = tw_matched_ids or []
+    grp_cov = group_tw_coverage or []
+
+    has_cas_hit = bool(matched_ids)
+    has_group_hit = any(int(g.get("total_count") or 0) > 0 for g in grp_cov)
+    # 若明確鎖定單一 CAS 且未命中臺灣清單（如 1-BP 106-94-5），不因寬泛家族名稱誤判為已列管
+    is_tw_listed_hit = has_cas_hit or (has_group_hit and len(cas_list) != 1)
+    match_basis = "cas" if has_cas_hit else ("group" if is_tw_listed_hit else "none")
+
+    if _is_core_convention_source(source):
+        if _is_convention_adopted(title, summary, sub_category):
+            return "CONVENTION_ADOPTED", match_basis
+        return "CONVENTION_DELIBERATION", match_basis
+
+    if _is_us_eu_source(source, region) and is_tw_listed_hit:
+        return "US_EU_LISTED_REVIEW", match_basis
+
+    return "OTHER_REGULATIONS_WATCH", match_basis
 
 
 def _validate_cas(cas: str) -> bool:
@@ -194,8 +312,13 @@ def _sanitize_use_gap_diff(diff: dict | None) -> dict | None:
     return cleaned
 
 
-def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dict:
+def evaluate_tw_gap_deterministic(
+    phase2_fields: dict,
+    tw_baseline: dict,
+    record_meta: dict | None = None,
+) -> dict:
     """純標準函式庫版本之第一層 100% 確定性國內落差比對（不依賴第三方套件，確保 GitHub Pages 建置穩定）。"""
+    meta = record_meta if isinstance(record_meta, dict) else {}
     baseline = tw_baseline if isinstance(tw_baseline, dict) else {}
     cas_index: dict = baseline.get("cas_index") or {}
     group_index: dict = baseline.get("group_index") or {}
@@ -256,13 +379,6 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
         else:
             unmatched_cas.append(cas)
 
-    if not mentioned_cas:
-        status = "GROUP_OR_NO_CAS"
-    elif tw_matched_ids:
-        status = "LISTED_NEW_ACTION"
-    else:
-        status = "UNLISTED_PRIORITY"
-
     tw_matched_substances: list[dict] = []
     for sid in tw_matched_ids:
         sub = subs_by_id.get(sid)
@@ -319,6 +435,18 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
             }
         )
 
+    status, match_basis = classify_tw_gap_status(
+        source=str(meta.get("source") or ""),
+        title=str(meta.get("title") or ""),
+        summary=str(meta.get("summary") or ""),
+        sub_category=str(meta.get("sub_category") or ""),
+        region=str(meta.get("region") or ""),
+        mentioned_cas=mentioned_cas,
+        tw_matched_ids=tw_matched_ids,
+        group_tw_coverage=group_tw_coverage,
+    )
+    is_group_case = (len(mentioned_cas) == 0) or (bool(chemical_group) and len(matched_cas) == 0)
+
     im_codes: list[str] = []
     seen_im: set[str] = set()
     for tag in intl_use_tags:
@@ -348,6 +476,8 @@ def evaluate_tw_gap_deterministic(phase2_fields: dict, tw_baseline: dict) -> dic
     return {
         "status": status,
         "status_label": TW_GAP_STATUS_LABELS[status],
+        "is_group_case": is_group_case,
+        "match_basis": match_basis,
         "matched_cas": matched_cas,
         "unmatched_cas": unmatched_cas,
         "tw_matched_ids": tw_matched_ids,
@@ -364,7 +494,12 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
         for s in (tw_baseline.get("substances") or [])
         if isinstance(s, dict) and s.get("id")
     }
-    status_rank = {"UNLISTED_PRIORITY": 0, "LISTED_NEW_ACTION": 1, "GROUP_OR_NO_CAS": 2}
+    status_rank = {
+        "CONVENTION_ADOPTED": 0,
+        "US_EU_LISTED_REVIEW": 1,
+        "OTHER_REGULATIONS_WATCH": 2,
+        "CONVENTION_DELIBERATION": 3,
+    }
     groups: dict[str, dict] = {}
 
     def _upsert(g_key: str, init_meta: dict, rec_idx: int, rec: dict, rec_status: str) -> None:
@@ -379,7 +514,7 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                 "latest_pub_date": "",
             }
             groups[g_key] = g
-        if status_rank.get(rec_status, 2) < status_rank.get(g["highest_status"], 2):
+        if status_rank.get(rec_status, 3) < status_rank.get(g["highest_status"], 3):
             g["highest_status"] = rec_status
         if rec_idx not in g["record_indices"]:
             g["record_indices"].append(rec_idx)
@@ -392,7 +527,9 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
 
     for idx, rec in enumerate(records):
         gap = rec.get("tw_gap_assessment") if isinstance(rec.get("tw_gap_assessment"), dict) else {}
-        status = str(gap.get("status") or "GROUP_OR_NO_CAS")
+        status = str(gap.get("status") or "OTHER_REGULATIONS_WATCH")
+        if status not in status_rank:
+            status = "OTHER_REGULATIONS_WATCH"
         matched_subs = gap.get("tw_matched_substances") or []
         unmatched_cas = gap.get("unmatched_cas") or []
         chem_groups = rec.get("chemical_group") or []
@@ -420,10 +557,10 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                 },
                 idx,
                 rec,
-                "LISTED_NEW_ACTION",
+                status,
             )
 
-        if status == "UNLISTED_PRIORITY" and unmatched_cas:
+        if not matched_subs and unmatched_cas:
             if len(unmatched_cas) <= 5:
                 for cas in unmatched_cas:
                     _upsert(
@@ -434,13 +571,13 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                             "cas_list": [cas],
                             "chinese_name": str(rec.get("title") or f"未列管物質 ({cas})")[:48],
                             "english_name": "",
-                            "regulatory_tier": "國內未列管（未列管候選）",
+                            "regulatory_tier": "國內未列管（單一 CAS）",
                             "regulatory_mode": "",
                             "control_conc": "—",
                         },
                         idx,
                         rec,
-                        "UNLISTED_PRIORITY",
+                        status,
                     )
             else:
                 batch_key = f"unlisted_batch:{unmatched_cas[0]}:{len(unmatched_cas)}"
@@ -450,17 +587,17 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                         "group_type": "unlisted",
                         "tw_id": "",
                         "cas_list": list(unmatched_cas),
-                        "chinese_name": str(rec.get("title") or "未列管多物質批次")[:56],
+                        "chinese_name": str(rec.get("title") or "多 CAS 物質群組")[:56],
                         "english_name": "",
-                        "regulatory_tier": f"國內未列管（多 CAS 群組・共 {len(unmatched_cas)} 組）",
+                        "regulatory_tier": f"多 CAS 群組（共 {len(unmatched_cas)} 組）",
                         "regulatory_mode": "",
                         "control_conc": "—",
                     },
                     idx,
                     rec,
-                    "UNLISTED_PRIORITY",
+                    status,
                 )
-        elif status == "GROUP_OR_NO_CAS" and chem_groups:
+        elif not matched_subs and chem_groups:
             for grp_name in chem_groups:
                 _upsert(
                     f"family:{grp_name}",
@@ -476,8 +613,25 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
                     },
                     idx,
                     rec,
-                    "GROUP_OR_NO_CAS",
+                    status,
                 )
+        elif not matched_subs:
+            _upsert(
+                "family:其他／未標註家族動態",
+                {
+                    "group_type": "family",
+                    "tw_id": "",
+                    "cas_list": [],
+                    "chinese_name": "其他／未標註家族動態",
+                    "english_name": "未附單一 CAS 之法規／程序動態",
+                    "regulatory_tier": "一般法規動態／未具單一 CAS",
+                    "regulatory_mode": "",
+                    "control_conc": "依個別公告",
+                },
+                idx,
+                rec,
+                status,
+            )
 
     out: list[dict] = []
     for g in groups.values():
@@ -487,7 +641,7 @@ def build_substance_groups(records: list[dict], tw_baseline: dict) -> list[dict]
 
     out.sort(
         key=lambda x: (
-            status_rank.get(x["highest_status"], 2),
+            status_rank.get(x["highest_status"], 3),
             -x["record_count"],
             -(int(x["latest_pub_date"].replace("-", "")) if len(x["latest_pub_date"]) == 10 else -1),
             x["chinese_name"],
@@ -1280,6 +1434,7 @@ def build() -> None:
         if SOURCES_PATH.exists()
         else []
     )
+    cfg_by_name = {s["name"]: s for s in sources_cfg if "name" in s}
     state: dict = (
         json.loads(STATE_PATH.read_text(encoding="utf-8"))
         if STATE_PATH.exists()
@@ -1401,6 +1556,19 @@ def build() -> None:
             intl_limits = p2_entry.get("intl_limits") if p2_entry.get("intl_limits") else None
             use_gap_diff = _sanitize_use_gap_diff(p2_entry.get("use_gap_diff")) if isinstance(p2_entry.get("use_gap_diff"), dict) else None
 
+            rec_source = str(r.get("來源機構") or "斯德哥爾摩公約").strip()
+            rec_region = str(
+                (cfg_by_name.get(rec_source) or {}).get("region")
+                or SOURCE_REGIONS.get(rec_source, "")
+            ).strip()
+            rec_meta = {
+                "source": rec_source,
+                "region": rec_region,
+                "title": title,
+                "summary": summary,
+                "sub_category": sub_cat,
+            }
+
             if tw_baseline:
                 tw_gap_assessment = evaluate_tw_gap_deterministic(
                     {
@@ -1409,15 +1577,26 @@ def build() -> None:
                         "intl_use_tags": intl_use_tags,
                     },
                     tw_baseline,
+                    record_meta=rec_meta,
                 )
-            elif isinstance(p2_entry.get("tw_gap_assessment"), dict):
-                tw_gap_assessment = p2_entry["tw_gap_assessment"]
             else:
+                fallback_status, fallback_basis = classify_tw_gap_status(
+                    source=rec_source,
+                    title=title,
+                    summary=summary,
+                    sub_category=sub_cat,
+                    region=rec_region,
+                    mentioned_cas=mentioned_cas,
+                    tw_matched_ids=[],
+                    group_tw_coverage=[],
+                )
                 tw_gap_assessment = {
-                    "status": "GROUP_OR_NO_CAS",
-                    "status_label": TW_GAP_STATUS_LABELS["GROUP_OR_NO_CAS"],
+                    "status": fallback_status,
+                    "status_label": TW_GAP_STATUS_LABELS[fallback_status],
+                    "is_group_case": len(mentioned_cas) == 0,
+                    "match_basis": fallback_basis,
                     "matched_cas": [],
-                    "unmatched_cas": [],
+                    "unmatched_cas": mentioned_cas,
                     "tw_matched_ids": [],
                     "tw_matched_substances": [],
                     "group_tw_coverage": [],
@@ -1429,7 +1608,7 @@ def build() -> None:
                     "page_updated": page_upd,
                     "effective_date": reg_effective_date,
                     "first_seen": first_seen,
-                    "source": str(r.get("來源機構") or "斯德哥爾摩公約").strip(),
+                    "source": rec_source,
                     "title": title,
                     "url": url,
                     "change_type": str(r.get("變更類型", "")).strip(),
@@ -1482,7 +1661,6 @@ def build() -> None:
         sname = resolve_page_source(url, info, host_to_name)
         state_by_source.setdefault(sname, []).append(info)
 
-    cfg_by_name = {s["name"]: s for s in sources_cfg if "name" in s}
     raw_health = load_crawl_health(HEALTH_PATH)
     health_sources = raw_health.get("sources") if isinstance(raw_health.get("sources"), dict) else {}
     sources_out: list[dict] = []
@@ -1579,14 +1757,17 @@ def build() -> None:
     baseline_meta = tw_baseline.get("metadata") if isinstance(tw_baseline.get("metadata"), dict) else {}
     baseline_stats = baseline_meta.get("stats") if isinstance(baseline_meta.get("stats"), dict) else {}
     tw_gap_summary = {
-        "unlisted_priority_count": sum(
-            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "UNLISTED_PRIORITY"
+        "convention_adopted_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "CONVENTION_ADOPTED"
         ),
-        "listed_new_action_count": sum(
-            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "LISTED_NEW_ACTION"
+        "us_eu_listed_review_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "US_EU_LISTED_REVIEW"
         ),
-        "group_or_no_cas_count": sum(
-            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "GROUP_OR_NO_CAS"
+        "other_regulations_watch_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "OTHER_REGULATIONS_WATCH"
+        ),
+        "convention_deliberation_count": sum(
+            1 for r in records if (r.get("tw_gap_assessment") or {}).get("status") == "CONVENTION_DELIBERATION"
         ),
         "unique_listed_substances_hit": sum(
             1 for g in substance_groups if g.get("group_type") == "listed"

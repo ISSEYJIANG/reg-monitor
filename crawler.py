@@ -4296,9 +4296,10 @@ CAS_EXTRACT_RE = re.compile(r"(?<!\d)(\d{2,7}-\d{2}-\d)(?!\d)")
 _TW_BASELINE_MEM_CACHE: dict | None = None
 
 TW_GAP_STATUS_LABELS: dict[str, str] = {
-    "UNLISTED_PRIORITY": "國際已管・國內未列管",
-    "LISTED_NEW_ACTION": "國內已管・國際有新動態",
-    "GROUP_OR_NO_CAS": "群組／未帶單一 CAS 案件",
+    "CONVENTION_ADOPTED": "核心公約決議・優先評估",
+    "US_EU_LISTED_REVIEW": "美歐已管動態・用途限值覆核",
+    "OTHER_REGULATIONS_WATCH": "各國與美歐新增管制・情報備查",
+    "CONVENTION_DELIBERATION": "公約審議中／程序動態",
 }
 
 REGULATORY_MODE_GUIDE: dict[str, str] = {
@@ -4487,15 +4488,19 @@ def build_phase2_prompt_guide(tw_baseline: dict) -> str:
     )
 
 
-def evaluate_tw_gap(item: dict, tw_baseline: dict) -> dict:
+def evaluate_tw_gap(item: dict, tw_baseline: dict, record_meta: dict | None = None) -> dict:
     """第一層 100% 確定性國內落差比對引擎（不呼叫 LLM）。
 
     查詢 tw_baseline.json 的 cas_index、group_index、use_taxonomy 與 inter_ministerial_catalog，
-    產出標準化 tw_gap_assessment 物件：
-      - UNLISTED_PRIORITY（🔴 國際已管・國內未列管）：mentioned_cas 非空且全數未命中 cas_index
-      - LISTED_NEW_ACTION（🟡 國內已管・國際有新動態）：mentioned_cas 至少有一組命中 cas_index
-      - GROUP_OR_NO_CAS（⚪ 群組／未帶單一 CAS 案件）：mentioned_cas 為空
+    並依四分類互斥優先序產出標準化 tw_gap_assessment 物件：
+      - CONVENTION_ADOPTED（🔴 核心公約決議・優先評估）
+      - US_EU_LISTED_REVIEW（🟡 美歐已管動態・用途限值覆核）
+      - CONVENTION_DELIBERATION（🔵 公約審議中／程序動態）
+      - OTHER_REGULATIONS_WATCH（⚪ 各國與美歐新增管制・情報備查）
     """
+    from build_pages import classify_tw_gap_status
+
+    meta = record_meta if isinstance(record_meta, dict) else {}
     baseline = tw_baseline if isinstance(tw_baseline, dict) else {}
     cas_index: dict[str, list[str]] = baseline.get("cas_index") or {}
     group_index: dict[str, list[str]] = baseline.get("group_index") or {}
@@ -4534,13 +4539,6 @@ def evaluate_tw_gap(item: dict, tw_baseline: dict) -> dict:
                     seen_ids.add(sid)
         else:
             unmatched_cas.append(cas)
-
-    if not mentioned_cas:
-        status = "GROUP_OR_NO_CAS"
-    elif tw_matched_ids:
-        status = "LISTED_NEW_ACTION"
-    else:
-        status = "UNLISTED_PRIORITY"
 
     tw_matched_substances: list[dict] = []
     for sid in tw_matched_ids:
@@ -4621,9 +4619,23 @@ def evaluate_tw_gap(item: dict, tw_baseline: dict) -> dict:
         for code in im_codes
     ]
 
+    status, match_basis = classify_tw_gap_status(
+        source=str(meta.get("source") or item.get("source") or ""),
+        title=str(meta.get("title") or item.get("title") or ""),
+        summary=str(meta.get("summary") or item.get("summary") or ""),
+        sub_category=str(meta.get("sub_category") or item.get("sub_category") or ""),
+        region=str(meta.get("region") or item.get("region") or ""),
+        mentioned_cas=mentioned_cas,
+        tw_matched_ids=tw_matched_ids,
+        group_tw_coverage=group_tw_coverage,
+    )
+    is_group_case = (len(mentioned_cas) == 0) or (bool(chemical_group) and len(matched_cas) == 0)
+
     return {
         "status": status,
         "status_label": TW_GAP_STATUS_LABELS[status],
+        "is_group_case": is_group_case,
+        "match_basis": match_basis,
         "matched_cas": matched_cas,
         "unmatched_cas": unmatched_cas,
         "tw_matched_ids": tw_matched_ids,
@@ -4711,9 +4723,7 @@ def analyze_use_gap_diff_with_gemini(
     tw_gap_assessment: dict,
     tw_baseline: dict,
 ) -> dict | None:
-    """第二層：僅針對 🟡 LISTED_NEW_ACTION 案件進行中英文雙語法條級語意比對（省額度設計）。"""
-    if tw_gap_assessment.get("status") != "LISTED_NEW_ACTION":
-        return None
+    """第二層：針對命中臺灣列管物質之案件進行中英文雙語法條級語意比對（省額度設計）。"""
     matched_ids = list(tw_gap_assessment.get("tw_matched_ids") or [])
     if not matched_ids:
         return None
@@ -5581,9 +5591,17 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
                 "intl_use_tags": ai_res.get("intl_use_tags") or [],
                 "intl_limits": ai_res.get("intl_limits"),
             }
-            tw_gap_assessment = evaluate_tw_gap(phase2_fields, tw_baseline) if tw_baseline else {
-                "status": "GROUP_OR_NO_CAS",
-                "status_label": TW_GAP_STATUS_LABELS["GROUP_OR_NO_CAS"],
+            rec_meta = {
+                "source": item.get("source", ""),
+                "title": display_title,
+                "summary": ai_res.get("summary", ""),
+                "sub_category": ai_res.get("sub_category", ""),
+            }
+            tw_gap_assessment = evaluate_tw_gap(phase2_fields, tw_baseline, record_meta=rec_meta) if tw_baseline else {
+                "status": "OTHER_REGULATIONS_WATCH",
+                "status_label": TW_GAP_STATUS_LABELS["OTHER_REGULATIONS_WATCH"],
+                "is_group_case": len(phase2_fields.get("mentioned_cas") or []) == 0,
+                "match_basis": "none",
                 "matched_cas": [],
                 "unmatched_cas": [],
                 "tw_matched_ids": [],
@@ -5592,9 +5610,9 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
                 "inter_ministerial_alerts": [],
             }
 
-            # 第二階段 Layer 2：僅針對 🟡 LISTED_NEW_ACTION 執行雙語條文語意對照（省額度）
+            # 第二階段 Layer 2：針對命中臺灣列管物質之案件執行雙語條文語意對照（省額度）
             use_gap_diff = None
-            if tw_baseline and tw_gap_assessment.get("status") == "LISTED_NEW_ACTION":
+            if tw_baseline and tw_gap_assessment.get("tw_matched_ids"):
                 time.sleep(AI_DELAY)
                 try:
                     use_gap_diff = analyze_use_gap_diff_with_gemini(
@@ -5633,7 +5651,12 @@ def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]
                     st_entry["phase2_gap_by_key"] = by_key
                 by_key[rec_gap_key] = phase2_payload
 
-            gap_badge = {"UNLISTED_PRIORITY": "🔴", "LISTED_NEW_ACTION": "🟡", "GROUP_OR_NO_CAS": "⚪"}.get(
+            gap_badge = {
+                "CONVENTION_ADOPTED": "🔴",
+                "US_EU_LISTED_REVIEW": "🟡",
+                "OTHER_REGULATIONS_WATCH": "⚪",
+                "CONVENTION_DELIBERATION": "🔵",
+            }.get(
                 tw_gap_assessment.get("status", ""), "⚪"
             )
             print(
