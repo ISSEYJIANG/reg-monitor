@@ -505,8 +505,24 @@ STATIC_NAV_EXACT_TITLES = {
 }
 
 
+_URL_TRACKING_PARAM_EXACT: set[str] = {
+    "fbclid",
+    "gclid",
+    "yclid",
+    "msclkid",
+    "mc_cid",
+    "mc_eid",
+    "_ga",
+    "_gl",
+    "spm",
+    "ref",
+    "ref_src",
+    "igshid",
+}
+
+
 def normalize_url_for_dedup(url: str) -> str:
-    """網址正規化：統一 https、小寫主機、移除結尾斜線與常見預設首頁路徑，以利精準去重。"""
+    """網址正規化：統一 https、小寫主機、移除結尾斜線、忽略無關追蹤參數與常見預設首頁路徑，以利精準去重。"""
     raw = (url or "").strip()
     if not raw:
         return ""
@@ -514,7 +530,11 @@ def normalize_url_for_dedup(url: str) -> str:
     host = (parsed.hostname or "").lower()
     if not host:
         return raw.rstrip("/").lower()
-    pairs = parse_qsl(parsed.query, keep_blank_values=True)
+    pairs = [
+        (k, v)
+        for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+        if not k.lower().startswith("utm_") and k.lower() not in _URL_TRACKING_PARAM_EXACT
+    ]
     query = urlencode(sorted(pairs))
     path = re.sub(r"/{2,}", "/", parsed.path or "")
     path_trimmed = path.rstrip("/")
@@ -4758,8 +4778,14 @@ def analyze_use_gap_diff_with_gemini(
     cached_excerpt = str(record_info.get("cached_text") or "").strip()[:1800]
     excerpt_sec = f"\n【國際原文節錄】：\n{cached_excerpt}" if cached_excerpt else ""
 
+    from build_pages import build_chem_glossary_prompt_block, normalize_chem_terms
+
+    chem_glossary_block = build_chem_glossary_prompt_block()
+
     prompt = f"""你是臺灣環境部化學物質管理署《毒性及關注化學物質管理法》法規落差研析專家。
 請執行「國際法規動態 vs 臺灣《毒管法》現行附表條文」之雙語語意對照，協助政策承辦人檢視潛在列管或用途落差。
+
+{chem_glossary_block}
 
 【國際法規動態】：
 - 來源機構：{record_info.get('source', '')}
@@ -4819,11 +4845,11 @@ def analyze_use_gap_diff_with_gemini(
                         clean_gaps.append(
                             {
                                 "tw_id": normalize_text(str(g.get("tw_id") or "")),
-                                "substance_name": normalize_text(str(g.get("substance_name") or "")),
-                                "gap_type": normalize_text(str(g.get("gap_type") or "疑似用途／限值落差（待覆核）")),
-                                "intl_measure": normalize_text(str(g.get("intl_measure") or "")),
-                                "tw_current_rule": normalize_text(str(g.get("tw_current_rule") or "")),
-                                "analysis": normalize_text(str(g.get("analysis") or "")),
+                                "substance_name": normalize_chem_terms(normalize_text(str(g.get("substance_name") or ""))),
+                                "gap_type": normalize_chem_terms(normalize_text(str(g.get("gap_type") or "疑似用途／限值落差（待覆核）"))),
+                                "intl_measure": normalize_chem_terms(normalize_text(str(g.get("intl_measure") or ""))),
+                                "tw_current_rule": normalize_chem_terms(normalize_text(str(g.get("tw_current_rule") or ""))),
+                                "analysis": normalize_chem_terms(normalize_text(str(g.get("analysis") or ""))),
                             }
                         )
                     elif isinstance(g, str) and normalize_text(g):
@@ -4834,14 +4860,14 @@ def analyze_use_gap_diff_with_gemini(
                                 "gap_type": "疑似用途／限值落差（待覆核）",
                                 "intl_measure": "",
                                 "tw_current_rule": "",
-                                "analysis": normalize_text(g),
+                                "analysis": normalize_chem_terms(normalize_text(g)),
                             }
                         )
 
             return {
                 "suspected_gaps": clean_gaps,
-                "conc_gap_note": normalize_text(str(result.get("conc_gap_note") or "")) or "尚待確認國際與國內濃度／暴露限值基準差異。",
-                "policy_review_note": normalize_text(str(result.get("policy_review_note") or "")) or "建議承辦人依《毒管法》現行附表與相關目的事業主管機關規範進一步覆核。",
+                "conc_gap_note": normalize_chem_terms(normalize_text(str(result.get("conc_gap_note") or ""))) or "尚待確認國際與國內濃度／暴露限值基準差異。",
+                "policy_review_note": normalize_chem_terms(normalize_text(str(result.get("policy_review_note") or ""))) or "建議承辦人依《毒管法》現行附表與相關目的事業主管機關規範進一步覆核。",
             }
         except Exception as exc:
             err_msg = str(exc)
@@ -4853,7 +4879,60 @@ def analyze_use_gap_diff_with_gemini(
                 raise
 
 
+_CONVENTION_ENHANCE_RE = re.compile(r"(?:斯德哥爾摩|stockholm|水俣|水銀公約|minamata)", re.IGNORECASE)
+_CONV_DOC_LINK_RE = re.compile(r"\.(?:pdf|docx?|xlsx?|pptx?)(?:$|[?#])", re.IGNORECASE)
+_CONV_DOC_CODE_RE = re.compile(
+    r"\b(?:POPRC[-.\s]?\d+|COP[-.\s]?\d+|SC-\d+/\d+|MC-\d+/\d+|MC/ES/\d{4}/\d+|UNEP/POPS/POPRC\.\d+/\d+|UNEP/MC/COP\.\d+/\d+)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_attachment_keywords(attachments: list[str], raw_text: str = "") -> list[str]:
+    """從附件連結檔名或內文抽取出最具代表性的文件編號與關鍵字，供公約摘要附註提示。"""
+    kws: list[str] = []
+    seen: set[str] = set()
+    for m in _CONV_DOC_CODE_RE.finditer(f"{' '.join(attachments[:10])} {raw_text[:2000]}"):
+        code = normalize_text(m.group(0))
+        if code and code.lower() not in seen:
+            seen.add(code.lower())
+            kws.append(code)
+            if len(kws) >= 3:
+                return kws
+    for att in attachments[:10]:
+        seg = urlparse(str(att or "")).path.rstrip("/").rsplit("/", 1)[-1]
+        seg = re.sub(r"\.(?:pdf|docx?|xlsx?|pptx?)$", "", seg, flags=re.IGNORECASE)
+        seg = re.sub(r"[_%+\-]+", " ", seg).strip()
+        if seg and len(seg) >= 3 and seg.lower() not in seen:
+            seen.add(seg.lower())
+            kws.append(seg[:36])
+            if len(kws) >= 2:
+                break
+    return kws
+
+
+def _ensure_convention_attachment_cue(
+    summary: str,
+    source: str,
+    attachments: list[str],
+    raw_text: str = "",
+) -> str:
+    """針對斯德哥爾摩／水俣公約：若頁面含明確公告附件或決議文件但摘要未標註，確定性補上提示避免誤判為一般活動預告。"""
+    if not _CONVENTION_ENHANCE_RE.search(str(source or "")):
+        return summary
+    doc_atts = [str(a) for a in (attachments or []) if _CONV_DOC_LINK_RE.search(str(a or ""))]
+    if not doc_atts:
+        return summary
+    if any(tok in summary for tok in ("待檢視附件", "決議文件", "籌備文件", "附件", "文件供下載")):
+        return summary
+    kws = _extract_attachment_keywords(doc_atts, raw_text)
+    kw_suffix = f"：{'、'.join(kws)}" if kws else ""
+    cue = f"（含待檢視附件／決議文件共 {len(doc_atts)} 份{kw_suffix}）"
+    return f"{summary.rstrip('。')}。{cue}"
+
+
 def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | None = None) -> dict:
+    from build_pages import build_chem_glossary_prompt_block, normalize_chem_terms
+
     attachments_preview = "\n".join(item["new_attachments"][:15]) or "（無新增附件）"
     if len(item["new_attachments"]) > 15:
         attachments_preview += f"\n...（其餘 {len(item['new_attachments']) - 15} 筆附件省略）"
@@ -4861,6 +4940,20 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
     is_content_update = bool(item.get("is_content_update"))
     has_diff = bool(item.get("has_diff")) and bool(item.get("diff_text"))
     prev_date_hint = str(item.get("prev_page_updated") or "").strip()
+    is_core_convention = bool(_CONVENTION_ENHANCE_RE.search(str(item.get("source") or "")))
+    chem_glossary_block = build_chem_glossary_prompt_block()
+    convention_prompt_block = (
+        "\n【國際公約深度摘要強化指令（斯德哥爾摩／水俣公約專用，務必逐項落實）】：\n"
+        "1. 優先從內文、連結錨點文字與【新增附件連結】抽取並完整寫入摘要：\n"
+        "   - 具體化學物質／化學家族名稱（必須嚴格使用上方臺灣標準譯名，並可括註英文縮寫，如陶斯松 chlorpyrifos、多氯聯苯 PCBs、中鏈氯化石蠟 MCCPs、長鏈全氟羧酸 LC-PFCAs、十溴二苯乙烷 DBDPE、得克隆 Dechlorane Plus 等）；\n"
+        "   - CAS No.（若頁面或附件連結有載明）；\n"
+        "   - 決議編號、會議屆次或官方通知／文件編號（例如 POPRC-22、COP-12、COP-7、SC-12/xx、MC-6/xx、MC/ES/2026/65）；\n"
+        "   - 意見徵詢、問卷提交、技術資訊徵集或豁免／施行截止日期（YYYY-MM-DD）。\n"
+        "2. 若網頁主文僅為簡短引言，但帶有明確之公告文件、PDF／Word 附件、決議或工作小組文件連結，**必須於 `summary` 中明確標註「含待檢視附件／決議文件」並帶出檔名或連結中的核心關鍵字**，避免讓讀者誤判為一般活動預告。\n"
+        "3. 公約動態之 `summary` 字數上限放寬（重大可至 120 字以內、重要可至 80 字以內），切勿為了壓縮字數而刪去化學物質名稱、文件編號或截止日期。\n"
+        if is_core_convention
+        else ""
+    )
 
     if is_content_update and has_diff:
         content_section = (
@@ -4944,15 +5037,17 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
 【第二階段結構化欄位受控詞表（供臺灣《毒管法》落差快篩用）】：
 {phase2_guide}
 
+{chem_glossary_block}{convention_prompt_block}
+
 請嚴格輸出 JSON 物件，包含以下 15 個欄位：
 - "substantive_change": 布林值（true / false）。本次是否具有實質法規異動；若僅為文字微調、連結更新、版面維護、重述既有舊法規或與化學品法規無關，一律為 false。
 - "published_date": 字串，網頁實際發布／公告／修訂的過去或當日日期（"YYYY-MM-DD" 格式，必須 ≤ 今日 {today_str}，嚴禁填入未來法規生效日；若網頁無明確發布日期請填 ""）。
 - "effective_date": 字串，法規明確的生效／施行／禁令開始日期（"YYYY-MM-DD" 格式，例如 "2027-01-01"；若內文無明確生效日期則填 ""）。
 - "web_modified_date": 字串，網頁最後修改／維護日期（"YYYY-MM-DD" 格式；找不到則填 ""）。
-- "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面（嚴禁留空或直接照抄純外文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、UK REACH、K-REACH、IChEMS、SVHC、COP-7、H.R. 8016）。
+- "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面，化學物質名稱必須符合上方臺灣標準譯名（嚴禁留空或直接照抄純外文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、UK REACH、K-REACH、IChEMS、SVHC、COP-7、POPRC-22、H.R. 8016）。
 - "level": 字串，只能是 "重大"、"重要"、"無實質法規異動"、"無關" 四選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 且 substantive_change 為 true 時，必須完全符合上述對應的 8 個子項名稱之一；否則一律填 ""。
-- "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容）。若 level 為 "重大"，請提供 100 字以內完整摘要；若 level 為 "重要"，必須嚴格控制在 35 個中文字以內的精準事實陳述；若被過濾則簡述原因即可。
+- "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容；化學物質必須使用上方臺灣標準譯名）。一般來源：level 為 "重大" 請提供 100 字以內完整摘要、level 為 "重要" 控制在 45 個中文字以內；**斯德哥爾摩／水俣公約來源不受 45 字壓縮，重大可至 120 字、重要可至 80 字，務必保留具體物質、CAS No.、決議／文件編號、截止日期，及（若有公告附件）「含待檢視附件／決議文件」標註**；若被過濾則簡述原因即可。
 - "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請聚焦「臺灣《毒性及關注化學物質管理法》國內列管落差與政策評估研析」方向（嚴禁私人企業供應鏈合規語氣）；若 level 為 "重要"、"無實質法規異動" 或 "無關"，一律直接輸出空字串 ""。
 - "filter_reason": 字串，當 level 為 "無實質法規異動" 或 "無關" 時，用 30 字以內簡述過濾原因（例如「僅網頁修改日微調，重述既有 PFAS NEMP 3.1 架構」）；若為 "重大" 或 "重要" 則填 ""。
 - "mentioned_cas": 字串陣列，該動態明確提及之 CAS No.（若明確針對特定單一化學物質且能以 100% 把握確認標準 CAS 可一併填入；屬泛稱家族或總覽則嚴禁猜測，回傳 []）。
@@ -5007,8 +5102,16 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
                 final_level = "無關"
                 final_sub = ""
 
-            raw_summary = normalize_text(str(result.get("summary") or "")) or "（AI 未提供摘要）"
-            raw_action = normalize_text(str(result.get("action_suggestion") or ""))
+            raw_zh_title = normalize_chem_terms(normalize_text(str(result.get("zh_title") or "")))
+            raw_summary = normalize_chem_terms(normalize_text(str(result.get("summary") or ""))) or "（AI 未提供摘要）"
+            if final_level in ("重大", "重要"):
+                raw_summary = _ensure_convention_attachment_cue(
+                    raw_summary,
+                    str(item.get("source") or ""),
+                    list(item.get("new_attachments") or []),
+                    str(item.get("diff_text") or item.get("text") or ""),
+                )
+            raw_action = normalize_chem_terms(normalize_text(str(result.get("action_suggestion") or "")))
             if final_level == "重大":
                 final_action = raw_action or "建議啟動後續研析"
             else:
@@ -5023,12 +5126,16 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
             fallback_cas_blob = f"{item.get('title', '')}\n{raw_summary}"
             mentioned_cas = sanitize_cas_list(result.get("mentioned_cas"), fallback_text=fallback_cas_blob)
             chemical_group = sanitize_chemical_groups(result.get("chemical_group"), baseline)
-            intl_restricted_uses = sanitize_str_list(result.get("intl_restricted_uses"), max_items=10)
+            intl_restricted_uses = [
+                normalize_chem_terms(u)
+                for u in sanitize_str_list(result.get("intl_restricted_uses"), max_items=10)
+            ]
             intl_use_tags = sanitize_use_tags(result.get("intl_use_tags"), baseline)
-            intl_limits = sanitize_intl_limits(result.get("intl_limits"))
+            raw_intl_limits = sanitize_intl_limits(result.get("intl_limits"))
+            intl_limits = normalize_chem_terms(raw_intl_limits) if raw_intl_limits else None
 
             return {
-                "zh_title": normalize_text(str(result.get("zh_title") or "")),
+                "zh_title": raw_zh_title,
                 "published_date": pub_date,
                 "effective_date": eff_date,
                 "page_date": pub_date,
@@ -5340,16 +5447,67 @@ def send_gmail_alert(
         print(f"\n[寄信失敗] Gmail SMTP 連線或驗證異常：{exc}", flush=True)
 
 
-def _dedup_url_key(src: str, url: str, upd: str) -> tuple[str, str, str]:
+def _dedup_url_key(src: str, url: str, upd: str = "") -> str:
+    """以標準化 URL 作為主要去重鍵值（移除尾端斜線、追蹤參數與 http/https 差異，不依頁面更新日拆筆）。"""
     norm_u = normalize_url_for_dedup(url)
-    upd_clean = str(upd or "").strip()
-    # 未標註日期的紀錄一律依正規化網址嚴格去重；具明確日期者則以（來源、正規化網址、日期）去重以保留固定頁面的跨日更新
-    return (src, norm_u, "" if (not upd_clean or upd_clean == "未標註") else upd_clean)
+    if norm_u:
+        return norm_u
+    return f"__no_url__|{str(src or '').strip()}"
+
+
+def _merge_duplicate_csv_rows(existing: dict, incoming: dict) -> dict:
+    """同標準化 URL 重複時的原地合併策略：保留最高分級、最新巡查時間與資訊最完整的摘要／日期。"""
+    ex_major = str(existing.get("分級", "")).strip() == "重大"
+    in_major = str(incoming.get("分級", "")).strip() == "重大"
+    ex_summary = str(existing.get("中文摘要", "") or "").strip()
+    in_summary = str(incoming.get("中文摘要", "") or "").strip()
+    ex_crawl = str(existing.get("巡查時間", "") or "").strip()
+    in_crawl = str(incoming.get("巡查時間", "") or "").strip()
+
+    # 決定主體欄位（標題、摘要、分級、細分類、建議處置）以哪一筆為主：
+    # 1. 「重大」優先於「重要」；2. 同級下資訊較完整者（摘要更完整）優先；3. 同等完整時取最新巡查時間
+    if in_major != ex_major:
+        winner = dict(incoming if in_major else existing)
+        other = existing if in_major else incoming
+    elif len(in_summary) != len(ex_summary):
+        winner = dict(incoming if len(in_summary) > len(ex_summary) else existing)
+        other = existing if len(in_summary) > len(ex_summary) else incoming
+    else:
+        winner = dict(incoming if in_crawl >= ex_crawl else existing)
+        other = existing if in_crawl >= ex_crawl else incoming
+
+    # 巡查時間一律保留最新
+    if in_crawl > str(winner.get("巡查時間", "") or ""):
+        winner["巡查時間"] = in_crawl
+    elif ex_crawl > str(winner.get("巡查時間", "") or ""):
+        winner["巡查時間"] = ex_crawl
+
+    # 頁面更新時間優先保留較新之合法日期（避免被較舊日期或「未標註」覆蓋）
+    w_upd = str(winner.get("頁面更新時間", "") or "").strip()
+    o_upd = str(other.get("頁面更新時間", "") or "").strip()
+    if o_upd and o_upd != "未標註":
+        if (not w_upd) or w_upd == "未標註" or o_upd > w_upd:
+            winner["頁面更新時間"] = o_upd
+
+    # 保留有效法規生效日期
+    if not str(winner.get("法規生效日期", "") or "").strip() and str(other.get("法規生效日期", "") or "").strip():
+        winner["法規生效日期"] = str(other.get("法規生效日期", "")).strip()
+
+    # 重大案件確保保留較完整的研析建議；重要案件清空建議欄位
+    if winner.get("分級") == "重大":
+        if len(str(other.get("建議處置", "") or "").strip()) > len(str(winner.get("建議處置", "") or "").strip()):
+            winner["建議處置"] = str(other.get("建議處置", "")).strip()
+    else:
+        winner["建議處置"] = ""
+
+    return winner
 
 
 def ensure_csv_schema(path: Path, state: dict) -> None:
     if not path.exists():
         return
+    from build_pages import normalize_chem_terms
+
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         if not reader.fieldnames:
@@ -5358,14 +5516,14 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
 
     today_str = today_taipei_str()
     migrated_rows: list[dict] = []
-    seen_url_idx: dict[tuple[str, str, str], int] = {}
+    seen_url_idx: dict[str, int] = {}
     seen_title_idx: dict[tuple[str, str], int] = {}
     for r in old_rows:
         lv = str(r.get("分級", "")).strip()
         if lv not in ("重大", "重要"):
             continue
         url = str(r.get("網址", "") or "").strip()
-        title = str(r.get("頁面標題", "") or "").strip()
+        title = normalize_chem_terms(str(r.get("頁面標題", "") or "").strip())
         if is_static_nav_page(url, title):
             continue
         st_info = state.get(url) if isinstance(state.get(url), dict) else {}
@@ -5397,13 +5555,13 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
         if not page_upd:
             page_upd = "未標註"
 
-        summary = r.get("中文摘要", "")
+        summary = normalize_chem_terms(str(r.get("中文摘要", "") or ""))
         sub_cat = str(r.get("細分類", "")).strip()
         if sub_cat not in ALL_VALID_SUBS:
             sub_cat = infer_sub_category(lv, title, summary)
         crawl_time = r.get("巡查時間") or r.get("日期") or ""
         src = str(r.get("來源機構") or "斯德哥爾摩公約").strip()
-        action_val = str(r.get("建議處置", "") or "").strip() if lv == "重大" else ""
+        action_val = normalize_chem_terms(str(r.get("建議處置", "") or "").strip()) if lv == "重大" else ""
 
         row_obj = {
             "頁面更新時間": page_upd,
@@ -5418,27 +5576,27 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
             "建議處置": action_val,
             "巡查時間": crawl_time,
         }
-        u_key = _dedup_url_key(src, url, page_upd)
+        u_key = _dedup_url_key(src, url)
         t_norm = normalize_text(title).lower()
         t_key = (src, t_norm)
-        dup_idx = seen_url_idx.get(u_key)
+        dup_idx = seen_url_idx.get(u_key) if url else None
         if dup_idx is None and t_norm:
             dup_idx = seen_title_idx.get(t_key)
 
         if dup_idx is not None:
-            # 保留較新的巡查紀錄（或由黃升紅之紀錄），並保留既有有效生效日期
-            existing = migrated_rows[dup_idx]
-            if not row_obj["法規生效日期"] and existing.get("法規生效日期"):
-                row_obj["法規生效日期"] = existing["法規生效日期"]
-            if (lv == "重大" and existing["分級"] != "重大") or (
-                str(crawl_time) >= str(existing["巡查時間"])
-            ):
-                migrated_rows[dup_idx] = row_obj
+            merged = _merge_duplicate_csv_rows(migrated_rows[dup_idx], row_obj)
+            migrated_rows[dup_idx] = merged
+            if url:
+                seen_url_idx[u_key] = dup_idx
+            m_tnorm = normalize_text(str(merged.get("頁面標題", ""))).lower()
+            if m_tnorm:
+                seen_title_idx[(src, m_tnorm)] = dup_idx
             continue
 
         new_idx = len(migrated_rows)
         migrated_rows.append(row_obj)
-        seen_url_idx[u_key] = new_idx
+        if url:
+            seen_url_idx[u_key] = new_idx
         if t_norm:
             seen_title_idx[t_key] = new_idx
 
@@ -5449,24 +5607,28 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
 
 
 def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
+    from build_pages import normalize_chem_terms
+
     ensure_csv_schema(path, state)
     today_str = today_taipei_str()
-    existing_url_keys: set[tuple[str, str, str]] = set()
-    existing_title_keys: set[tuple[str, str]] = set()
-    file_exists = path.exists()
-    if file_exists:
+    all_rows: list[dict] = []
+    seen_url_idx: dict[str, int] = {}
+    seen_title_idx: dict[tuple[str, str], int] = {}
+    if path.exists():
         with path.open("r", encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
+                idx = len(all_rows)
+                all_rows.append(dict(r))
                 src = str(r.get("來源機構", "")).strip()
                 url = str(r.get("網址", "")).strip()
-                upd = str(r.get("頁面更新時間", "")).strip()
                 title_norm = normalize_text(str(r.get("頁面標題", ""))).lower()
                 if url:
-                    existing_url_keys.add(_dedup_url_key(src, url, upd))
+                    seen_url_idx[_dedup_url_key(src, url)] = idx
                 if title_norm:
-                    existing_title_keys.add((src, title_norm))
+                    seen_title_idx[(src, title_norm)] = idx
 
-    unique_rows: list[dict] = []
+    saved_rows: list[dict] = []
+    modified = False
     for r in rows:
         row_copy = dict(r)
         src = str(row_copy.get("來源機構", "")).strip()
@@ -5482,31 +5644,47 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
             upd = pub_iso or "未標註"
         row_copy["頁面更新時間"] = upd
         row_copy["法規生效日期"] = eff_val
+        row_copy["頁面標題"] = normalize_chem_terms(str(row_copy.get("頁面標題", "")).strip())
+        row_copy["中文摘要"] = normalize_chem_terms(str(row_copy.get("中文摘要", "")).strip())
+        row_copy["建議處置"] = (
+            normalize_chem_terms(str(row_copy.get("建議處置", "")).strip())
+            if row_copy.get("分級") == "重大"
+            else ""
+        )
 
-        raw_title = str(row_copy.get("頁面標題", "")).strip()
+        raw_title = row_copy["頁面標題"]
         if is_static_nav_page(url, raw_title):
             continue
         title_norm = normalize_text(raw_title).lower()
-        u_key = _dedup_url_key(src, url, upd)
+        u_key = _dedup_url_key(src, url)
         t_key = (src, title_norm)
-        if u_key in existing_url_keys or (title_norm and t_key in existing_title_keys):
+
+        dup_idx = seen_url_idx.get(u_key) if url else None
+        if dup_idx is None and title_norm:
+            dup_idx = seen_title_idx.get(t_key)
+
+        if dup_idx is not None:
+            merged = _merge_duplicate_csv_rows(all_rows[dup_idx], row_copy)
+            if merged != all_rows[dup_idx]:
+                all_rows[dup_idx] = merged
+                modified = True
             continue
-        if row_copy.get("分級") != "重大":
-            row_copy["建議處置"] = ""
-        existing_url_keys.add(u_key)
+
+        new_idx = len(all_rows)
+        all_rows.append(row_copy)
+        if url:
+            seen_url_idx[u_key] = new_idx
         if title_norm:
-            existing_title_keys.add(t_key)
-        unique_rows.append(row_copy)
+            seen_title_idx[t_key] = new_idx
+        saved_rows.append(row_copy)
+        modified = True
 
-    if not unique_rows:
-        return []
-
-    with path.open("a", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
-        if not file_exists:
+    if modified:
+        with path.open("w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
             writer.writeheader()
-        writer.writerows(unique_rows)
-    return unique_rows
+            writer.writerows(all_rows)
+    return saved_rows
 
 
 def run_ai_analysis(changes: list[dict], state: dict) -> tuple[list[dict], dict]:

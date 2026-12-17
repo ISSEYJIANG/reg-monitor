@@ -75,6 +75,107 @@ TW_GAP_STATUS_LABELS: dict[str, str] = {
     "CONVENTION_DELIBERATION": "公約審議中／程序動態",
 }
 
+# 臺灣《毒管法》與斯德哥爾摩公約標準化學物質中英文對照字典（雙層防護：Prompt 規範 + 確定性後處理）
+TW_STANDARD_CHEM_GLOSSARY: list[dict[str, object]] = [
+    {
+        "canonical_zh": "陶斯松",
+        "en_terms": ["chlorpyrifos"],
+        "wrong_zh": ["伏滅松", "氯吡硫磷", "毒死蜱"],
+    },
+    {
+        "canonical_zh": "多氯聯苯",
+        "en_terms": ["PCBs", "polychlorinated biphenyls"],
+        "wrong_zh": ["多氯本菲爾", "多氯聯笨"],
+    },
+    {
+        "canonical_zh": "中鏈氯化石蠟",
+        "en_terms": ["MCCPs", "medium-chain chlorinated paraffins"],
+        "wrong_zh": [],
+    },
+    {
+        "canonical_zh": "短鏈氯化石蠟",
+        "en_terms": ["SCCPs", "short-chain chlorinated paraffins"],
+        "wrong_zh": [],
+    },
+    {
+        "canonical_zh": "長鏈全氟羧酸",
+        "en_terms": ["LC-PFCAs", "long-chain perfluorocarboxylic acids"],
+        "wrong_zh": [],
+    },
+    {
+        "canonical_zh": "十溴二苯乙烷",
+        "en_terms": ["DBDPE", "decabromodiphenyl ethane"],
+        "wrong_zh": ["十溴二苯基乙烷"],
+    },
+    {
+        "canonical_zh": "四溴鄰苯二甲酸雙（2-乙基己基）酯",
+        "en_terms": ["TBPH", "bis(2-ethylhexyl) tetrabromophthalate"],
+        "wrong_zh": [],
+    },
+    {
+        "canonical_zh": "得克隆",
+        "en_terms": ["Dechlorane Plus"],
+        "wrong_zh": ["德克隆", "德克龍"],
+    },
+    {
+        "canonical_zh": "甲氧滴滴涕",
+        "en_terms": ["Methoxychlor"],
+        "wrong_zh": [],
+    },
+    {
+        "canonical_zh": "UV-328",
+        "en_terms": ["UV-328"],
+        "wrong_zh": [],
+    },
+]
+
+_CHEM_POST_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"伏滅松|氯吡硫磷|毒死蜱"), "陶斯松"),
+    (re.compile(r"多氯本菲爾|多氯聯笨"), "多氯聯苯"),
+    (re.compile(r"十溴二苯基乙烷"), "十溴二苯乙烷"),
+    (re.compile(r"德克隆|德克龍"), "得克隆"),
+    (re.compile(r"甲氧氯(?=\s*[（(]\s*methoxychlor)", re.IGNORECASE), "甲氧滴滴涕"),
+]
+
+_URL_TRACKING_PARAM_EXACT: set[str] = {
+    "fbclid",
+    "gclid",
+    "yclid",
+    "msclkid",
+    "mc_cid",
+    "mc_eid",
+    "_ga",
+    "_gl",
+    "spm",
+    "ref",
+    "ref_src",
+    "igshid",
+}
+
+
+def build_chem_glossary_prompt_block() -> str:
+    """產出注入 LLM Prompt 之臺灣標準化學物質譯名強制對照表。"""
+    lines = [
+        "【臺灣標準化學物質譯名防護清單（必須嚴格遵守，嚴禁自行音譯或使用非標準譯名）】：",
+    ]
+    for entry in TW_STANDARD_CHEM_GLOSSARY:
+        en_str = " / ".join(str(x) for x in entry["en_terms"])
+        zh = str(entry["canonical_zh"])
+        wrong = list(entry.get("wrong_zh") or [])
+        ban_note = f"（嚴禁誤譯為「{'」、「'.join(wrong)}」）" if wrong else ""
+        lines.append(f"- {en_str} → 「{zh}」{ban_note}")
+    return "\n".join(lines)
+
+
+def normalize_chem_terms(text: str) -> str:
+    """確定性化學物質譯名後處理校正：修正已知誤譯（如伏滅松→陶斯松、多氯本菲爾→多氯聯苯）。"""
+    s = str(text or "")
+    if not s:
+        return s
+    for pat, repl in _CHEM_POST_REPLACEMENTS:
+        s = pat.sub(repl, s)
+    return s
+
 _CONVENTION_SOURCE_RE = re.compile(
     r"(?:斯德哥爾摩|stockholm|水俣|水銀公約|minamata)",
     re.IGNORECASE,
@@ -209,6 +310,7 @@ def _normalize_text_compact(val: str) -> str:
 
 
 def _normalize_url_for_gap_key(url: str) -> str:
+    """標準化 URL：統一 https、小寫主機、移除結尾斜線、過濾無關追蹤參數與常見預設首頁路徑。"""
     raw = str(url or "").strip()
     if not raw:
         return ""
@@ -217,7 +319,11 @@ def _normalize_url_for_gap_key(url: str) -> str:
         host = (parsed.hostname or "").lower()
         if not host:
             return raw.rstrip("/").lower()
-        pairs = parse_qsl(parsed.query, keep_blank_values=True)
+        pairs = [
+            (k, v)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+            if not k.lower().startswith("utm_") and k.lower() not in _URL_TRACKING_PARAM_EXACT
+        ]
         query = urlencode(sorted(pairs))
         path = re.sub(r"/{2,}", "/", parsed.path or "").rstrip("/")
         if path.lower() in {"", "/index.html", "/index.htm", "/index.php", "/index.asp", "/index.aspx", "/default.aspx", "/home", "/home.html", "/main.do", "/index.do"} or re.fullmatch(r"/home/tabid/\d+/default\.aspx", path.lower()):
@@ -269,7 +375,7 @@ _GAP_MODE_ENUM_PAT = r"(?:POSITIVE_LIST_STRICT|CLASS4_DECLARED_ONLY|FULL_BAN_RDE
 
 
 def _sanitize_gap_prose(val: str) -> str:
-    s = _strip_tw_prefix(val)
+    s = normalize_chem_terms(_strip_tw_prefix(val))
     s = re.sub(r"採\s*FULL_BAN_RDE_ONLY\s*（僅准研究試驗教育）", "原則禁止商業運作（僅准研究試驗教育）", s)
     s = re.sub(r"採\s*POSITIVE_LIST_STRICT\s*管制", "依附表規定管制", s)
     s = re.sub(r"採\s*POSITIVE_LIST_STRICT[，、]\s*正面表列附表三用途", "依附表三規定管制用途", s)
@@ -1473,14 +1579,23 @@ def build() -> None:
         return iso, ""
 
     records: list[dict] = []
+    gap_cache_by_url: dict[str, dict] = {}
+    for gk, gv in gap_cache_records.items():
+        if isinstance(gv, dict) and "|" in str(gk):
+            g_url = str(gk).split("|", 1)[0]
+            if g_url and g_url not in gap_cache_by_url:
+                gap_cache_by_url[g_url] = gv
+
     if ARCHIVE_PATH.exists():
         with ARCHIVE_PATH.open("r", encoding="utf-8-sig", newline="") as f:
             raw_rows = list(csv.DictReader(f))
+        seen_record_by_url: dict[str, int] = {}
         for idx_rev, r in enumerate(reversed(raw_rows)):
             lv = str(r.get("分級", "")).strip()
             if lv not in ("重大", "重要"):
                 continue
             url = str(r.get("網址", "")).strip()
+            norm_u = _normalize_url_for_gap_key(url)
             st_info = state.get(url) if isinstance(state.get(url), dict) else {}
 
             reg_effective_date = (
@@ -1508,8 +1623,8 @@ def build() -> None:
             if not page_upd:
                 page_upd = "未標註"
 
-            title = str(r.get("頁面標題", "")).strip()
-            summary = str(r.get("中文摘要", "")).strip()
+            title = normalize_chem_terms(str(r.get("頁面標題", "")).strip())
+            summary = normalize_chem_terms(str(r.get("中文摘要", "")).strip())
             sub_cat = str(r.get("細分類", "")).strip()
             if sub_cat not in ALL_VALID_CATS:
                 sub_cat = infer_sub_category(lv, title, summary)
@@ -1531,9 +1646,11 @@ def build() -> None:
             color = CAT_COLOR_MAP.get(sub_cat, "yellow")
 
             legacy_action_col = "\u5efa\u8b70\u8655\u7f6e"
-            raw_action = str(r.get("研析建議") or r.get(legacy_action_col) or "").strip()
+            raw_action = normalize_chem_terms(
+                str(r.get("研析建議") or r.get(legacy_action_col) or "").strip()
+            )
 
-            # 合併第二階段國內落差評估欄位（優先讀 tw_gap_cache.json，次之讀 site_state.json）
+            # 合併第二階段國內落差評估欄位（優先讀 tw_gap_cache.json，次之讀 site_state.json，並支援標準化 URL 回退）
             rec_gap_key = make_record_gap_key(url, page_upd, title)
             p2_entry = gap_cache_records.get(rec_gap_key)
             if not isinstance(p2_entry, dict) and isinstance(st_info, dict):
@@ -1542,6 +1659,8 @@ def build() -> None:
                     p2_entry = by_key.get(rec_gap_key)
                 elif isinstance(st_info.get("phase2_gap"), dict):
                     p2_entry = st_info.get("phase2_gap")
+            if not isinstance(p2_entry, dict) and norm_u:
+                p2_entry = gap_cache_by_url.get(norm_u)
             if not isinstance(p2_entry, dict):
                 p2_entry = {}
 
@@ -1551,9 +1670,13 @@ def build() -> None:
                 if _validate_cas(str(c).strip())
             ]
             chemical_group = [str(g).strip() for g in (p2_entry.get("chemical_group") or []) if str(g).strip()]
-            intl_restricted_uses = [str(u).strip() for u in (p2_entry.get("intl_restricted_uses") or []) if str(u).strip()]
+            intl_restricted_uses = [
+                normalize_chem_terms(str(u).strip())
+                for u in (p2_entry.get("intl_restricted_uses") or [])
+                if str(u).strip()
+            ]
             intl_use_tags = [str(t).strip() for t in (p2_entry.get("intl_use_tags") or []) if str(t).strip()]
-            intl_limits = p2_entry.get("intl_limits") if p2_entry.get("intl_limits") else None
+            intl_limits = normalize_chem_terms(str(p2_entry.get("intl_limits"))) if p2_entry.get("intl_limits") else None
             use_gap_diff = _sanitize_use_gap_diff(p2_entry.get("use_gap_diff")) if isinstance(p2_entry.get("use_gap_diff"), dict) else None
 
             rec_source = str(r.get("來源機構") or "斯德哥爾摩公約").strip()
@@ -1603,33 +1726,63 @@ def build() -> None:
                     "inter_ministerial_alerts": [],
                 }
 
-            records.append(
-                {
-                    "page_updated": page_upd,
-                    "effective_date": reg_effective_date,
-                    "first_seen": first_seen,
-                    "source": rec_source,
-                    "title": title,
-                    "url": url,
-                    "change_type": str(r.get("變更類型", "")).strip(),
-                    "level": lv,
-                    "sub_category": sub_cat,
-                    "summary": summary,
-                    "action": raw_action if color == "red" else "",
-                    "crawl_time": crawl_time,
-                    "eff_date": sort_filter_date,
-                    "month_key": month_key,
-                    "color": color,
-                    "mentioned_cas": mentioned_cas,
-                    "chemical_group": chemical_group,
-                    "intl_restricted_uses": intl_restricted_uses,
-                    "intl_use_tags": intl_use_tags,
-                    "intl_limits": intl_limits,
-                    "tw_gap_assessment": tw_gap_assessment,
-                    "use_gap_diff": use_gap_diff,
-                    "_orig": idx_rev,
-                }
-            )
+            rec_obj = {
+                "page_updated": page_upd,
+                "effective_date": reg_effective_date,
+                "first_seen": first_seen,
+                "source": rec_source,
+                "title": title,
+                "url": url,
+                "change_type": str(r.get("變更類型", "")).strip(),
+                "level": lv,
+                "sub_category": sub_cat,
+                "summary": summary,
+                "action": raw_action if color == "red" else "",
+                "crawl_time": crawl_time,
+                "eff_date": sort_filter_date,
+                "month_key": month_key,
+                "color": color,
+                "mentioned_cas": mentioned_cas,
+                "chemical_group": chemical_group,
+                "intl_restricted_uses": intl_restricted_uses,
+                "intl_use_tags": intl_use_tags,
+                "intl_limits": intl_limits,
+                "tw_gap_assessment": tw_gap_assessment,
+                "use_gap_diff": use_gap_diff,
+                "_orig": idx_rev,
+            }
+
+            # 依標準化 URL 去重：同網址保留最高等級／最新巡查／資訊最完整的一筆
+            if norm_u and norm_u in seen_record_by_url:
+                dup_pos = seen_record_by_url[norm_u]
+                prev = records[dup_pos]
+                prev_rank = (1 if prev["level"] == "重大" else 0, len(prev["summary"]), str(prev["crawl_time"]))
+                curr_rank = (1 if rec_obj["level"] == "重大" else 0, len(rec_obj["summary"]), str(rec_obj["crawl_time"]))
+                if curr_rank > prev_rank:
+                    # 保留較早 first_seen 與較新 crawl_time / 有效生效日 / 較新合法頁面更新日
+                    if prev["crawl_time"] > rec_obj["crawl_time"]:
+                        rec_obj["crawl_time"] = prev["crawl_time"]
+                    if not rec_obj["effective_date"] and prev["effective_date"]:
+                        rec_obj["effective_date"] = prev["effective_date"]
+                    if prev["page_updated"] != "未標註" and (
+                        rec_obj["page_updated"] == "未標註" or prev["page_updated"] > rec_obj["page_updated"]
+                    ):
+                        rec_obj["page_updated"] = prev["page_updated"]
+                    records[dup_pos] = rec_obj
+                else:
+                    if rec_obj["crawl_time"] > prev["crawl_time"]:
+                        prev["crawl_time"] = rec_obj["crawl_time"]
+                    if not prev["effective_date"] and rec_obj["effective_date"]:
+                        prev["effective_date"] = rec_obj["effective_date"]
+                    if rec_obj["page_updated"] != "未標註" and (
+                        prev["page_updated"] == "未標註" or rec_obj["page_updated"] > prev["page_updated"]
+                    ):
+                        prev["page_updated"] = rec_obj["page_updated"]
+                continue
+
+            if norm_u:
+                seen_record_by_url[norm_u] = len(records)
+            records.append(rec_obj)
 
     # 三層級排序邏輯（與 docs/index.html、dashboard.py 一致）：
     # 1. 風險色系（紅色警示置頂） 2. 8 大法規分類固定順序集中 3. 同分類內依更新／巡查時間由新到舊

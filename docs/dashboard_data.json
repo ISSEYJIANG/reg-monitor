@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17 10:13",
+  "generated_at": "2026-12-17 17:09",
   "last_updated": "2026-12-17 10:11",
   "last_run_log": "最後排程/執行完成時間：2026-12-17 10:13:07\n寫入基準頁面：506｜失敗：0｜新增有效動態：7｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
@@ -28,7 +28,7 @@
     "convention_adopted_count": 0,
     "us_eu_listed_review_count": 21,
     "other_regulations_watch_count": 60,
-    "convention_deliberation_count": 18,
+    "convention_deliberation_count": 16,
     "unique_listed_substances_hit": 12,
     "baseline_version": "2.1.0-lean",
     "baseline_generated_at": "2026-12-14T17:24:25+08:00",
@@ -59,17 +59,17 @@
         29,
         30,
         40,
+        58,
         60,
         62,
-        64,
-        65,
+        63,
+        69,
+        70,
         71,
-        72,
-        73,
-        76,
-        80,
-        91,
-        93
+        74,
+        78,
+        89,
+        91
       ],
       "sources": [
         "斯德哥爾摩公約",
@@ -106,12 +106,12 @@
         31,
         34,
         37,
+        43,
         45,
-        47,
-        68,
-        74,
-        80,
-        98
+        66,
+        72,
+        78,
+        96
       ],
       "sources": [
         "英國國家法規庫 Legislation.gov.uk",
@@ -141,12 +141,12 @@
         6,
         30,
         40,
-        44,
-        59,
-        76,
-        80,
-        83,
-        87
+        42,
+        57,
+        74,
+        78,
+        81,
+        85
       ],
       "sources": [
         "斯德哥爾摩公約",
@@ -172,9 +172,9 @@
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
         0,
-        57,
-        88,
-        90
+        55,
+        86,
+        88
       ],
       "sources": [
         "英國國家法規庫 Legislation.gov.uk",
@@ -199,7 +199,7 @@
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
         5,
-        57
+        55
       ],
       "sources": [
         "歐盟化學品資料庫 ECHA Chem",
@@ -330,7 +330,7 @@
       "group_key": "tw:TOX-066-01",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        84
+        82
       ],
       "sources": [
         "美國 US EPA"
@@ -407,7 +407,7 @@
       "group_key": "tw:TOX-068-13",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        96
+        94
       ],
       "sources": [
         "美國 US EPA"
@@ -428,7 +428,7 @@
       "group_key": "family:鄰苯二甲酸酯",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        97
+        95
       ],
       "sources": [
         "美國 US EPA"
@@ -454,7 +454,7 @@
       "group_key": "tw:TOX-093-01",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        51
+        49
       ],
       "sources": [
         "美國 US EPA"
@@ -484,34 +484,33 @@
         35,
         38,
         39,
-        42,
-        43,
+        41,
+        46,
+        47,
         48,
-        49,
         50,
+        51,
         52,
-        53,
         54,
         56,
-        58,
+        59,
         61,
-        63,
-        66,
+        64,
+        65,
         67,
-        69,
-        70,
+        68,
+        73,
         75,
+        76,
         77,
-        78,
         79,
-        81,
-        82,
-        85,
-        86,
-        89,
+        80,
+        83,
+        84,
+        87,
+        90,
         92,
-        94,
-        95
+        93
       ],
       "sources": [
         "澳洲工業化學品署 AICIS",
@@ -530,7 +529,7 @@
         "歐盟執委會環境總署 EC"
       ],
       "latest_pub_date": "2026-12-16",
-      "record_count": 37,
+      "record_count": 36,
       "source_count": 14
     },
     {
@@ -554,8 +553,7 @@
         18,
         32,
         36,
-        41,
-        46
+        44
       ],
       "sources": [
         "澳洲環境部 IChEMS",
@@ -563,7 +561,7 @@
         "日本環境省 MOE"
       ],
       "latest_pub_date": "2026-12-08",
-      "record_count": 6,
+      "record_count": 5,
       "source_count": 3
     },
     {
@@ -579,7 +577,7 @@
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
         30,
-        80
+        78
       ],
       "sources": [
         "斯德哥爾摩公約",
@@ -718,7 +716,7 @@
       "group_key": "cas:106-94-5",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        55
+        53
       ],
       "sources": [
         "美國 US EPA"
@@ -3661,13 +3659,13 @@
       "effective_date": "",
       "first_seen": "2026-12-11",
       "source": "斯德哥爾摩公約",
-      "title": "斯德哥爾摩公約更新特定豁免清單納入多氯本菲爾等物質｜Specific Exemptions",
+      "title": "斯德哥爾摩公約更新特定豁免清單納入多氯聯苯等物質｜Specific Exemptions",
       "url": "https://chm.pops.int/Implementation/Exemptions/SpecificExemptions/tabid/1133/Default.aspx",
       "change_type": "內容更新、新增附件(1)",
       "level": "重大",
       "sub_category": "新增列管物質",
-      "summary": "斯德哥爾摩公約締約方大會第十二屆會議（COP-12）決議更新特定豁免與附錄規範，正式納入伏滅松（chlorpyrifos）、中鏈氯化石蠟（MCCPs）以及長鏈全氟羧酸及其鹽類與相關化合物（Long-chain PFCA）等列管物質之相關豁免與生產使用規範。",
-      "action": "臺灣《毒性及關注化學物質管理法》目前雖已針對部分持久性有機污染物（POPs）及全氟辛酸（PFOA）等進行毒性化學物質列管，針對斯德哥爾摩公約新納管之伏滅松、中鏈氯化石蠟（MCCPs）及長鏈全氟羧酸（Long-chain PFCA）等候選與新增物質，建議國內化學物質主管機關應加速推動化學品盤查、健康危害評估及毒性特性調查，研議納入我國毒性及關注化學物質管制作為，以接軌國際POPs管制趨勢並防範環境持久性累積風險。",
+      "summary": "斯德哥爾摩公約締約方大會第十二屆會議（COP-12）決議更新特定豁免與附錄規範，正式納入陶斯松（chlorpyrifos）、中鏈氯化石蠟（MCCPs）以及長鏈全氟羧酸及其鹽類與相關化合物（Long-chain PFCA）等列管物質之相關豁免與生產使用規範。",
+      "action": "臺灣《毒性及關注化學物質管理法》目前雖已針對部分持久性有機污染物（POPs）及全氟辛酸（PFOA）等進行毒性化學物質列管，針對斯德哥爾摩公約新納管之陶斯松、中鏈氯化石蠟（MCCPs）及長鏈全氟羧酸（Long-chain PFCA）等候選與新增物質，建議國內化學物質主管機關應加速推動化學品盤查、健康危害評估及毒性特性調查，研議納入我國毒性及關注化學物質管制作為，以接軌國際POPs管制趨勢並防範環境持久性累積風險。",
       "crawl_time": "2026-12-17 10:11",
       "eff_date": "2026-12-11",
       "month_key": "2026-12",
@@ -13154,7 +13152,7 @@
     {
       "page_updated": "2026-12-04",
       "effective_date": "",
-      "first_seen": "2026-12-05",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約秘書處發布第七屆締約方大會(COP-7)籌備更新資訊",
       "url": "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury",
@@ -13163,7 +13161,7 @@
       "sub_category": "會議預告",
       "summary": "水俣公約秘書處發布關於第七屆締約方大會（COP-7）籌備工作的最新進展，大會預定於2027年9月6日至10日在瑞士日內瓦舉行，並提供相關籌備文件供下載。",
       "action": "",
-      "crawl_time": "2026-12-05 07:19",
+      "crawl_time": "2026-12-09 11:29",
       "eff_date": "2026-12-04",
       "month_key": "2026-12",
       "color": "yellow",
@@ -15106,7 +15104,7 @@
     {
       "page_updated": "2026-12-01",
       "effective_date": "",
-      "first_seen": "2026-12-05",
+      "first_seen": "2026-12-09",
       "source": "水俣公約 Minamata Convention",
       "title": "水俣公約秘書處舉辦促進觀察員有效參與之專場會議",
       "url": "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers",
@@ -15115,7 +15113,7 @@
       "sub_category": "會議預告",
       "summary": "水俣公約秘書處在巴塞爾、鹿特丹和斯德哥爾摩（BRS）公約潛在主席培訓期間，舉辦了關於「促進觀察員有效參與」的專題會議，探討利害關係人、原住民族及婦女參與公約實施與決議機制的實務經驗。",
       "action": "",
-      "crawl_time": "2026-12-05 07:19",
+      "crawl_time": "2026-12-09 11:29",
       "eff_date": "2026-12-01",
       "month_key": "2026-12",
       "color": "yellow",
@@ -15640,717 +15638,6 @@
             ]
           }
         ],
-        "inter_ministerial_alerts": []
-      },
-      "use_gap_diff": null
-    },
-    {
-      "page_updated": "2026-11-30",
-      "effective_date": "",
-      "first_seen": "2026-12-09",
-      "source": "水俣公約 Minamata Convention",
-      "title": "水銀公約締約方大會 COP-7 籌備秘書處更新",
-      "url": "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "水俣公約秘書處發布第七屆締約方大會（COP-7）籌備更新資訊，大會預定於2027年9月6日至10日在瑞士日內瓦舉行。",
-      "action": "",
-      "crawl_time": "2026-12-09 11:29",
-      "eff_date": "2026-11-30",
-      "month_key": "2026-11",
-      "color": "yellow",
-      "mentioned_cas": [
-        "7439-97-6"
-      ],
-      "chemical_group": [
-        "重金屬及其化合物"
-      ],
-      "intl_restricted_uses": [],
-      "intl_use_tags": [],
-      "intl_limits": null,
-      "tw_gap_assessment": {
-        "status": "CONVENTION_DELIBERATION",
-        "status_label": "公約審議中／程序動態",
-        "is_group_case": false,
-        "match_basis": "cas",
-        "matched_cas": [
-          "7439-97-6"
-        ],
-        "unmatched_cas": [],
-        "tw_matched_ids": [
-          "TOX-022-01"
-        ],
-        "tw_matched_substances": [
-          {
-            "id": "TOX-022-01",
-            "display_id": "022-01",
-            "category": "毒性化學物質",
-            "listed_no": "022",
-            "series_no": "01",
-            "chinese_name": "汞",
-            "english_name": "Mercury",
-            "regulatory_tier": "第1類毒性化學物質",
-            "regulatory_tier_compact": "第1類毒性化學物質",
-            "control_conc": "95%",
-            "regulatory_mode": "POSITIVE_LIST_STRICT",
-            "has_prohibited_uses": true,
-            "has_permitted_uses": true,
-            "matched_cas": [
-              "7439-97-6"
-            ],
-            "cas_list": [
-              "7439-97-6"
-            ]
-          }
-        ],
-        "group_tw_coverage": [
-          {
-            "group": "重金屬及其化合物",
-            "total_count": 43,
-            "substances": [
-              {
-                "id": "TOX-009-01",
-                "display_id": "009-01",
-                "chinese_name": "甲基汞",
-                "english_name": "Methylmercury",
-                "regulatory_tier": "第1類毒性化學物質",
-                "regulatory_tier_compact": "第1類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "FULL_BAN_RDE_ONLY",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-022-01",
-                "display_id": "022-01",
-                "chinese_name": "汞",
-                "english_name": "Mercury",
-                "regulatory_tier": "第1類毒性化學物質",
-                "regulatory_tier_compact": "第1類毒性化學物質",
-                "control_conc": "95%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-01",
-                "display_id": "037-01",
-                "chinese_name": "鎘",
-                "english_name": "Cadmium",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "95%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-02",
-                "display_id": "037-02",
-                "chinese_name": "氧化鎘",
-                "english_name": "Cadmium oxide",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-03",
-                "display_id": "037-03",
-                "chinese_name": "碳酸鎘",
-                "english_name": "Cadmium carbonate",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-04",
-                "display_id": "037-04",
-                "chinese_name": "硫化鎘",
-                "english_name": "Cadmium sulfide",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-05",
-                "display_id": "037-05",
-                "chinese_name": "硫酸鎘",
-                "english_name": "Cadmium sulfate",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-06",
-                "display_id": "037-06",
-                "chinese_name": "硝酸鎘",
-                "english_name": "Cadmium nitrate",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-037-07",
-                "display_id": "037-07",
-                "chinese_name": "氯化鎘",
-                "english_name": "Cadmium chloride",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-045-01",
-                "display_id": "045-01",
-                "chinese_name": "三氧化二砷",
-                "english_name": "Arsenic trioxide",
-                "regulatory_tier": "第1,2,3類毒性化學物質",
-                "regulatory_tier_compact": "第1,2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-045-02",
-                "display_id": "045-02",
-                "chinese_name": "五氧化二砷",
-                "english_name": "Arsenic pentoxide",
-                "regulatory_tier": "第2,3類毒性化學物質",
-                "regulatory_tier_compact": "第2,3類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-01",
-                "display_id": "055-01",
-                "chinese_name": "三氧化鉻(鉻酸)",
-                "english_name": "Chromium(VI)trioxide",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-02",
-                "display_id": "055-02",
-                "chinese_name": "重鉻酸鉀",
-                "english_name": "Potassium dichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-03",
-                "display_id": "055-03",
-                "chinese_name": "重鉻酸鈉",
-                "english_name": "Sodium dichromate, dihydrate Sodium dichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": true,
-                "cas_count": 2
-              },
-              {
-                "id": "TOX-055-04",
-                "display_id": "055-04",
-                "chinese_name": "重鉻酸銨",
-                "english_name": "Ammonium dichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-05",
-                "display_id": "055-05",
-                "chinese_name": "重鉻酸鈣",
-                "english_name": "Calcium dichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-06",
-                "display_id": "055-06",
-                "chinese_name": "重鉻酸銅",
-                "english_name": "Cupricdichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-07",
-                "display_id": "055-07",
-                "chinese_name": "重鉻酸鋰",
-                "english_name": "Lithium dichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-08",
-                "display_id": "055-08",
-                "chinese_name": "重鉻酸汞",
-                "english_name": "Mercuricdichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-09",
-                "display_id": "055-09",
-                "chinese_name": "重鉻酸鋅",
-                "english_name": "Zincdichromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-10",
-                "display_id": "055-10",
-                "chinese_name": "鉻酸銨",
-                "english_name": "Ammonium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-11",
-                "display_id": "055-11",
-                "chinese_name": "鉻酸鋇",
-                "english_name": "Barium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-12",
-                "display_id": "055-12",
-                "chinese_name": "鉻酸鈣",
-                "english_name": "Calcium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-13",
-                "display_id": "055-13",
-                "chinese_name": "鉻酸銅",
-                "english_name": "Cupricchromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-14",
-                "display_id": "055-14",
-                "chinese_name": "鉻酸鐵",
-                "english_name": "Ferric chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-15",
-                "display_id": "055-15",
-                "chinese_name": "鉻酸鉛",
-                "english_name": "Leadchromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-16",
-                "display_id": "055-16",
-                "chinese_name": "鉻酸氧鉛",
-                "english_name": "Leadchromate oxide",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-17",
-                "display_id": "055-17",
-                "chinese_name": "鉻酸鋰",
-                "english_name": "Lithium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-18",
-                "display_id": "055-18",
-                "chinese_name": "鉻酸鉀",
-                "english_name": "Potassium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-19",
-                "display_id": "055-19",
-                "chinese_name": "鉻酸銀",
-                "english_name": "Silver chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-20",
-                "display_id": "055-20",
-                "chinese_name": "鉻酸鈉",
-                "english_name": "Sodium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-21",
-                "display_id": "055-21",
-                "chinese_name": "鉻酸錫",
-                "english_name": "Stannic chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-22",
-                "display_id": "055-22",
-                "chinese_name": "鉻酸鍶",
-                "english_name": "Strontium chromate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-23",
-                "display_id": "055-23",
-                "chinese_name": "鉻酸鋅（鉻酸鋅氫氧化合物）",
-                "english_name": "Zincchromate(Zinc chromate hydroxide)",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-24",
-                "display_id": "055-24",
-                "chinese_name": "六羰鉻",
-                "english_name": "Chromium carbonyl",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-25",
-                "display_id": "055-25",
-                "chinese_name": "鉻化砷酸銅",
-                "english_name": "ChromatedCopper Arsenate",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-26",
-                "display_id": "055-26",
-                "chinese_name": "鉬鉻紅",
-                "english_name": "Leadchromate molybdate sulphatered (C.I.PigmentRed104)",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-055-27",
-                "display_id": "055-27",
-                "chinese_name": "硫鉻酸鉛",
-                "english_name": "Leadsulfochromate yellow（C.I.Pigment Yellow34）",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "六價鉻含量1%以上",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-059-01",
-                "display_id": "059-01",
-                "chinese_name": "次硫化鎳",
-                "english_name": "Trinickeldisulfide",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "FULL_BAN_RDE_ONLY",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-099-01",
-                "display_id": "099-01",
-                "chinese_name": "四羰化鎳",
-                "english_name": "Nickel carbonyl",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "1%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "TOX-151-01",
-                "display_id": "151-01",
-                "chinese_name": "鈹",
-                "english_name": "Beryllium",
-                "regulatory_tier": "第2類毒性化學物質",
-                "regulatory_tier_compact": "第2類毒性化學物質",
-                "control_conc": "95%",
-                "regulatory_mode": "POSITIVE_LIST_STRICT",
-                "has_prohibited_uses": false,
-                "has_permitted_uses": true,
-                "cas_count": 1
-              },
-              {
-                "id": "CON-F001-01",
-                "display_id": "F001-01",
-                "chinese_name": "一氧化鉛",
-                "english_name": "Lead monoxide",
-                "regulatory_tier": "關注化學物質（具食安風險疑慮類）",
-                "regulatory_tier_compact": "關注化學物質（具食安風險疑慮類）",
-                "control_conc": "90%",
-                "regulatory_mode": "CONCERN_USE_RESTRICTED",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": false,
-                "cas_count": 1
-              },
-              {
-                "id": "CON-F001-02",
-                "display_id": "F001-02",
-                "chinese_name": "四氧化三鉛",
-                "english_name": "Lead tetroxide",
-                "regulatory_tier": "關注化學物質（具食安風險疑慮類）",
-                "regulatory_tier_compact": "關注化學物質（具食安風險疑慮類）",
-                "control_conc": "95%",
-                "regulatory_mode": "CONCERN_USE_RESTRICTED",
-                "has_prohibited_uses": true,
-                "has_permitted_uses": false,
-                "cas_count": 1
-              }
-            ]
-          }
-        ],
-        "inter_ministerial_alerts": [
-          {
-            "code": "MOEA_BSMI_ROHS",
-            "agency": "經濟部標準檢驗局（BSMI）",
-            "scope": "電機電子設備限用化學物質標示（CNS 15663 / 臺灣 RoHS）"
-          },
-          {
-            "code": "MOEA_BSMI_CONSUMER",
-            "agency": "經濟部標準檢驗局（BSMI）",
-            "scope": "家用清潔劑、文具及一般消費商品應施檢驗標準"
-          },
-          {
-            "code": "MOL_OSHA",
-            "agency": "勞動部職業安全衛生署（OSHA）",
-            "scope": "勞工作業場所容許暴露標準、優先管理及特定化學物質危害預防標準"
-          },
-          {
-            "code": "MOHW_FDA_FCM",
-            "agency": "衛生福利部食品藥物管理署（TFDA）",
-            "scope": "食品器具容器包裝衛生標準及非法食品添加物規範（《食安法》）"
-          },
-          {
-            "code": "MOHW_FDA_COSMETICS",
-            "agency": "衛生福利部食品藥物管理署（TFDA）",
-            "scope": "化粧品禁用與限用成分規範（《化粧品衛生安全管理法》）"
-          },
-          {
-            "code": "MOHW_FDA_DRUG_MD",
-            "agency": "衛生福利部食品藥物管理署（TFDA）",
-            "scope": "藥品、原料藥與醫療器材管理規範（《藥事法》／《醫材法》）"
-          }
-        ]
-      },
-      "use_gap_diff": {
-        "suspected_gaps": [
-          {
-            "tw_id": "TOX-022-01",
-            "substance_name": "汞",
-            "gap_type": "原則已涵蓋（建議確認豁免與細節）",
-            "intl_measure": "水俣公約 COP-7 籌備秘書處更新，持續推動各項含汞產品淘汰與管制作業。",
-            "tw_current_rule": "列管為第1類毒化物，依附表三規定管制用途。",
-            "analysis": "國內已針對汞及其化合物採取嚴格之正面表列管制，配合公約進展，建議持續關注COP-7後續決議並檢視附表三用途落差。",
-            "display_id": "022-01"
-          }
-        ],
-        "conc_gap_note": "國際水俣公約未載明具體濃度與暴露限值，臺灣現行管制濃度門檻為95%，兩者量綱性質不同，建議併同相關目的事業主管機關共同研商評估。",
-        "policy_review_note": "本案為水俣公約 COP-7 籌備更新資訊，國內針對汞已採第1類毒化物正面表列模式管理（022-01）。建議政策承辦人持續追蹤大會後續決議，並定期檢視附表三得使用用途之妥適性，必要時協同相關目的事業主管機關進行跨部會評核。"
-      }
-    },
-    {
-      "page_updated": "2026-11-30",
-      "effective_date": "",
-      "first_seen": "2026-12-09",
-      "source": "水俣公約 Minamata Convention",
-      "title": "水俣公約秘書處舉辦促進觀察員有效參與之培訓會議｜Secretariat's session on facilitating the effective participation of observers",
-      "url": "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers",
-      "change_type": "內容更新",
-      "level": "重要",
-      "sub_category": "會議預告",
-      "summary": "水俣公約秘書處於2026年11月25日至27日舉辦會議，探討利害關係人及觀察員參與機制。",
-      "action": "",
-      "crawl_time": "2026-12-09 11:29",
-      "eff_date": "2026-11-30",
-      "month_key": "2026-11",
-      "color": "yellow",
-      "mentioned_cas": [],
-      "chemical_group": [],
-      "intl_restricted_uses": [],
-      "intl_use_tags": [],
-      "intl_limits": null,
-      "tw_gap_assessment": {
-        "status": "CONVENTION_DELIBERATION",
-        "status_label": "公約審議中／程序動態",
-        "is_group_case": true,
-        "match_basis": "none",
-        "matched_cas": [],
-        "unmatched_cas": [],
-        "tw_matched_ids": [],
-        "tw_matched_substances": [],
-        "group_tw_coverage": [],
         "inter_ministerial_alerts": []
       },
       "use_gap_diff": null
