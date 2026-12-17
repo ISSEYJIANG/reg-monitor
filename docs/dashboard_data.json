@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-17 08:26",
-  "last_updated": "2026-12-15 12:45",
-  "last_run_log": "最後排程/執行完成時間：2026-12-14 18:04:47\n寫入基準頁面：282｜失敗：0｜新增有效動態：0｜健康度異常：0｜數量驟減警告：1｜AI 完整率：100.0%",
+  "generated_at": "2026-12-17 10:13",
+  "last_updated": "2026-12-17 10:11",
+  "last_run_log": "最後排程/執行完成時間：2026-12-17 10:13:07\n寫入基準頁面：506｜失敗：0｜新增有效動態：7｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
-    "checked_at": "2026-12-14 17:52",
+    "checked_at": "2026-12-17 09:59",
     "has_audit_log": true,
     "overall_status": "ok",
     "error_count": 0,
@@ -13,12 +13,12 @@
     "attention_count": 3,
     "alerts": [],
     "ai_audit": {
-      "changed_pages_detected": 10,
-      "ai_attempted": 10,
-      "ai_succeeded": 10,
-      "ai_irrelevant_filtered": 10,
-      "ai_relevant_matched": 0,
-      "ai_archived": 0,
+      "changed_pages_detected": 32,
+      "ai_attempted": 32,
+      "ai_succeeded": 32,
+      "ai_irrelevant_filtered": 25,
+      "ai_relevant_matched": 7,
+      "ai_archived": 7,
       "ai_failed": 0,
       "completion_rate": 100.0,
       "failures": []
@@ -27,8 +27,8 @@
   "tw_gap_summary": {
     "convention_adopted_count": 0,
     "us_eu_listed_review_count": 21,
-    "other_regulations_watch_count": 55,
-    "convention_deliberation_count": 16,
+    "other_regulations_watch_count": 60,
+    "convention_deliberation_count": 18,
     "unique_listed_substances_hit": 12,
     "baseline_version": "2.1.0-lean",
     "baseline_generated_at": "2026-12-14T17:24:25+08:00",
@@ -48,42 +48,43 @@
       "group_key": "family:PFAS",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        9,
-        20,
-        21,
-        22,
+        4,
+        12,
         23,
         24,
         25,
         26,
         27,
-        37,
-        56,
-        58,
+        28,
+        29,
+        30,
+        40,
         60,
-        61,
-        67,
-        68,
-        69,
+        62,
+        64,
+        65,
+        71,
         72,
+        73,
         76,
-        84,
-        86
+        80,
+        91,
+        93
       ],
       "sources": [
+        "斯德哥爾摩公約",
         "澳洲環境部 IChEMS",
         "歐盟執委會環境總署 EC",
         "日本經濟產業省 METI",
         "日本製品評價技術基盤機構 NITE",
         "美國聯邦公報 Federal Register",
-        "斯德哥爾摩公約",
         "歐盟官方公報網 EUR-Lex",
         "美國 US EPA",
         "美國國會法案 Congress.gov (H.R. 8016)",
         "澳洲工業化學品署 AICIS"
       ],
-      "latest_pub_date": "2026-12-09",
-      "record_count": 21,
+      "latest_pub_date": "2026-12-11",
+      "record_count": 22,
       "source_count": 10
     },
     {
@@ -99,18 +100,18 @@
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
         0,
-        3,
         5,
-        19,
-        28,
+        7,
+        22,
         31,
         34,
-        42,
-        44,
-        64,
-        70,
-        76,
-        91
+        37,
+        45,
+        47,
+        68,
+        74,
+        80,
+        98
       ],
       "sources": [
         "英國國家法規庫 Legislation.gov.uk",
@@ -137,23 +138,25 @@
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
         4,
-        27,
-        37,
-        41,
-        55,
-        72,
+        6,
+        30,
+        40,
+        44,
+        59,
         76,
-        80
+        80,
+        83,
+        87
       ],
       "sources": [
-        "英國國家法規庫 Legislation.gov.uk",
         "斯德哥爾摩公約",
+        "英國國家法規庫 Legislation.gov.uk",
         "日本環境省 MOE",
         "歐盟執委會環境總署 EC",
         "澳洲環境部 IChEMS"
       ],
-      "latest_pub_date": "2026-12-09",
-      "record_count": 8,
+      "latest_pub_date": "2026-12-14",
+      "record_count": 10,
       "source_count": 5
     },
     {
@@ -169,9 +172,9 @@
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
         0,
-        53,
-        81,
-        83
+        57,
+        88,
+        90
       ],
       "sources": [
         "英國國家法規庫 Legislation.gov.uk",
@@ -195,8 +198,8 @@
       "group_key": "family:揮發性氯代烴與有機溶劑",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        3,
-        53
+        5,
+        57
       ],
       "sources": [
         "歐盟化學品資料庫 ECHA Chem",
@@ -327,7 +330,7 @@
       "group_key": "tw:TOX-066-01",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        77
+        84
       ],
       "sources": [
         "美國 US EPA"
@@ -348,7 +351,7 @@
       "group_key": "family:防污漆與殺生物劑",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        21
+        24
       ],
       "sources": [
         "歐盟執委會環境總署 EC"
@@ -378,7 +381,7 @@
       "group_key": "unlisted_batch:110-54-3:8",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        13
+        16
       ],
       "sources": [
         "歐盟化學品資料庫 ECHA Chem"
@@ -404,7 +407,7 @@
       "group_key": "tw:TOX-068-13",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        89
+        96
       ],
       "sources": [
         "美國 US EPA"
@@ -425,7 +428,7 @@
       "group_key": "family:鄰苯二甲酸酯",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        90
+        97
       ],
       "sources": [
         "美國 US EPA"
@@ -451,7 +454,7 @@
       "group_key": "tw:TOX-093-01",
       "highest_status": "US_EU_LISTED_REVIEW",
       "record_indices": [
-        48
+        51
       ],
       "sources": [
         "美國 US EPA"
@@ -472,40 +475,43 @@
       "group_key": "family:其他／未標註家族動態",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        6,
-        7,
-        14,
+        8,
+        9,
         17,
-        18,
-        30,
-        32,
+        20,
+        21,
+        33,
         35,
-        36,
+        38,
         39,
-        40,
-        45,
-        46,
-        47,
+        42,
+        43,
+        48,
         49,
         50,
         52,
+        53,
         54,
-        57,
-        59,
-        62,
+        56,
+        58,
+        61,
         63,
-        65,
         66,
-        71,
-        73,
-        74,
+        67,
+        69,
+        70,
         75,
+        77,
         78,
         79,
+        81,
         82,
         85,
-        87,
-        88
+        86,
+        89,
+        92,
+        94,
+        95
       ],
       "sources": [
         "澳洲工業化學品署 AICIS",
@@ -515,16 +521,17 @@
         "水俣公約 Minamata Convention",
         "日本厚生勞動省 MHLW",
         "日本環境省 MOE",
+        "韓國化學物質安全院 NICS",
         "韓國 K-REACH 資訊系統",
         "美國 US EPA",
         "日本經濟產業省 METI",
         "韓國國家法令情報中心",
         "美國聯邦公報 Federal Register",
-        "韓國化學物質安全院 NICS"
+        "歐盟執委會環境總署 EC"
       ],
-      "latest_pub_date": "2026-12-08",
-      "record_count": 34,
-      "source_count": 13
+      "latest_pub_date": "2026-12-16",
+      "record_count": 37,
+      "source_count": 14
     },
     {
       "group_type": "listed",
@@ -544,11 +551,11 @@
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
         2,
-        15,
-        29,
-        33,
-        38,
-        43
+        18,
+        32,
+        36,
+        41,
+        46
       ],
       "sources": [
         "澳洲環境部 IChEMS",
@@ -571,8 +578,8 @@
       "group_key": "family:溴化阻燃劑",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        27,
-        76
+        30,
+        80
       ],
       "sources": [
         "斯德哥爾摩公約",
@@ -581,6 +588,121 @@
       "latest_pub_date": "2026-12-09",
       "record_count": 2,
       "source_count": 2
+    },
+    {
+      "group_type": "unlisted",
+      "tw_id": "",
+      "cas_list": [
+        "68259-07-4"
+      ],
+      "chinese_name": "澳洲 IChEMS 線上登記冊新增全氟庚磺酸與全氟庚酸等化學品管制標準｜IChEMS Onlin",
+      "english_name": "",
+      "regulatory_tier": "國內未列管（單一 CAS）",
+      "regulatory_mode": "",
+      "control_conc": "—",
+      "group_key": "cas:68259-07-4",
+      "highest_status": "OTHER_REGULATIONS_WATCH",
+      "record_indices": [
+        3
+      ],
+      "sources": [
+        "澳洲環境部 IChEMS"
+      ],
+      "latest_pub_date": "2026-12-15",
+      "record_count": 1,
+      "source_count": 1
+    },
+    {
+      "group_type": "unlisted",
+      "tw_id": "",
+      "cas_list": [
+        "375-85-9"
+      ],
+      "chinese_name": "澳洲 IChEMS 線上登記冊新增全氟庚磺酸與全氟庚酸等化學品管制標準｜IChEMS Onlin",
+      "english_name": "",
+      "regulatory_tier": "國內未列管（單一 CAS）",
+      "regulatory_mode": "",
+      "control_conc": "—",
+      "group_key": "cas:375-85-9",
+      "highest_status": "OTHER_REGULATIONS_WATCH",
+      "record_indices": [
+        3
+      ],
+      "sources": [
+        "澳洲環境部 IChEMS"
+      ],
+      "latest_pub_date": "2026-12-15",
+      "record_count": 1,
+      "source_count": 1
+    },
+    {
+      "group_type": "unlisted",
+      "tw_id": "",
+      "cas_list": [
+        "5989-27-5"
+      ],
+      "chinese_name": "澳洲 IChEMS 線上登記冊新增全氟庚磺酸與全氟庚酸等化學品管制標準｜IChEMS Onlin",
+      "english_name": "",
+      "regulatory_tier": "國內未列管（單一 CAS）",
+      "regulatory_mode": "",
+      "control_conc": "—",
+      "group_key": "cas:5989-27-5",
+      "highest_status": "OTHER_REGULATIONS_WATCH",
+      "record_indices": [
+        3
+      ],
+      "sources": [
+        "澳洲環境部 IChEMS"
+      ],
+      "latest_pub_date": "2026-12-15",
+      "record_count": 1,
+      "source_count": 1
+    },
+    {
+      "group_type": "unlisted",
+      "tw_id": "",
+      "cas_list": [
+        "5989-54-8"
+      ],
+      "chinese_name": "澳洲 IChEMS 線上登記冊新增全氟庚磺酸與全氟庚酸等化學品管制標準｜IChEMS Onlin",
+      "english_name": "",
+      "regulatory_tier": "國內未列管（單一 CAS）",
+      "regulatory_mode": "",
+      "control_conc": "—",
+      "group_key": "cas:5989-54-8",
+      "highest_status": "OTHER_REGULATIONS_WATCH",
+      "record_indices": [
+        3
+      ],
+      "sources": [
+        "澳洲環境部 IChEMS"
+      ],
+      "latest_pub_date": "2026-12-15",
+      "record_count": 1,
+      "source_count": 1
+    },
+    {
+      "group_type": "unlisted",
+      "tw_id": "",
+      "cas_list": [
+        "138-86-3"
+      ],
+      "chinese_name": "澳洲 IChEMS 線上登記冊新增全氟庚磺酸與全氟庚酸等化學品管制標準｜IChEMS Onlin",
+      "english_name": "",
+      "regulatory_tier": "國內未列管（單一 CAS）",
+      "regulatory_mode": "",
+      "control_conc": "—",
+      "group_key": "cas:138-86-3",
+      "highest_status": "OTHER_REGULATIONS_WATCH",
+      "record_indices": [
+        3
+      ],
+      "sources": [
+        "澳洲環境部 IChEMS"
+      ],
+      "latest_pub_date": "2026-12-15",
+      "record_count": 1,
+      "source_count": 1
     },
     {
       "group_type": "unlisted",
@@ -596,7 +718,7 @@
       "group_key": "cas:106-94-5",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        51
+        55
       ],
       "sources": [
         "美國 US EPA"
@@ -619,12 +741,48 @@
       "group_key": "cas:98969-19-8",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        8
+        10
       ],
       "sources": [
         "澳洲工業化學品署 AICIS"
       ],
       "latest_pub_date": "2026-10-08",
+      "record_count": 1,
+      "source_count": 1
+    },
+    {
+      "group_type": "unlisted",
+      "tw_id": "",
+      "cas_list": [
+        "34455-29-3",
+        "94088-80-9",
+        "65256-46-4",
+        "49859-70-3",
+        "1383438-86-5",
+        "66008-72-8",
+        "51619-73-9",
+        "34455-22-6",
+        "66008-71-7",
+        "80475-32-7",
+        "61798-69-4",
+        "958822-85-0",
+        "80475-34-9",
+        "29765-95-5"
+      ],
+      "chinese_name": "澳洲IChEMS將6:2氟調聚物磺醯胺類列入附表5管制｜6:2 Fluorotelomer sulfonamid",
+      "english_name": "",
+      "regulatory_tier": "多 CAS 群組（共 14 組）",
+      "regulatory_mode": "",
+      "control_conc": "—",
+      "group_key": "unlisted_batch:34455-29-3:14",
+      "highest_status": "OTHER_REGULATIONS_WATCH",
+      "record_indices": [
+        11
+      ],
+      "sources": [
+        "澳洲環境部 IChEMS"
+      ],
+      "latest_pub_date": "2026-08-06",
       "record_count": 1,
       "source_count": 1
     },
@@ -655,7 +813,7 @@
       "group_key": "unlisted_batch:7319-86-0:14",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        10
+        13
       ],
       "sources": [
         "澳洲環境部 IChEMS"
@@ -716,7 +874,7 @@
       "group_key": "unlisted_batch:12578-12-0:39",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        11
+        14
       ],
       "sources": [
         "澳洲環境部 IChEMS"
@@ -742,7 +900,7 @@
       "group_key": "tw:TOX-068-01",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        12
+        15
       ],
       "sources": [
         "澳洲環境部 IChEMS"
@@ -768,7 +926,7 @@
       "group_key": "tw:TOX-080-02",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        12
+        15
       ],
       "sources": [
         "澳洲環境部 IChEMS"
@@ -794,7 +952,7 @@
       "group_key": "tw:TOX-068-14",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        12
+        15
       ],
       "sources": [
         "澳洲環境部 IChEMS"
@@ -823,12 +981,33 @@
       "group_key": "tw:TOX-169-05",
       "highest_status": "OTHER_REGULATIONS_WATCH",
       "record_indices": [
-        16
+        19
       ],
       "sources": [
         "澳洲環境部 IChEMS"
       ],
       "latest_pub_date": "2025-07-01",
+      "record_count": 1,
+      "source_count": 1
+    },
+    {
+      "group_type": "family",
+      "tw_id": "",
+      "cas_list": [],
+      "chinese_name": "氯化石蠟",
+      "english_name": "化學家族群組（未附單一 CAS）",
+      "regulatory_tier": "國內同家族現行列管 1 筆",
+      "regulatory_mode": "",
+      "control_conc": "依個別公告",
+      "group_key": "family:氯化石蠟",
+      "highest_status": "CONVENTION_DELIBERATION",
+      "record_indices": [
+        4
+      ],
+      "sources": [
+        "斯德哥爾摩公約"
+      ],
+      "latest_pub_date": "2026-12-11",
       "record_count": 1,
       "source_count": 1
     }
@@ -947,10 +1126,10 @@
       "display_url": "https://minamataconvention.org/en/news",
       "page_count": 807,
       "attachment_count": 2,
-      "last_checked": "2026-12-14 17:52",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "manual_review",
       "health_label": "手動檢視",
-      "health_note": "防爬蟲封鎖（HTTP 403 Cloudflare）｜冷卻至 2026-12-21｜最後探測：2026-12-14 17:52",
+      "health_note": "防爬蟲封鎖（HTTP 403 Cloudflare）｜冷卻至 2026-12-24｜最後探測：2026-12-17 09:59",
       "manual_link_label": "請點擊開啟官網 ↗",
       "http_status": 403,
       "last_run_count": 0,
@@ -959,8 +1138,8 @@
       "fetch_channel": "manual_review",
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Cloudflare）",
-      "cooldown_until": "2026-12-21 17:52",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "cooldown_until": "2026-12-24 09:59",
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "斯德哥爾摩公約",
@@ -971,8 +1150,8 @@
       "mode_desc": "專區爬蟲巡查（支援 ETag / 304｜路徑：全站核心區塊）",
       "display_url": "https://chm.pops.int/Home/tabid/10001/Default.aspx",
       "page_count": 99,
-      "attachment_count": 990,
-      "last_checked": "2026-12-14 17:57",
+      "attachment_count": 992,
+      "last_checked": "2026-12-17 10:04",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -984,7 +1163,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "鹿特丹公約 Rotterdam Convention",
@@ -996,7 +1175,7 @@
       "display_url": "https://www.pic.int/",
       "page_count": 25,
       "attachment_count": 55,
-      "last_checked": "2026-12-14 17:58",
+      "last_checked": "2026-12-17 10:05",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -1008,7 +1187,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "美國 US EPA",
@@ -1018,21 +1197,21 @@
       "mode": "sitemap",
       "mode_desc": "Sitemap 智慧比對（支援 ETag / 304｜路徑：/pfas/、/assessing-and-managing-chemicals-under-tsca、/chemicals-under-tsca、/tsca-inventory/、/chemical-data-reporting/、/toxics-release-inventory-tri-program/、/mercury/、/biosolids/、/reviewing-new-chemicals-under-toxic-substances-control-act-tsca）",
       "display_url": "https://www.epa.gov/chemicals-under-tsca",
-      "page_count": 2092,
-      "attachment_count": 600,
-      "last_checked": "2026-12-14 17:52",
+      "page_count": 2094,
+      "attachment_count": 602,
+      "last_checked": "2026-12-17 10:05",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
       "http_status": 200,
-      "last_run_count": 2083,
+      "last_run_count": 2084,
       "prev_success_count": 2083,
       "failure_count": 0,
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "美國聯邦公報 Federal Register",
@@ -1044,7 +1223,7 @@
       "display_url": "https://www.federalregister.gov/agencies/environmental-protection-agency",
       "page_count": 15,
       "attachment_count": 15,
-      "last_checked": "2026-12-14 17:58",
+      "last_checked": "2026-12-17 10:05",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API）",
@@ -1056,7 +1235,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "美國國會法案 Congress.gov (H.R. 8016)",
@@ -1068,7 +1247,7 @@
       "display_url": "https://www.congress.gov/bill/119th-congress/house-bill/8016/all-actions",
       "page_count": 1,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 17:52",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API｜無異動 HTTP 304）",
@@ -1080,7 +1259,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "韓國國家法令情報中心",
@@ -1092,7 +1271,7 @@
       "display_url": "https://www.law.go.kr/법령/화학물질의등록및평가등에관한법률",
       "page_count": 6,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 17:58",
+      "last_checked": "2026-12-17 10:06",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -1104,7 +1283,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "韓國化學物質安全院 NICS",
@@ -1114,9 +1293,9 @@
       "mode": "board",
       "mode_desc": "官方公告列表巡查（支援 ETag / 304｜路徑：/sub.do、/boardView.do）",
       "display_url": "https://nics.mcee.go.kr/sub.do?menuId=36",
-      "page_count": 16,
-      "attachment_count": 36,
-      "last_checked": "2026-12-14 17:59",
+      "page_count": 17,
+      "attachment_count": 38,
+      "last_checked": "2026-12-17 10:07",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -1128,7 +1307,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "韓國 K-REACH 資訊系統",
@@ -1138,9 +1317,9 @@
       "mode": "board",
       "mode_desc": "官方公告列表巡查（支援 ETag / 304｜路徑：/repwrt/portal/）",
       "display_url": "https://kreach.mcee.go.kr/repwrt/portal/notifyList.do?BOARD_DVSN=ALL",
-      "page_count": 18,
+      "page_count": 20,
       "attachment_count": 22,
-      "last_checked": "2026-12-14 18:00",
+      "last_checked": "2026-12-17 10:07",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -1152,7 +1331,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "澳洲環境部 IChEMS",
@@ -1162,9 +1341,9 @@
       "mode": "crawl",
       "mode_desc": "專區爬蟲巡查（支援 ETag / 304｜路徑：/environment/protection/chemicals-management）",
       "display_url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-online-register",
-      "page_count": 28,
+      "page_count": 29,
       "attachment_count": 66,
-      "last_checked": "2026-12-14 18:01",
+      "last_checked": "2026-12-17 10:09",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -1176,7 +1355,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "澳洲工業化學品署 AICIS",
@@ -1188,7 +1367,7 @@
       "display_url": "https://www.industrialchemicals.gov.au/news-and-notices",
       "page_count": 286,
       "attachment_count": 4,
-      "last_checked": "2026-12-14 18:01",
+      "last_checked": "2026-12-17 10:09",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
@@ -1200,7 +1379,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "日本製品評價技術基盤機構 NITE",
@@ -1212,7 +1391,7 @@
       "display_url": "https://www.chem-info.nite.go.jp/chem/chrip/chrip_search/html/update.html",
       "page_count": 11,
       "attachment_count": 117,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:10",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 304，其中 2 頁無異動 304）",
@@ -1224,7 +1403,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "日本 e-Gov 法令 API（化審法・毒劇法）",
@@ -1236,7 +1415,7 @@
       "display_url": "https://laws.e-gov.go.jp/law/349CO0000000202",
       "page_count": 3,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:10",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API）",
@@ -1248,7 +1427,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "日本厚生勞動省 MHLW",
@@ -1260,19 +1439,19 @@
       "display_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/hokabunya/index_00010.html",
       "page_count": 14,
       "attachment_count": 143,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:10",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "last_run_count": 133,
-      "prev_success_count": 132,
+      "last_run_count": 130,
+      "prev_success_count": 133,
       "failure_count": 0,
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "日本環境省 MOE",
@@ -1284,11 +1463,11 @@
       "display_url": "https://www.env.go.jp/press/chemi/index.html",
       "page_count": 22,
       "attachment_count": 15,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "ok",
       "health_label": "正常",
-      "health_note": "正常（HTTP 200，其中 7 頁無異動 304）",
-      "http_status": 200,
+      "health_note": "無異動（HTTP 304）",
+      "http_status": 304,
       "last_run_count": 8,
       "prev_success_count": 8,
       "failure_count": 0,
@@ -1296,7 +1475,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "日本經濟產業省 METI",
@@ -1308,10 +1487,10 @@
       "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
       "page_count": 47,
       "attachment_count": 19,
-      "last_checked": "2026-12-14 17:52",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "manual_review",
       "health_label": "手動檢視",
-      "health_note": "防爬蟲封鎖（HTTP 202 AWS WAF）｜冷卻至 2026-12-16｜最後探測：2026-12-09 11:19",
+      "health_note": "防爬蟲封鎖（HTTP 202 AWS WAF）｜冷卻至 2026-12-24｜最後探測：2026-12-17 09:59",
       "manual_link_label": "請點擊開啟 METI 官網 ↗",
       "http_status": 202,
       "last_run_count": 0,
@@ -1320,8 +1499,8 @@
       "fetch_channel": "manual_review",
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 202 AWS WAF）",
-      "cooldown_until": "2026-12-16 11:29",
-      "last_direct_probe_at": "2026-12-09 11:19"
+      "cooldown_until": "2026-12-24 10:11",
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "歐洲化學品管理局 ECHA",
@@ -1333,10 +1512,10 @@
       "display_url": "https://echa.europa.eu/de/home",
       "page_count": 0,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 17:52",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "manual_review",
       "health_label": "手動檢視",
-      "health_note": "防爬蟲封鎖（HTTP 403 Azure WAF）｜冷卻至 2026-12-16｜最後探測：2026-12-09 11:19",
+      "health_note": "防爬蟲封鎖（HTTP 403 Azure WAF）｜冷卻至 2026-12-24｜最後探測：2026-12-17 09:59",
       "manual_link_label": "請點擊開啟 ECHA 官網 ↗",
       "http_status": 403,
       "last_run_count": 0,
@@ -1345,8 +1524,8 @@
       "fetch_channel": "manual_review",
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Azure WAF）",
-      "cooldown_until": "2026-12-16 11:29",
-      "last_direct_probe_at": "2026-12-09 11:19"
+      "cooldown_until": "2026-12-24 10:11",
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "歐盟官方公報網 EUR-Lex",
@@ -1358,7 +1537,7 @@
       "display_url": "https://eur-lex.europa.eu/browse/directories/legislation.html?root_default=CC_1_CODED%3D15%2CCC_2_CODED%3D1510%2CCC_3_CODED%3D151020&displayProfile=allRelAllConsDocProfile&classification=in-force#arrow_15102050",
       "page_count": 16,
       "attachment_count": 16,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:11",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API）",
@@ -1370,7 +1549,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "歐盟化學品資料庫 ECHA Chem",
@@ -1382,7 +1561,7 @@
       "display_url": "https://chem.echa.europa.eu/obligation-lists",
       "page_count": 5,
       "attachment_count": 10,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:11",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 API）",
@@ -1394,7 +1573,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "歐盟執委會 European Commission",
@@ -1406,7 +1585,7 @@
       "display_url": "https://commission.europa.eu/topics/environment_en",
       "page_count": 92,
       "attachment_count": 7,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
@@ -1418,7 +1597,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "歐盟執委會環境總署 EC",
@@ -1428,9 +1607,9 @@
       "mode": "rss",
       "mode_desc": "官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：/node/686/rss_en、/news/、/topics/chemicals）",
       "display_url": "https://environment.ec.europa.eu/topics/chemicals_en",
-      "page_count": 853,
+      "page_count": 863,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:11",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
@@ -1442,7 +1621,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "歐盟官方入口 European Union",
@@ -1454,7 +1633,7 @@
       "display_url": "https://european-union.europa.eu/priorities-and-actions/actions-topic/environment_en",
       "page_count": 6,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 17:52",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "正常（HTTP 200）",
@@ -1466,7 +1645,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "英國 UK REACH (GOV.UK / HSE)",
@@ -1476,21 +1655,21 @@
       "mode": "rss",
       "mode_desc": "官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：/government/publications/、/government/consultations/、/government/collections/、/guidance/、/government/news/）",
       "display_url": "https://www.gov.uk/environment/chemicals",
-      "page_count": 11,
+      "page_count": 15,
       "attachment_count": 0,
-      "last_checked": "2026-12-14 18:03",
+      "last_checked": "2026-12-17 10:11",
       "health_status": "ok",
       "health_label": "正常",
       "health_note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "last_run_count": 10,
-      "prev_success_count": 20,
+      "last_run_count": 20,
+      "prev_success_count": 10,
       "failure_count": 0,
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-14 17:52"
+      "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
       "name": "英國國家法規庫 Legislation.gov.uk",
@@ -1502,11 +1681,11 @@
       "display_url": "https://www.legislation.gov.uk/uksi?title=REACH",
       "page_count": 15,
       "attachment_count": 0,
-      "last_checked": "2026-12-15 12:45",
+      "last_checked": "2026-12-17 09:59",
       "health_status": "ok",
       "health_label": "正常",
-      "health_note": "運作正常（官方 RSS）",
-      "http_status": 200,
+      "health_note": "運作正常（官方 RSS｜無異動 HTTP 304）",
+      "http_status": 304,
       "last_run_count": 48,
       "prev_success_count": 48,
       "failure_count": 0,
@@ -1514,7 +1693,7 @@
       "diagnosis": "",
       "diagnosis_reason": "",
       "cooldown_until": "",
-      "last_direct_probe_at": "2026-12-15 12:45"
+      "last_direct_probe_at": "2026-12-17 09:59"
     }
   ],
   "records": [
@@ -3310,6 +3489,744 @@
         "conc_gap_note": "澳洲提及紐扣電池等汞含量小於2%，而國內《毒管法》公告汞之管制濃度門檻為95%，兩者在產品最終製品之殘留微量規範與毒化物純物質管制作業存在差異，建議跨部會釐清。",
         "policy_review_note": "國際持續加嚴汞及含汞產品（如鈕扣電池、開關、高壓汞燈等）之禁令與無汞替代品轉型。建議政策承辦人檢視國內《毒管法》附表三汞之得使用用途是否有需配合國際水銀公約趨勢進行刪修之處，並併同經濟部等目的事業主管機關確認相關替代品產業衝擊與回收管理分際。"
       }
+    },
+    {
+      "page_updated": "2026-12-15",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲 IChEMS 線上登記冊新增全氟庚磺酸與全氟庚酸等化學品管制標準｜IChEMS Online Register - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/ichems-online-register",
+      "change_type": "內容更新",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "澳洲環境部更新 IChEMS 線上登記冊，於 2026 年 12 月新增全氟庚磺酸（PFHpS）及其相關物質至附表 7（禁止、限制），並將全氟庚酸（PFHpA）及其相關物質列入附表 5，同時新增 LC PFCAs、HFCs、壬基酚等多項化學品之管制清單與 CAS 號清單。",
+      "action": "我國《毒性及關注化學物質管理法》目前已針對 PFOA、PFOS 及 PFHxS 等長鏈 PFAS 進行嚴格管制。面對澳洲 IChEMS 將 PFHpS（附表 7 禁限用）及 PFHpA（附表 5）納入環境管理標準，建議主管機關持續追蹤國際間對中短鏈全氟烷基物質之健康危害評估與風險管理趨勢，評估國內運作情形及未來納入關注化學物質或毒性化學物質盤查清單之可行性。",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-12-15",
+      "month_key": "2026-12",
+      "color": "red",
+      "mentioned_cas": [
+        "68259-07-4",
+        "375-85-9",
+        "5989-27-5",
+        "5989-54-8",
+        "138-86-3"
+      ],
+      "chemical_group": [
+        "PFAS",
+        "壬基酚類"
+      ],
+      "intl_restricted_uses": [
+        "Surfactant / 表面活性劑",
+        "Fire extinguishing agent / 滅火劑",
+        "Anti-stain agent / 抗污劑",
+        "Processing aid / 加工助劑",
+        "Fragrance / 香料",
+        "Solvent / 溶劑"
+      ],
+      "intl_use_tags": [
+        "USE_CHEMICAL_INTERMEDIATE",
+        "USE_CLEANING_SOLVENT_DEGREASING",
+        "USE_TOYS_CHILDCARE_CONSUMER",
+        "USE_REFRIGERANT_PROPELLANT_FIRE_PHOTO"
+      ],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": true,
+        "match_basis": "group",
+        "matched_cas": [],
+        "unmatched_cas": [
+          "68259-07-4",
+          "375-85-9",
+          "5989-27-5",
+          "5989-54-8",
+          "138-86-3"
+        ],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [
+          {
+            "group": "PFAS",
+            "total_count": 3,
+            "substances": [
+              {
+                "id": "TOX-169-01",
+                "display_id": "169-01",
+                "chinese_name": "全氟辛烷磺酸及其鹽類與相關化合物(詳附件二所列化學物質)",
+                "english_name": "Perfluorooctane sulfonicacid(PFOS),its salts andPFOS-related compounds",
+                "regulatory_tier": "第1,2,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,2,4類毒性化學物質",
+                "control_conc": "全濃度（非故意添加總濃度≦10 mg/kg免管）",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 8
+              },
+              {
+                "id": "TOX-169-04",
+                "display_id": "169-04",
+                "chinese_name": "全氟辛酸及其鹽類與相關化合物(詳附件三所列化學物質)",
+                "english_name": "Perfluorooctanoicacid (PFOA),itssaltsand PFOA-related compounds",
+                "regulatory_tier": "第1,2,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,2,4類毒性化學物質",
+                "control_conc": "全濃度（非故意添加PFOA及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 350
+              },
+              {
+                "id": "TOX-169-05",
+                "display_id": "169-05",
+                "chinese_name": "全氟己烷磺酸及其鹽類與相關化合物（詳附件一所列化學物質）",
+                "english_name": "Perfluorohexane sulfonic acid(PFHxS), its salts andPFHxS-relatedcompounds",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "全濃度（非故意添加PFHxS及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 147
+              }
+            ]
+          },
+          {
+            "group": "壬基酚類",
+            "total_count": 2,
+            "substances": [
+              {
+                "id": "TOX-165-01",
+                "display_id": "165-01",
+                "chinese_name": "壬基酚（壬酚）",
+                "english_name": "Nonylphenol",
+                "regulatory_tier": "第1,3,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,3,4類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 14
+              },
+              {
+                "id": "TOX-165-02",
+                "display_id": "165-02",
+                "chinese_name": "壬基酚聚乙氧基醇",
+                "english_name": "Nonylphenol polyethylene glycol ether",
+                "regulatory_tier": "第1,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,4類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 29
+              }
+            ]
+          }
+        ],
+        "inter_ministerial_alerts": [
+          {
+            "code": "MOL_OSHA",
+            "agency": "勞動部職業安全衛生署（OSHA）",
+            "scope": "勞工作業場所容許暴露標準、優先管理及特定化學物質危害預防標準"
+          },
+          {
+            "code": "MOEA_BSMI_CONSUMER",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "家用清潔劑、文具及一般消費商品應施檢驗標準"
+          },
+          {
+            "code": "MOEA_BSMI_TOYS",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "玩具（CNS 4797）、兒童用品及塑膠地墊商品檢驗限值"
+          },
+          {
+            "code": "MOENV_ODS",
+            "agency": "環境部氣候變遷署／大氣環境司",
+            "scope": "蒙特婁議定書列管破壞臭氧層物質及氫氟碳化物（HFCs）管制"
+          },
+          {
+            "code": "MOI_FIRE",
+            "agency": "內政部消防署",
+            "scope": "滅火藥劑認可基準及公共危險物品管理規範"
+          }
+        ]
+      },
+      "use_gap_diff": null
+    },
+    {
+      "page_updated": "未標註",
+      "effective_date": "",
+      "first_seen": "2026-12-11",
+      "source": "斯德哥爾摩公約",
+      "title": "斯德哥爾摩公約更新特定豁免清單納入多氯本菲爾等物質｜Specific Exemptions",
+      "url": "https://chm.pops.int/Implementation/Exemptions/SpecificExemptions/tabid/1133/Default.aspx",
+      "change_type": "內容更新、新增附件(1)",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "斯德哥爾摩公約締約方大會第十二屆會議（COP-12）決議更新特定豁免與附錄規範，正式納入伏滅松（chlorpyrifos）、中鏈氯化石蠟（MCCPs）以及長鏈全氟羧酸及其鹽類與相關化合物（Long-chain PFCA）等列管物質之相關豁免與生產使用規範。",
+      "action": "臺灣《毒性及關注化學物質管理法》目前雖已針對部分持久性有機污染物（POPs）及全氟辛酸（PFOA）等進行毒性化學物質列管，針對斯德哥爾摩公約新納管之伏滅松、中鏈氯化石蠟（MCCPs）及長鏈全氟羧酸（Long-chain PFCA）等候選與新增物質，建議國內化學物質主管機關應加速推動化學品盤查、健康危害評估及毒性特性調查，研議納入我國毒性及關注化學物質管制作為，以接軌國際POPs管制趨勢並防範環境持久性累積風險。",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-12-11",
+      "month_key": "2026-12",
+      "color": "red",
+      "mentioned_cas": [],
+      "chemical_group": [
+        "PFAS",
+        "多氯有機物與POPs農藥",
+        "氯化石蠟"
+      ],
+      "intl_restricted_uses": [
+        "Crop-pest complexes (病蟲害複合群防治)",
+        "Control of leaf-cutting ants and locusts (防治切葉蟻及蝗蟲)",
+        "Control of ticks in cattle (牛隻蜱蟲防治)",
+        "Wood preservation against borers and termites (木材防蛀防白蟻)"
+      ],
+      "intl_use_tags": [
+        "USE_PESTICIDE_BIOCIDE_ANTIFOULING",
+        "USE_PLASTICS_RUBBER_RESIN",
+        "USE_ELECTRONICS_SEMICONDUCTOR",
+        "USE_AUTOMOTIVE_AEROSPACE_CONSTRUCTION"
+      ],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "CONVENTION_DELIBERATION",
+        "status_label": "公約審議中／程序動態",
+        "is_group_case": true,
+        "match_basis": "group",
+        "matched_cas": [],
+        "unmatched_cas": [],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [
+          {
+            "group": "PFAS",
+            "total_count": 3,
+            "substances": [
+              {
+                "id": "TOX-169-01",
+                "display_id": "169-01",
+                "chinese_name": "全氟辛烷磺酸及其鹽類與相關化合物(詳附件二所列化學物質)",
+                "english_name": "Perfluorooctane sulfonicacid(PFOS),its salts andPFOS-related compounds",
+                "regulatory_tier": "第1,2,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,2,4類毒性化學物質",
+                "control_conc": "全濃度（非故意添加總濃度≦10 mg/kg免管）",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 8
+              },
+              {
+                "id": "TOX-169-04",
+                "display_id": "169-04",
+                "chinese_name": "全氟辛酸及其鹽類與相關化合物(詳附件三所列化學物質)",
+                "english_name": "Perfluorooctanoicacid (PFOA),itssaltsand PFOA-related compounds",
+                "regulatory_tier": "第1,2,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,2,4類毒性化學物質",
+                "control_conc": "全濃度（非故意添加PFOA及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 350
+              },
+              {
+                "id": "TOX-169-05",
+                "display_id": "169-05",
+                "chinese_name": "全氟己烷磺酸及其鹽類與相關化合物（詳附件一所列化學物質）",
+                "english_name": "Perfluorohexane sulfonic acid(PFHxS), its salts andPFHxS-relatedcompounds",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "全濃度（非故意添加PFHxS及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 147
+              }
+            ]
+          },
+          {
+            "group": "多氯有機物與POPs農藥",
+            "total_count": 32,
+            "substances": [
+              {
+                "id": "TOX-001-01",
+                "display_id": "001-01",
+                "chinese_name": "多氯聯苯",
+                "english_name": "Polychlorinated biphenyls",
+                "regulatory_tier": "第1,2類毒性化學物質",
+                "regulatory_tier_compact": "第1,2類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-002-01",
+                "display_id": "002-01",
+                "chinese_name": "可氯丹",
+                "english_name": "Chlordane",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-004-01",
+                "display_id": "004-01",
+                "chinese_name": "地特靈",
+                "english_name": "Dieldrin",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-005-01",
+                "display_id": "005-01",
+                "chinese_name": "滴滴涕",
+                "english_name": "4,4-Dichlorodiphenyl-trichloroethane(DDT)",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-005-02",
+                "display_id": "005-02",
+                "chinese_name": "甲氧滴滴涕",
+                "english_name": "Methoxychlor",
+                "regulatory_tier": "第1,3,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,3,4類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 7
+              },
+              {
+                "id": "TOX-006-01",
+                "display_id": "006-01",
+                "chinese_name": "毒殺芬",
+                "english_name": "Toxaphene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-007-01",
+                "display_id": "007-01",
+                "chinese_name": "五氯酚",
+                "english_name": "Pentachlorophenol",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "0.01%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-007-02",
+                "display_id": "007-02",
+                "chinese_name": "月桂酸五氯苯酯",
+                "english_name": "Pentachlorophenyl laurate",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "0.01%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-008-01",
+                "display_id": "008-01",
+                "chinese_name": "五氯酚鈉",
+                "english_name": "Sodium pentachlorophenate",
+                "regulatory_tier": "第3類毒性化學物質",
+                "regulatory_tier_compact": "第3類毒性化學物質",
+                "control_conc": "0.01%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-010-01",
+                "display_id": "010-01",
+                "chinese_name": "安特靈",
+                "english_name": "Endrin",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-011-01",
+                "display_id": "011-01",
+                "chinese_name": "飛佈達",
+                "english_name": "Heptachlor",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-012-01",
+                "display_id": "012-01",
+                "chinese_name": "蟲必死",
+                "english_name": "Hexachlorocyclohexane",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 4
+              },
+              {
+                "id": "TOX-013-01",
+                "display_id": "013-01",
+                "chinese_name": "阿特靈",
+                "english_name": "Aldrin",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-019-01",
+                "display_id": "019-01",
+                "chinese_name": "靈丹",
+                "english_name": "Lindane (γ-BHC, or γ-HCH)",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-058-01",
+                "display_id": "058-01",
+                "chinese_name": "六氯苯",
+                "english_name": "Hexachlorobenzene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-01",
+                "display_id": "094-01",
+                "chinese_name": "二氯萘",
+                "english_name": "Dichloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-02",
+                "display_id": "094-02",
+                "chinese_name": "三氯萘",
+                "english_name": "Trichloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-03",
+                "display_id": "094-03",
+                "chinese_name": "四氯萘",
+                "english_name": "Tetrachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-04",
+                "display_id": "094-04",
+                "chinese_name": "五氯萘",
+                "english_name": "Pentachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-05",
+                "display_id": "094-05",
+                "chinese_name": "六氯萘",
+                "english_name": "Hexachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-06",
+                "display_id": "094-06",
+                "chinese_name": "七氯萘",
+                "english_name": "Heptachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-07",
+                "display_id": "094-07",
+                "chinese_name": "八氯萘",
+                "english_name": "Octachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-150-01",
+                "display_id": "150-01",
+                "chinese_name": "六氯-1,3-丁二烯",
+                "english_name": "Hexachloro-1,3-butadiene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-167-01",
+                "display_id": "167-01",
+                "chinese_name": "滅蟻樂",
+                "english_name": "Mirex",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-168-01",
+                "display_id": "168-01",
+                "chinese_name": "十氯酮",
+                "english_name": "Chlordecone",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-170-01",
+                "display_id": "170-01",
+                "chinese_name": "五氯苯",
+                "english_name": "Pentachlorobenzene",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-01",
+                "display_id": "172-01",
+                "chinese_name": "安殺番(工業級安殺番)",
+                "english_name": "Endosulfan（Technical endosulfan）",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-02",
+                "display_id": "172-02",
+                "chinese_name": "α−安殺番",
+                "english_name": "Alpha (α) endosulfan",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-03",
+                "display_id": "172-03",
+                "chinese_name": "β−安殺番",
+                "english_name": "Beta (β) endosulfan",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-04",
+                "display_id": "172-04",
+                "chinese_name": "安殺番硫酸鹽",
+                "english_name": "Endosulfansulfate",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-195-01",
+                "display_id": "195-01",
+                "chinese_name": "大克蟎",
+                "english_name": "Dicofol",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 2
+              },
+              {
+                "id": "TOX-196-01",
+                "display_id": "196-01",
+                "chinese_name": "十氯三環十八碳二烯（得克隆）",
+                "english_name": "1,6,7,8,9,14,15,16,17,1 7,18,18-dodecachloropentacycl o-[12.2.1.16,9.02,13.05,10] octadeca-7,15-diene ； (1S,2S,5R,6R,9S,10S, 13R,14R)-1,6,7,8,9,14,15,16,17,1 7,18,18-dodecachloropentacycl o[12.2.1.16,9.02,13.05,10] octadeca-7,15-diene ； 1R,2R,5R,6R,9S,10S,1 3S,14S)-1,6,7,8,9,14,15,16,17,1 7,18,18-dodecachloropentacycl o[12.2.1.16,9.02,13.05,10] octadeca-7,15-diene",
+                "regulatory_tier": "第1,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,4類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 3
+              }
+            ]
+          },
+          {
+            "group": "氯化石蠟",
+            "total_count": 1,
+            "substances": [
+              {
+                "id": "TOX-194-01",
+                "display_id": "194-01",
+                "chinese_name": "短鏈氯化石蠟",
+                "english_name": "Short-chainchlorinated paraffins (SCCPs)",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              }
+            ]
+          }
+        ],
+        "inter_ministerial_alerts": [
+          {
+            "code": "MOA_PESTICIDE",
+            "agency": "農業部動植物防疫檢疫署",
+            "scope": "《農藥管理法》禁用農藥與核准登記用途"
+          },
+          {
+            "code": "MOENV_ENV_AGENT",
+            "agency": "環境部化學物質管理署",
+            "scope": "《環境用藥管理法》環境衛生用藥與微生物製劑規範"
+          },
+          {
+            "code": "MOTC_SHIPPING",
+            "agency": "交通部航港局",
+            "scope": "國際海事組織（IMO）控制船舶有害防污系統公約（AFS 公約）"
+          },
+          {
+            "code": "MOEA_BSMI_ROHS",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "電機電子設備限用化學物質標示（CNS 15663 / 臺灣 RoHS）"
+          },
+          {
+            "code": "MOHW_FDA_FCM",
+            "agency": "衛生福利部食品藥物管理署（TFDA）",
+            "scope": "食品器具容器包裝衛生標準及非法食品添加物規範（《食安法》）"
+          },
+          {
+            "code": "MOEA_INDUSTRY",
+            "agency": "經濟部產業發展署／能源署",
+            "scope": "車輛、油品、工業製程及特定產業主管法規"
+          },
+          {
+            "code": "MOL_OSHA",
+            "agency": "勞動部職業安全衛生署（OSHA）",
+            "scope": "勞工作業場所容許暴露標準、優先管理及特定化學物質危害預防標準"
+          }
+        ]
+      },
+      "use_gap_diff": null
     },
     {
       "page_updated": "未標註",
@@ -5322,6 +6239,173 @@
         "tw_matched_substances": [],
         "group_tw_coverage": [],
         "inter_ministerial_alerts": []
+      },
+      "use_gap_diff": null
+    },
+    {
+      "page_updated": "2026-08-06",
+      "effective_date": "2027-07-01",
+      "first_seen": "2026-12-17",
+      "source": "澳洲環境部 IChEMS",
+      "title": "澳洲IChEMS將6:2氟調聚物磺醯胺類列入附表5管制｜6:2 Fluorotelomer sulfonamides - DCCEEW",
+      "url": "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard/6-2-fluorotelomersulfonamidese",
+      "change_type": "新增頁面",
+      "level": "重大",
+      "sub_category": "新增列管物質",
+      "summary": "澳洲環境部將6:2氟調聚物磺醯胺類（6:2 Fluorotelomer sulfonamides）列入IChEMS暫行／正式清單附表5，預計自2027年7月1日起生效。新規涵蓋其製造、進出口與工業用途（如清潔用品、皮革處理、滅火泡沫等），並針對AFFF滅火泡沫之緊急使用、廢棄物處置及替代方案轉型擬定嚴格環境管理標準。",
+      "action": "我國現行《毒性及關注化學物質管理法》已針對多項全氟及多氟烷基物質（PFAS）進行關注化學物質或毒性化學物質之盤查與列管。澳洲IChEMS將6:2氟調聚物磺醯胺類納入附表5（具環境危害潛勢）並訂定2027年起之明確禁限用與轉型策略。建議環管署可參考澳洲之清單範圍與風險管理措施（特別是水成膜泡沫滅火劑及相關工業用途），評估納入我國未來關注化學物質擴大盤查與預為列管之參考標的。",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-08-06",
+      "month_key": "2026-08",
+      "color": "red",
+      "mentioned_cas": [
+        "34455-29-3",
+        "94088-80-9",
+        "65256-46-4",
+        "49859-70-3",
+        "1383438-86-5",
+        "66008-72-8",
+        "51619-73-9",
+        "34455-22-6",
+        "66008-71-7",
+        "80475-32-7",
+        "61798-69-4",
+        "958822-85-0",
+        "80475-34-9",
+        "29765-95-5"
+      ],
+      "chemical_group": [
+        "PFAS"
+      ],
+      "intl_restricted_uses": [
+        "cleaning and furniture care products (清潔與家具護理產品)",
+        "fabric, textile and leather products (織物、紡織品與皮革產品)",
+        "fire-extinguishing products (aqueous film-forming foam) (滅火產品/水成膜泡沫)",
+        "ink, toner and colourant products (油墨、碳粉與著色劑產品)",
+        "paint and coating products (油漆與塗料產品)",
+        "polymer products (聚合物產品)"
+      ],
+      "intl_use_tags": [
+        "USE_TEXTILE_LEATHER_PAPER",
+        "USE_PAINTS_COATINGS_INKS_DYES",
+        "USE_CLEANING_SOLVENT_DEGREASING",
+        "USE_PLASTICS_RUBBER_RESIN",
+        "USE_REFRIGERANT_PROPELLANT_FIRE_PHOTO"
+      ],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": true,
+        "match_basis": "group",
+        "matched_cas": [],
+        "unmatched_cas": [
+          "34455-29-3",
+          "94088-80-9",
+          "65256-46-4",
+          "49859-70-3",
+          "1383438-86-5",
+          "66008-72-8",
+          "51619-73-9",
+          "34455-22-6",
+          "66008-71-7",
+          "80475-32-7",
+          "61798-69-4",
+          "958822-85-0",
+          "80475-34-9",
+          "29765-95-5"
+        ],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [
+          {
+            "group": "PFAS",
+            "total_count": 3,
+            "substances": [
+              {
+                "id": "TOX-169-01",
+                "display_id": "169-01",
+                "chinese_name": "全氟辛烷磺酸及其鹽類與相關化合物(詳附件二所列化學物質)",
+                "english_name": "Perfluorooctane sulfonicacid(PFOS),its salts andPFOS-related compounds",
+                "regulatory_tier": "第1,2,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,2,4類毒性化學物質",
+                "control_conc": "全濃度（非故意添加總濃度≦10 mg/kg免管）",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 8
+              },
+              {
+                "id": "TOX-169-04",
+                "display_id": "169-04",
+                "chinese_name": "全氟辛酸及其鹽類與相關化合物(詳附件三所列化學物質)",
+                "english_name": "Perfluorooctanoicacid (PFOA),itssaltsand PFOA-related compounds",
+                "regulatory_tier": "第1,2,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,2,4類毒性化學物質",
+                "control_conc": "全濃度（非故意添加PFOA及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 350
+              },
+              {
+                "id": "TOX-169-05",
+                "display_id": "169-05",
+                "chinese_name": "全氟己烷磺酸及其鹽類與相關化合物（詳附件一所列化學物質）",
+                "english_name": "Perfluorohexane sulfonic acid(PFHxS), its salts andPFHxS-relatedcompounds",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "全濃度（非故意添加PFHxS及鹽類≦0.025 mg/kg、相關化合物≦1 mg/kg免管）",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 147
+              }
+            ]
+          }
+        ],
+        "inter_ministerial_alerts": [
+          {
+            "code": "MOEA_BSMI_TEXTILE",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "紡織品安全規範（CNS 15290）與服飾商品標示"
+          },
+          {
+            "code": "MOL_OSHA",
+            "agency": "勞動部職業安全衛生署（OSHA）",
+            "scope": "勞工作業場所容許暴露標準、優先管理及特定化學物質危害預防標準"
+          },
+          {
+            "code": "MOEA_BSMI_TOYS",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "玩具（CNS 4797）、兒童用品及塑膠地墊商品檢驗限值"
+          },
+          {
+            "code": "MOEA_BSMI_CONSUMER",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "家用清潔劑、文具及一般消費商品應施檢驗標準"
+          },
+          {
+            "code": "MOEA_BSMI_ROHS",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "電機電子設備限用化學物質標示（CNS 15663 / 臺灣 RoHS）"
+          },
+          {
+            "code": "MOHW_FDA_FCM",
+            "agency": "衛生福利部食品藥物管理署（TFDA）",
+            "scope": "食品器具容器包裝衛生標準及非法食品添加物規範（《食安法》）"
+          },
+          {
+            "code": "MOENV_ODS",
+            "agency": "環境部氣候變遷署／大氣環境司",
+            "scope": "蒙特婁議定書列管破壞臭氧層物質及氫氟碳化物（HFCs）管制"
+          },
+          {
+            "code": "MOI_FIRE",
+            "agency": "內政部消防署",
+            "scope": "滅火藥劑認可基準及公共危險物品管理規範"
+          }
+        ]
       },
       "use_gap_diff": null
     },
@@ -18106,6 +19190,41 @@
       }
     },
     {
+      "page_updated": "2026-12-16",
+      "effective_date": "",
+      "first_seen": "2026-12-17",
+      "source": "韓國化學物質安全院 NICS",
+      "title": "韓國NICS發布化學物質危害性審查結果部分修訂告示｜(화학물질안전원고시 제2026-21호) 화학물질의 유해성심사결과 일부개정",
+      "url": "https://nics.mcee.go.kr/boardView.do?boardId=282&boardMasterId=4&menuId=36",
+      "change_type": "新增頁面、新增附件(2)",
+      "level": "重要",
+      "sub_category": "修法草案討論",
+      "summary": "韓國化學物質安全院依據化學物質註冊及評估法第21條，發布第2026-21號告示，修訂化學物質危害性審查結果全篇及附表，更新相關化學品危害審查清單。",
+      "action": "",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-12-16",
+      "month_key": "2026-12",
+      "color": "yellow",
+      "mentioned_cas": [],
+      "chemical_group": [],
+      "intl_restricted_uses": [],
+      "intl_use_tags": [],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": true,
+        "match_basis": "none",
+        "matched_cas": [],
+        "unmatched_cas": [],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [],
+        "inter_ministerial_alerts": []
+      },
+      "use_gap_diff": null
+    },
+    {
       "page_updated": "2026-12-08",
       "effective_date": "",
       "first_seen": "2026-12-09",
@@ -23325,6 +24444,550 @@
             "scope": "滅火藥劑認可基準及公共危險物品管理規範"
           }
         ]
+      },
+      "use_gap_diff": null
+    },
+    {
+      "page_updated": "2026-12-16",
+      "effective_date": "",
+      "first_seen": "2026-12-17",
+      "source": "歐盟執委會環境總署 EC",
+      "title": "歐盟執委會環境總署就環境足跡方法啟動公開諮詢｜Commission seeks input on Environmental Footprint methods",
+      "url": "https://environment.ec.europa.eu/news/commission-seeks-input-environmental-footprint-methods-2026-12-16_en",
+      "change_type": "新增頁面",
+      "level": "重要",
+      "sub_category": "公眾諮詢",
+      "summary": "歐盟執委會環境總署針對環境足跡方法啟動平行公眾諮詢，邀請專家、企業與組織分享意見。",
+      "action": "",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-12-16",
+      "month_key": "2026-12",
+      "color": "yellow",
+      "mentioned_cas": [],
+      "chemical_group": [],
+      "intl_restricted_uses": [],
+      "intl_use_tags": [],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": true,
+        "match_basis": "none",
+        "matched_cas": [],
+        "unmatched_cas": [],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [],
+        "inter_ministerial_alerts": []
+      },
+      "use_gap_diff": null
+    },
+    {
+      "page_updated": "2026-12-15",
+      "effective_date": "",
+      "first_seen": "2026-12-17",
+      "source": "歐盟執委會環境總署 EC",
+      "title": "歐盟執委會就建立永續產品生態設計法規紡織品永續要求公開徵求意見｜Commission seeks input to build more circular textile sector",
+      "url": "https://environment.ec.europa.eu/news/commission-seeks-input-build-more-circular-textile-sector-2026-12-15_en",
+      "change_type": "新增頁面",
+      "level": "重要",
+      "sub_category": "公眾諮詢",
+      "summary": "歐盟執委會環境總署針對「永續產品生態設計法規」（ESPR）下建立紡織品永續性要求發起公眾諮詢，尋求各界意見以推動紡織產業更具循環性。",
+      "action": "",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-12-15",
+      "month_key": "2026-12",
+      "color": "yellow",
+      "mentioned_cas": [],
+      "chemical_group": [],
+      "intl_restricted_uses": [
+        "紡織、服飾、皮革與造紙 (USE_TEXTILE_LEATHER_PAPER)"
+      ],
+      "intl_use_tags": [
+        "USE_TEXTILE_LEATHER_PAPER"
+      ],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": true,
+        "match_basis": "none",
+        "matched_cas": [],
+        "unmatched_cas": [],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [],
+        "inter_ministerial_alerts": [
+          {
+            "code": "MOEA_BSMI_TEXTILE",
+            "agency": "經濟部標準檢驗局（BSMI）",
+            "scope": "紡織品安全規範（CNS 15290）與服飾商品標示"
+          }
+        ]
+      },
+      "use_gap_diff": null
+    },
+    {
+      "page_updated": "2026-12-14",
+      "effective_date": "2027-01-25",
+      "first_seen": "2026-12-11",
+      "source": "斯德哥爾摩公約",
+      "title": "斯德哥爾摩公約POPRC徵集生物累積性評估技術文件意見｜Follow-up to POPRC.22",
+      "url": "https://chm.pops.int/TheConvention/POPsReviewCommittee/Meetings/POPRC22/FollowuptoPOPRC22/tabid/10697/Default.aspx",
+      "change_type": "內容更新、新增附件(1)",
+      "level": "重要",
+      "sub_category": "公眾諮詢",
+      "summary": "斯德哥爾摩公約持久性有機污染物審查委員會（POPRC）於第22次會議設立生物累積性評估跨期工作小組，邀請各締約方及觀察員於2027年1月25日前提交相關科學與技術資訊。",
+      "action": "",
+      "crawl_time": "2026-12-17 10:11",
+      "eff_date": "2026-12-14",
+      "month_key": "2026-12",
+      "color": "yellow",
+      "mentioned_cas": [],
+      "chemical_group": [
+        "多氯有機物與POPs農藥"
+      ],
+      "intl_restricted_uses": [
+        "Research, testing, analysis, laboratory and education (USE_RDE)"
+      ],
+      "intl_use_tags": [
+        "USE_RDE"
+      ],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "CONVENTION_DELIBERATION",
+        "status_label": "公約審議中／程序動態",
+        "is_group_case": true,
+        "match_basis": "group",
+        "matched_cas": [],
+        "unmatched_cas": [],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [
+          {
+            "group": "多氯有機物與POPs農藥",
+            "total_count": 32,
+            "substances": [
+              {
+                "id": "TOX-001-01",
+                "display_id": "001-01",
+                "chinese_name": "多氯聯苯",
+                "english_name": "Polychlorinated biphenyls",
+                "regulatory_tier": "第1,2類毒性化學物質",
+                "regulatory_tier_compact": "第1,2類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-002-01",
+                "display_id": "002-01",
+                "chinese_name": "可氯丹",
+                "english_name": "Chlordane",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-004-01",
+                "display_id": "004-01",
+                "chinese_name": "地特靈",
+                "english_name": "Dieldrin",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-005-01",
+                "display_id": "005-01",
+                "chinese_name": "滴滴涕",
+                "english_name": "4,4-Dichlorodiphenyl-trichloroethane(DDT)",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-005-02",
+                "display_id": "005-02",
+                "chinese_name": "甲氧滴滴涕",
+                "english_name": "Methoxychlor",
+                "regulatory_tier": "第1,3,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,3,4類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 7
+              },
+              {
+                "id": "TOX-006-01",
+                "display_id": "006-01",
+                "chinese_name": "毒殺芬",
+                "english_name": "Toxaphene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-007-01",
+                "display_id": "007-01",
+                "chinese_name": "五氯酚",
+                "english_name": "Pentachlorophenol",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "0.01%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-007-02",
+                "display_id": "007-02",
+                "chinese_name": "月桂酸五氯苯酯",
+                "english_name": "Pentachlorophenyl laurate",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "0.01%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-008-01",
+                "display_id": "008-01",
+                "chinese_name": "五氯酚鈉",
+                "english_name": "Sodium pentachlorophenate",
+                "regulatory_tier": "第3類毒性化學物質",
+                "regulatory_tier_compact": "第3類毒性化學物質",
+                "control_conc": "0.01%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-010-01",
+                "display_id": "010-01",
+                "chinese_name": "安特靈",
+                "english_name": "Endrin",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-011-01",
+                "display_id": "011-01",
+                "chinese_name": "飛佈達",
+                "english_name": "Heptachlor",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-012-01",
+                "display_id": "012-01",
+                "chinese_name": "蟲必死",
+                "english_name": "Hexachlorocyclohexane",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 4
+              },
+              {
+                "id": "TOX-013-01",
+                "display_id": "013-01",
+                "chinese_name": "阿特靈",
+                "english_name": "Aldrin",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-019-01",
+                "display_id": "019-01",
+                "chinese_name": "靈丹",
+                "english_name": "Lindane (γ-BHC, or γ-HCH)",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-058-01",
+                "display_id": "058-01",
+                "chinese_name": "六氯苯",
+                "english_name": "Hexachlorobenzene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-01",
+                "display_id": "094-01",
+                "chinese_name": "二氯萘",
+                "english_name": "Dichloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-02",
+                "display_id": "094-02",
+                "chinese_name": "三氯萘",
+                "english_name": "Trichloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-03",
+                "display_id": "094-03",
+                "chinese_name": "四氯萘",
+                "english_name": "Tetrachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-04",
+                "display_id": "094-04",
+                "chinese_name": "五氯萘",
+                "english_name": "Pentachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-05",
+                "display_id": "094-05",
+                "chinese_name": "六氯萘",
+                "english_name": "Hexachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-06",
+                "display_id": "094-06",
+                "chinese_name": "七氯萘",
+                "english_name": "Heptachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-094-07",
+                "display_id": "094-07",
+                "chinese_name": "八氯萘",
+                "english_name": "Octachloronaphthalene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "POSITIVE_LIST_STRICT",
+                "has_prohibited_uses": false,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-150-01",
+                "display_id": "150-01",
+                "chinese_name": "六氯-1,3-丁二烯",
+                "english_name": "Hexachloro-1,3-butadiene",
+                "regulatory_tier": "第1類毒性化學物質",
+                "regulatory_tier_compact": "第1類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-167-01",
+                "display_id": "167-01",
+                "chinese_name": "滅蟻樂",
+                "english_name": "Mirex",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-168-01",
+                "display_id": "168-01",
+                "chinese_name": "十氯酮",
+                "english_name": "Chlordecone",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-170-01",
+                "display_id": "170-01",
+                "chinese_name": "五氯苯",
+                "english_name": "Pentachlorobenzene",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-01",
+                "display_id": "172-01",
+                "chinese_name": "安殺番(工業級安殺番)",
+                "english_name": "Endosulfan（Technical endosulfan）",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-02",
+                "display_id": "172-02",
+                "chinese_name": "α−安殺番",
+                "english_name": "Alpha (α) endosulfan",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-03",
+                "display_id": "172-03",
+                "chinese_name": "β−安殺番",
+                "english_name": "Beta (β) endosulfan",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-172-04",
+                "display_id": "172-04",
+                "chinese_name": "安殺番硫酸鹽",
+                "english_name": "Endosulfansulfate",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 1
+              },
+              {
+                "id": "TOX-195-01",
+                "display_id": "195-01",
+                "chinese_name": "大克蟎",
+                "english_name": "Dicofol",
+                "regulatory_tier": "第1,3類毒性化學物質",
+                "regulatory_tier_compact": "第1,3類毒性化學物質",
+                "control_conc": "1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 2
+              },
+              {
+                "id": "TOX-196-01",
+                "display_id": "196-01",
+                "chinese_name": "十氯三環十八碳二烯（得克隆）",
+                "english_name": "1,6,7,8,9,14,15,16,17,1 7,18,18-dodecachloropentacycl o-[12.2.1.16,9.02,13.05,10] octadeca-7,15-diene ； (1S,2S,5R,6R,9S,10S, 13R,14R)-1,6,7,8,9,14,15,16,17,1 7,18,18-dodecachloropentacycl o[12.2.1.16,9.02,13.05,10] octadeca-7,15-diene ； 1R,2R,5R,6R,9S,10S,1 3S,14S)-1,6,7,8,9,14,15,16,17,1 7,18,18-dodecachloropentacycl o[12.2.1.16,9.02,13.05,10] octadeca-7,15-diene",
+                "regulatory_tier": "第1,4類毒性化學物質",
+                "regulatory_tier_compact": "第1,4類毒性化學物質",
+                "control_conc": "0.1%",
+                "regulatory_mode": "FULL_BAN_RDE_ONLY",
+                "has_prohibited_uses": true,
+                "has_permitted_uses": true,
+                "cas_count": 3
+              }
+            ]
+          }
+        ],
+        "inter_ministerial_alerts": []
       },
       "use_gap_diff": null
     },
