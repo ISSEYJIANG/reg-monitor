@@ -1277,13 +1277,13 @@
             "tw_id": "TOX-022-01",
             "substance_name": "汞",
             "gap_type": "原則已涵蓋（建議確認豁免與細節）",
-            "intl_measure": "澳洲依水銀公約及IChEMS持續禁止多項含汞產品如鈕扣電池與開關",
+            "intl_measure": "澳洲依汞水俣公約及IChEMS持續禁止多項含汞產品如鈕扣電池與開關",
             "tw_current_rule": "第1類毒化物，正面表列（附表二禁止製造、輸入、販賣、使用）",
             "analysis": "國內對汞採嚴格正面表列與禁用，澳洲針對含汞產品之禁令與退場機制，建議與國內附表三得使用用途及豁免規定進行細節對照覆核。"
           }
         ],
         "conc_gap_note": "澳洲提及紐扣電池等汞含量小於2%，而國內《毒管法》公告汞之管制濃度門檻為95%，兩者在產品最終製品之殘留微量規範與毒化物純物質管制作業存在差異，建議跨部會釐清。",
-        "policy_review_note": "國際持續加嚴汞及含汞產品（如鈕扣電池、開關、高壓汞燈等）之禁令與無汞替代品轉型。建議政策承辦人檢視國內《毒管法》附表三汞之得使用用途是否有需配合國際水銀公約趨勢進行刪修之處，並併同經濟部等目的事業主管機關確認相關替代品產業衝擊與回收管理分際。"
+        "policy_review_note": "國際持續加嚴汞及含汞產品（如鈕扣電池、開關、高壓汞燈等）之禁令與無汞替代品轉型。建議政策承辦人檢視國內《毒管法》附表三汞之得使用用途是否有需配合國際汞水俣公約趨勢進行刪修之處，並併同經濟部等目的事業主管機關確認相關替代品產業衝擊與回收管理分際。"
       },
       "assessed_at": "2026-12-15T09:54:29+08:00"
     },
@@ -6590,7 +6590,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:57:45+08:00"
     },
-    "https://minamataconvention.org/en/news/20th-online-webinar-enhancing-collaboration-and-communication-among-mercury-analytical|2026-12-08|水俣公約舉辦第20場線上網路研討會強化汞分析實驗室合作": {
+    "https://minamataconvention.org/en/news/20th-online-webinar-enhancing-collaboration-and-communication-among-mercury-analytical|2026-12-08|汞水俣公約舉辦第20場線上網路研討會強化汞分析實驗室合作": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"
@@ -7007,7 +7007,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:57:47+08:00"
     },
-    "https://minamataconvention.org/en/news/look-back-second-phase-minamata-online-2026|2026-12-08|水俣公約線上系列研討會2026第二階段回顧與錄影公布": {
+    "https://minamataconvention.org/en/news/look-back-second-phase-minamata-online-2026|2026-12-08|汞水俣公約線上系列研討會2026第二階段回顧與錄影公布": {
       "mentioned_cas": [
         "7439-97-6"
       ],
@@ -7485,17 +7485,17 @@
             "tw_id": "TOX-022-01",
             "substance_name": "汞",
             "gap_type": "原則已涵蓋（建議確認豁免與細節）",
-            "intl_measure": "水俣公約聚焦牙科汞齊淘汰、汞廢棄物與微型金礦開採等。",
+            "intl_measure": "汞水俣公約聚焦牙科汞齊淘汰、汞廢棄物與微型金礦開採等。",
             "tw_current_rule": "採POSITIVE_LIST_STRICT，附表二禁止製造、輸入、販賣及使用。",
             "analysis": "國際推動牙科汞齊淘汰及廢棄物管理，國內附表三已採正面表列且逐步落實各項含汞製品禁令，建議併同相關目的事業主管機關確認。"
           }
         ],
         "conc_gap_note": "國際法規動態未載明具體濃度與暴露限值；臺灣管制濃度門檻為95%，因量綱與性質不同，建議併同相關目的事業主管機關與勞動部職安署進一步覆核。",
-        "policy_review_note": "水俣公約持續推進牙科汞齊與汞廢棄物等議題，建議政策承辦人持續追蹤國際公約最新決議，並檢視國內附表三得使用用途之落日條款及相關管理規範，以維持法規調和。"
+        "policy_review_note": "汞水俣公約持續推進牙科汞齊與汞廢棄物等議題，建議政策承辦人持續追蹤國際公約最新決議，並檢視國內附表三得使用用途之落日條款及相關管理規範，以維持法規調和。"
       },
       "assessed_at": "2026-12-15T09:57:51+08:00"
     },
-    "https://minamataconvention.org/en/news/geneva-dialogues-artificial-intelligence-and-environment-defining-scope-and-priorities-2027|2026-12-08|水俣公約與人工智慧環境對話：2027年優先事項與籌備會議預告": {
+    "https://minamataconvention.org/en/news/geneva-dialogues-artificial-intelligence-and-environment-defining-scope-and-priorities-2027|2026-12-08|汞水俣公約與人工智慧環境對話：2027年優先事項與籌備會議預告": {
       "mentioned_cas": [],
       "chemical_group": [],
       "intl_restricted_uses": [],
@@ -7514,7 +7514,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:57:52+08:00"
     },
-    "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury|2026-12-04|水俣公約秘書處發布第七屆締約方大會(cop-7)籌備更新資訊": {
+    "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury|2026-12-04|汞水俣公約秘書處發布第七屆締約方大會(cop-7)籌備更新資訊": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"
@@ -7948,7 +7948,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:57:55+08:00"
     },
-    "https://minamataconvention.org/en/news/save-date-science-policy-day-2026|2026-12-03|水俣公約：2026年科學與政策日會議預告｜save the date: science-policy day 2026 | minamata conventio": {
+    "https://minamataconvention.org/en/news/save-date-science-policy-day-2026|2026-12-03|汞水俣公約：2026年科學與政策日會議預告｜save the date: science-policy day 2026 | minamata conventio": {
       "mentioned_cas": [
         "7439-97-6"
       ],
@@ -8418,17 +8418,17 @@
             "tw_id": "TOX-022-01",
             "substance_name": "汞",
             "gap_type": "原則已涵蓋（建議確認豁免與細節）",
-            "intl_measure": "水俣公約COP-7籌備及科學政策介面強化",
+            "intl_measure": "汞水俣公約COP-7籌備及科學政策介面強化",
             "tw_current_rule": "列管為第1類毒化物，正面表列管制（附表三）",
             "analysis": "國際動態主要為COP-7籌備與科學政策交流，我國現行附表二、三已對汞製造、輸入、販賣及使用進行嚴格正面表列限制，建議持續關注公約後續修正。"
           }
         ],
         "conc_gap_note": "國際法規動態未載明具體濃度或暴露限值，臺灣現行管制濃度門檻為95%，兩者規範標的與維度不同，建議併同相關目的事業主管機關進一步覆核。",
-        "policy_review_note": "本案屬國際公約籌備與科學政策交流動態，未涉及具體新管制物質或限值變更。我國對汞已採第1類毒化物正面表列嚴格管制，建議政策承辦人持續追蹤水俣公約COP-7後續決議，以利適時檢視附表三得使用用途之妥適性。"
+        "policy_review_note": "本案屬國際公約籌備與科學政策交流動態，未涉及具體新管制物質或限值變更。我國對汞已採第1類毒化物正面表列嚴格管制，建議政策承辦人持續追蹤汞水俣公約COP-7後續決議，以利適時檢視附表三得使用用途之妥適性。"
       },
       "assessed_at": "2026-12-15T09:57:59+08:00"
     },
-    "https://minamataconvention.org/en/events/financing-mercury-action-gef-sip-and-country-experiences|2026-12-02|水俣公約線上會議：探討gef與sip資金機制及國家實施經驗｜financing mercury action: gef, sip and country exp": {
+    "https://minamataconvention.org/en/events/financing-mercury-action-gef-sip-and-country-experiences|2026-12-02|汞水俣公約線上會議：探討gef與sip資金機制及國家實施經驗｜financing mercury action: gef, sip and country exp": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"
@@ -8843,7 +8843,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:58:00+08:00"
     },
-    "https://minamataconvention.org/en/events/twelfth-meeting-governing-board|2026-12-01|水俣公約特定國際計畫管理委員會召開第12次會議｜twelfth meeting of the governing board": {
+    "https://minamataconvention.org/en/events/twelfth-meeting-governing-board|2026-12-01|汞水俣公約特定國際計畫管理委員會召開第12次會議｜twelfth meeting of the governing board": {
       "mentioned_cas": [],
       "chemical_group": [],
       "intl_restricted_uses": [],
@@ -8862,7 +8862,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:58:02+08:00"
     },
-    "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers|2026-12-01|水俣公約秘書處舉辦促進觀察員有效參與之專場會議": {
+    "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers|2026-12-01|汞水俣公約秘書處舉辦促進觀察員有效參與之專場會議": {
       "mentioned_cas": [],
       "chemical_group": [],
       "intl_restricted_uses": [],
@@ -9231,7 +9231,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:58:05+08:00"
     },
-    "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury|2026-11-30|水銀公約締約方大會 cop-7 籌備秘書處更新": {
+    "https://minamataconvention.org/en/news/updates-secretariat-preparation-seventh-meeting-conference-parties-minamata-convention-mercury|2026-11-30|汞水俣公約締約方大會 cop-7 籌備秘書處更新": {
       "mentioned_cas": [
         "7439-97-6"
       ],
@@ -9701,17 +9701,17 @@
             "tw_id": "TOX-022-01",
             "substance_name": "汞",
             "gap_type": "原則已涵蓋（建議確認豁免與細節）",
-            "intl_measure": "水俣公約 COP-7 籌備秘書處更新，持續推動各項含汞產品淘汰與管制作業。",
+            "intl_measure": "汞水俣公約 COP-7 籌備秘書處更新，持續推動各項含汞產品淘汰與管制作業。",
             "tw_current_rule": "列管為第1類毒化物，採POSITIVE_LIST_STRICT，正面表列附表三用途。",
             "analysis": "國內已針對汞及其化合物採取嚴格之正面表列管制，配合公約進展，建議持續關注COP-7後續決議並檢視附表三用途落差。"
           }
         ],
-        "conc_gap_note": "國際水俣公約未載明具體濃度與暴露限值，臺灣現行管制濃度門檻為95%，兩者量綱性質不同，建議併同相關目的事業主管機關共同研商評估。",
-        "policy_review_note": "本案為水俣公約 COP-7 籌備更新資訊，國內針對汞已採第1類毒化物正面表列模式管理（TOX-022-01）。建議政策承辦人持續追蹤大會後續決議，並定期檢視附表三得使用用途之妥適性，必要時協同相關目的事業主管機關進行跨部會評核。"
+        "conc_gap_note": "國際汞水俣公約未載明具體濃度與暴露限值，臺灣現行管制濃度門檻為95%，兩者量綱性質不同，建議併同相關目的事業主管機關共同研商評估。",
+        "policy_review_note": "本案為汞水俣公約 COP-7 籌備更新資訊，國內針對汞已採第1類毒化物正面表列模式管理（TOX-022-01）。建議政策承辦人持續追蹤大會後續決議，並定期檢視附表三得使用用途之妥適性，必要時協同相關目的事業主管機關進行跨部會評核。"
       },
       "assessed_at": "2026-12-15T09:58:09+08:00"
     },
-    "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers|2026-11-30|水俣公約秘書處舉辦促進觀察員有效參與之培訓會議｜secretariat's session on facilitating the effective part": {
+    "https://minamataconvention.org/en/news/secretariats-session-facilitating-effective-participation-observers|2026-11-30|汞水俣公約秘書處舉辦促進觀察員有效參與之培訓會議｜secretariat's session on facilitating the effective part": {
       "mentioned_cas": [],
       "chemical_group": [],
       "intl_restricted_uses": [],
@@ -10065,7 +10065,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:58:13+08:00"
     },
-    "https://minamataconvention.org/en/news/second-roundtable-specific-international-programme-fourth-round-projects|2026-11-25|水俣公約特定國際計畫第四輪專案第二場圓桌會議進展｜second roundtable of the specific international program": {
+    "https://minamataconvention.org/en/news/second-roundtable-specific-international-programme-fourth-round-projects|2026-11-25|汞水俣公約特定國際計畫第四輪專案第二場圓桌會議進展｜second roundtable of the specific international program": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"
@@ -10960,7 +10960,7 @@
       },
       "assessed_at": "2026-12-15T09:58:18+08:00"
     },
-    "https://minamataconvention.org/en/news/webinar-mercury-contaminated-steel-oil-and-gas-industry-part-2|2026-11-19|水俣公約：石油與天然氣產業含汞污染鋼材研討會（第二部分）會議預告｜webinar: mercury from contaminated steel in the": {
+    "https://minamataconvention.org/en/news/webinar-mercury-contaminated-steel-oil-and-gas-industry-part-2|2026-11-19|汞水俣公約：石油與天然氣產業含汞污染鋼材研討會（第二部分）會議預告｜webinar: mercury from contaminated steel in the": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"
@@ -11390,7 +11390,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:58:19+08:00"
     },
-    "https://minamataconvention.org/en/news/minamata-convention-updates-november-newsletter-0|2026-11-19|水俣公約：11月通訊與動態更新｜minamata convention updates: november newsletter": {
+    "https://minamataconvention.org/en/news/minamata-convention-updates-november-newsletter-0|2026-11-19|汞水俣公約：11月通訊與動態更新｜minamata convention updates: november newsletter": {
       "mentioned_cas": [],
       "chemical_group": [],
       "intl_restricted_uses": [],
@@ -13413,7 +13413,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:58:57+08:00"
     },
-    "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury|2025-12-11|澳洲環境部發布水俣公約國家實施計畫｜minamata convention on mercury - dcceew": {
+    "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury|2025-12-11|澳洲環境部發布汞水俣公約國家實施計畫｜minamata convention on mercury - dcceew": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"
@@ -16693,7 +16693,7 @@
       "use_gap_diff": null,
       "assessed_at": "2026-12-15T09:59:34+08:00"
     },
-    "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury/consultation-proposed-ratification|2021-10-16|澳洲環境部水俣公約批准提案公眾諮詢｜minamata convention on mercury consultation paper - public con": {
+    "https://www.dcceew.gov.au/environment/protection/chemicals-management/mercury/consultation-proposed-ratification|2021-10-16|澳洲環境部汞水俣公約批准提案公眾諮詢｜minamata convention on mercury consultation paper - public con": {
       "mentioned_cas": [],
       "chemical_group": [
         "重金屬及其化合物"

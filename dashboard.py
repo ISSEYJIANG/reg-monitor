@@ -1235,7 +1235,7 @@ sidebar_scoped_df = _filter_df_by_time_range(df_all, _cur_range_key)
 with st.sidebar:
     st.markdown("### 🛰️ 監測控制中心")
     st.caption(f"已納管 {len(source_names):,} 個國際官方機構（{len(region_names):,} 大板塊）")
-    st.caption("核心主題：PFAS、POPs、汞（水俣）、內分泌干擾物、REACH / TSCA / K-REACH / 化審法")
+    st.caption("核心主題：PFAS、POPs、汞（汞水俣公約）、內分泌干擾物、REACH / TSCA / K-REACH / 化審法")
     st.divider()
 
     st.markdown(f"**機構／國家視角**（{active_range_label}）")
@@ -1369,7 +1369,7 @@ with st.sidebar:
 st.markdown('<div class="hero-tag">REGULATORY INTELLIGENCE MONITOR</div>', unsafe_allow_html=True)
 st.markdown('<div class="hero-title">國際法規與趨勢監測儀表板</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="hero-sub">自動巡查國際公約（水俣／斯德哥爾摩／鹿特丹）、美國、韓國、澳洲、日本、歐盟與英國官方網站變更，追蹤化學品管制動態</div>',
+    '<div class="hero-sub">自動巡查國際公約（汞水俣／斯德哥爾摩／鹿特丹）、美國、韓國、澳洲、日本、歐盟與英國官方網站變更，追蹤化學品管制動態</div>',
     unsafe_allow_html=True,
 )
 

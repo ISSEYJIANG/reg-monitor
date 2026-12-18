@@ -1,8 +1,8 @@
 {
   "checked_at": "2026-12-18 13:49",
   "sources": {
-    "水俣公約 Minamata Convention": {
-      "source": "水俣公約 Minamata Convention",
+    "汞水俣公約 Minamata Convention": {
+      "source": "汞水俣公約 Minamata Convention",
       "mode": "rss",
       "fetch_channel": "manual_review",
       "status": "manual_review",

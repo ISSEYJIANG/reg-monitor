@@ -4879,7 +4879,7 @@ def analyze_use_gap_diff_with_gemini(
                 raise
 
 
-_CONVENTION_ENHANCE_RE = re.compile(r"(?:斯德哥爾摩|stockholm|水俣|水銀公約|minamata)", re.IGNORECASE)
+_CONVENTION_ENHANCE_RE = re.compile(r"(?:斯德哥爾摩|stockholm|汞?水[俣俁]|水銀公約|minamata)", re.IGNORECASE)
 _CONV_DOC_LINK_RE = re.compile(r"\.(?:pdf|docx?|xlsx?|pptx?)(?:$|[?#])", re.IGNORECASE)
 _CONV_DOC_CODE_RE = re.compile(
     r"\b(?:POPRC[-.\s]?\d+|COP[-.\s]?\d+|SC-\d+/\d+|MC-\d+/\d+|MC/ES/\d{4}/\d+|UNEP/POPS/POPRC\.\d+/\d+|UNEP/MC/COP\.\d+/\d+)\b",
@@ -4916,7 +4916,7 @@ def _ensure_convention_attachment_cue(
     attachments: list[str],
     raw_text: str = "",
 ) -> str:
-    """針對斯德哥爾摩／水俣公約：若頁面含明確公告附件或決議文件但摘要未標註，確定性補上提示避免誤判為一般活動預告。"""
+    """針對斯德哥爾摩／汞水俣公約：若頁面含明確公告附件或決議文件但摘要未標註，確定性補上提示避免誤判為一般活動預告。"""
     if not _CONVENTION_ENHANCE_RE.search(str(source or "")):
         return summary
     doc_atts = [str(a) for a in (attachments or []) if _CONV_DOC_LINK_RE.search(str(a or ""))]
@@ -4943,7 +4943,7 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
     is_core_convention = bool(_CONVENTION_ENHANCE_RE.search(str(item.get("source") or "")))
     chem_glossary_block = build_chem_glossary_prompt_block()
     convention_prompt_block = (
-        "\n【國際公約深度摘要強化指令（斯德哥爾摩／水俣公約專用，務必逐項落實）】：\n"
+        "\n【國際公約深度摘要強化指令（斯德哥爾摩／汞水俣公約專用，務必逐項落實）】：\n"
         "1. 優先從內文、連結錨點文字與【新增附件連結】抽取並完整寫入摘要：\n"
         "   - 具體化學物質／化學家族名稱（必須嚴格使用上方臺灣標準譯名，並可括註英文縮寫，如陶斯松 chlorpyrifos、多氯聯苯 PCBs、中鏈氯化石蠟 MCCPs、長鏈全氟羧酸 LC-PFCAs、十溴二苯乙烷 DBDPE、得克隆 Dechlorane Plus 等）；\n"
         "   - CAS No.（若頁面或附件連結有載明）；\n"
@@ -4987,7 +4987,7 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
 
 核心監測主題與各國管制範圍：
 1. PFAS（全氟及多氟烷基物質／日文：ペルフルオロ／韓文：과불화화합물、PFOS、PFOA、PFHxS、PFCA 等）
-2. POPs（持久性有機污染物／斯德哥爾摩公約／鹿特丹公約 PIC Annex III 事前知情同意程序與 CRC 化學品審查委員會／澳洲 DCCEEW IChEMS 附表高關注持久性化學品環境管理標準）與 **汞管制（水俣公約 Minamata Convention on Mercury、COP 締約方會議與決議）**
+2. POPs（持久性有機污染物／斯德哥爾摩公約／鹿特丹公約 PIC Annex III 事前知情同意程序與 CRC 化學品審查委員會／澳洲 DCCEEW IChEMS 附表高關注持久性化學品環境管理標準）與 **汞管制（汞水俣公約 Minamata Convention on Mercury、COP 締約方會議與決議）**
 3. 內分泌干擾物（Endocrine Disruptors / EDs）與各國高關注化學品危害審查、登錄、安全標示及列管動態：
    - 美國：US EPA（化學品安全／TSCA／TSCA Inventory／CDR／EPCRA TRI／PFAS／汞出口禁令）、聯邦公報 Federal Register（EPA 化學物質規則、提案與 SNUR）、國會法案 Congress.gov（如 H.R. 8016 審議進度與日期變動）
    - 韓國：國家法令情報中心（K-REACH 化學物質登錄及評估法、化學物質管理法 CCA 修訂）、NICS 危害性審查（유해성심사）與有害化學物質指定告示（지정고시）、K-REACH 重點管理物質（중점관리물질）
@@ -5030,7 +5030,7 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
      - "PFAS管制清單更新"（PFAS／PFOS／PFOA／PFCA／과불화화합물 專項管制清單、受管物質清冊、評估或盤查範圍正式更新）
      - "豁免到期"（特定用途豁免期限屆滿、延長審查、特例／Ausnahme／면제 規定異動或豁免正式終止）
   2. 主分級為 "重要" 時，"sub_category" 只能從以下 3 項選擇最精準的一項：
-     - "會議預告"（締約方大會 COP、POPRC 審查委員會、水俣公約會議、說明會或法規審議會議預告與議程）
+     - "會議預告"（締約方大會 COP、POPRC 審查委員會、汞水俣公約會議、說明會或法規審議會議預告與議程）
      - "修法草案討論"（法規修訂草案、國會法案審議進度、UK REACH 優先審查原則、유해성심사 危害性審查結果、評估報告、實務指引、工作計畫或早期政策研議）
      - "公眾諮詢"（官方公開徵求利害關係人意見、Konsultation、意見聴取、행정예고 行政預告、입법예고 立法預告、의견수렴 意見徵集或豁免評估諮詢）
 
@@ -5047,7 +5047,7 @@ def analyze_with_gemini(client: genai.Client, item: dict, tw_baseline: dict | No
 - "zh_title": 字串（必填），30 字以內的精準繁體中文重點標題，一律強制以繁體中文撰寫並置於最前面，化學物質名稱必須符合上方臺灣標準譯名（嚴禁留空或直接照抄純外文原文標題；可保留必要縮寫如 PFAS、TSCA、REACH、UK REACH、K-REACH、IChEMS、SVHC、COP-7、POPRC-22、H.R. 8016）。
 - "level": 字串，只能是 "重大"、"重要"、"無實質法規異動"、"無關" 四選一。
 - "sub_category": 字串，當 level 為 "重大" 或 "重要" 且 substantive_change 為 true 時，必須完全符合上述對應的 8 個子項名稱之一；否則一律填 ""。
-- "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容；化學物質必須使用上方臺灣標準譯名）。一般來源：level 為 "重大" 請提供 100 字以內完整摘要、level 為 "重要" 控制在 45 個中文字以內；**斯德哥爾摩／水俣公約來源不受 45 字壓縮，重大可至 120 字、重要可至 80 字，務必保留具體物質、CAS No.、決議／文件編號、截止日期，及（若有公告附件）「含待檢視附件／決議文件」標註**；若被過濾則簡述原因即可。
+- "summary": 字串，繁體中文重點摘要（若為 Diff 更新，僅摘要本次實際新增或變更之實質法規內容；化學物質必須使用上方臺灣標準譯名）。一般來源：level 為 "重大" 請提供 100 字以內完整摘要、level 為 "重要" 控制在 45 個中文字以內；**斯德哥爾摩／汞水俣公約來源不受 45 字壓縮，重大可至 120 字、重要可至 80 字，務必保留具體物質、CAS No.、決議／文件編號、截止日期，及（若有公告附件）「含待檢視附件／決議文件」標註**；若被過濾則簡述原因即可。
 - "action_suggestion": 字串，若 level 為 "重大"（紅色警示／管制動態），請聚焦「臺灣《毒性及關注化學物質管理法》國內列管落差與政策評估研析」方向（嚴禁私人企業供應鏈合規語氣）；若 level 為 "重要"、"無實質法規異動" 或 "無關"，一律直接輸出空字串 ""。
 - "filter_reason": 字串，當 level 為 "無實質法規異動" 或 "無關" 時，用 30 字以內簡述過濾原因（例如「僅網頁修改日微調，重述既有 PFAS NEMP 3.1 架構」）；若為 "重大" 或 "重要" 則填 ""。
 - "mentioned_cas": 字串陣列，該動態明確提及之 CAS No.（若明確針對特定單一化學物質且能以 100% 把握確認標準 CAS 可一併填入；屬泛稱家族或總覽則嚴禁猜測，回傳 []）。
@@ -5560,7 +5560,7 @@ def ensure_csv_schema(path: Path, state: dict) -> None:
         if sub_cat not in ALL_VALID_SUBS:
             sub_cat = infer_sub_category(lv, title, summary)
         crawl_time = r.get("巡查時間") or r.get("日期") or ""
-        src = str(r.get("來源機構") or "斯德哥爾摩公約").strip()
+        src = normalize_chem_terms(str(r.get("來源機構") or "斯德哥爾摩公約").strip())
         action_val = normalize_chem_terms(str(r.get("建議處置", "") or "").strip()) if lv == "重大" else ""
 
         row_obj = {
@@ -5631,7 +5631,8 @@ def append_to_csv(path: Path, rows: list[dict], state: dict) -> list[dict]:
     modified = False
     for r in rows:
         row_copy = dict(r)
-        src = str(row_copy.get("來源機構", "")).strip()
+        src = normalize_chem_terms(str(row_copy.get("來源機構", "")).strip())
+        row_copy["來源機構"] = src
         url = str(row_copy.get("網址", "")).strip()
         raw_upd = str(row_copy.get("頁面更新時間", "")).strip()
         eff_val = extract_iso_date(str(row_copy.get("法規生效日期") or ""))

@@ -75,8 +75,13 @@ TW_GAP_STATUS_LABELS: dict[str, str] = {
     "CONVENTION_DELIBERATION": "公約審議中／程序動態",
 }
 
-# 臺灣《毒管法》與斯德哥爾摩公約標準化學物質中英文對照字典（雙層防護：Prompt 規範 + 確定性後處理）
+# 臺灣《毒管法》與國際公約（斯德哥爾摩公約／汞水俣公約）標準化學物質與公約中英文對照字典（雙層防護：Prompt 規範 + 確定性後處理）
 TW_STANDARD_CHEM_GLOSSARY: list[dict[str, object]] = [
+    {
+        "canonical_zh": "汞水俣公約",
+        "en_terms": ["Minamata Convention", "Minamata Convention on Mercury"],
+        "wrong_zh": ["水銀公約", "省略「汞」字之水俣簡稱"],
+    },
     {
         "canonical_zh": "陶斯松",
         "en_terms": ["chlorpyrifos"],
@@ -135,6 +140,10 @@ _CHEM_POST_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"十溴二苯基乙烷"), "十溴二苯乙烷"),
     (re.compile(r"德克隆|德克龍"), "得克隆"),
     (re.compile(r"甲氧氯(?=\s*[（(]\s*methoxychlor)", re.IGNORECASE), "甲氧滴滴涕"),
+    (re.compile(r"關於汞的水[俣俁]公約"), "汞水俣公約"),
+    (re.compile(r"水銀公約"), "汞水俣公約"),
+    (re.compile(r"(?<!汞)水[俣俁]公約"), "汞水俣公約"),
+    (re.compile(r"汞{2,}水[俣俁]公約"), "汞水俣公約"),
 ]
 
 _URL_TRACKING_PARAM_EXACT: set[str] = {
@@ -168,7 +177,7 @@ def build_chem_glossary_prompt_block() -> str:
 
 
 def normalize_chem_terms(text: str) -> str:
-    """確定性化學物質譯名後處理校正：修正已知誤譯（如伏滅松→陶斯松、多氯本菲爾→多氯聯苯）。"""
+    """確定性化學物質與公約譯名後處理校正（如伏滅松→陶斯松、多氯本菲爾→多氯聯苯、水銀公約／未冠汞字簡稱→汞水俣公約，並防疊字）。"""
     s = str(text or "")
     if not s:
         return s
@@ -177,7 +186,7 @@ def normalize_chem_terms(text: str) -> str:
     return s
 
 _CONVENTION_SOURCE_RE = re.compile(
-    r"(?:斯德哥爾摩|stockholm|水俣|水銀公約|minamata)",
+    r"(?:斯德哥爾摩|stockholm|汞?水[俣俁]|水銀公約|minamata)",
     re.IGNORECASE,
 )
 _US_EU_SOURCE_RE = re.compile(
@@ -239,7 +248,7 @@ def _is_us_eu_source(source: str, region: str = "") -> bool:
 
 
 def _is_convention_adopted(title: str, summary: str, sub_category: str = "") -> bool:
-    """從嚴判定斯德哥爾摩／水俣公約是否已達「正式通過決議／列入或增修附件／生效」門檻。"""
+    """從嚴判定斯德哥爾摩／汞水俣公約是否已達「正式通過決議／列入或增修附件／生效」門檻。"""
     text = f"{title or ''} {summary or ''}".strip()
     if not text:
         return False
@@ -268,9 +277,9 @@ def classify_tw_gap_status(
     """依四分類互斥優先序判定國內落差狀態，回傳 (status, match_basis)。
 
     優先序：
-      1. CONVENTION_ADOPTED：斯德哥爾摩／水俣公約且已正式定案（不論國內列管與否）
+      1. CONVENTION_ADOPTED：斯德哥爾摩／汞水俣公約且已正式定案（不論國內列管與否）
       2. US_EU_LISTED_REVIEW：歐盟／美國來源且命中臺灣《毒管法》列管清單（單一 CAS 或臺灣已列管家族群組）
-      3. CONVENTION_DELIBERATION：斯德哥爾摩／水俣公約但屬審議中／程序性公告
+      3. CONVENTION_DELIBERATION：斯德哥爾摩／汞水俣公約但屬審議中／程序性公告
       4. OTHER_REGULATIONS_WATCH：美歐未列管動態及其他各國管制情報
     """
     cas_list = mentioned_cas or []
@@ -794,7 +803,7 @@ SOURCE_REGIONS: dict[str, str] = {
     "歐盟執委會 European Commission": "歐盟",
     "歐盟執委會環境總署 EC": "歐盟",
     "歐盟官方入口 European Union": "歐盟",
-    "水俣公約 Minamata Convention": "國際公約",
+    "汞水俣公約 Minamata Convention": "國際公約",
     "斯德哥爾摩公約": "國際公約",
     "鹿特丹公約 Rotterdam Convention": "國際公約",
     "英國 UK REACH (GOV.UK / HSE)": "英國",
@@ -821,7 +830,7 @@ SOURCE_SHORT_NAMES: dict[str, str] = {
     "歐盟執委會 European Commission": "歐盟執委會 EC",
     "歐盟執委會環境總署 EC": "歐盟環境總署 DG ENV",
     "歐盟官方入口 European Union": "歐盟官方入口 EU",
-    "水俣公約 Minamata Convention": "水俣公約 Minamata",
+    "汞水俣公約 Minamata Convention": "汞水俣公約 Minamata",
     "斯德哥爾摩公約": "斯德哥爾摩公約",
     "鹿特丹公約 Rotterdam Convention": "鹿特丹公約 PIC",
     "英國 UK REACH (GOV.UK / HSE)": "英國 UK REACH",
@@ -848,7 +857,7 @@ SOURCE_DEFINITIONS: dict[str, str] = {
     "歐盟執委會 European Commission": "歐盟執委會總站環境與化學品永續策略專區（含歐洲綠色政綱、零污染與水資源韌性策略），追蹤歐盟高階環境與化學品政策方向。",
     "歐盟執委會環境總署 EC": "歐盟執委會環境總署（DG Environment）官方新聞與政策平台，監測歐盟化學品永續戰略、PFAS 限制提案、REACH 附錄 17 修訂動態及相關公眾諮詢公告。",
     "歐盟官方入口 European Union": "歐盟官方總入口（european-union.europa.eu）環境政策與焦點新聞專區，追蹤跨機構環境與化學品治理重大政策新聞。",
-    "水俣公約 Minamata Convention": "聯合國《關於汞的水俣公約》官方網站，監測最新新聞（News）、締約方大會（COP）會議議程、汞產品／製程淘汰時程與決議文件更新。",
+    "汞水俣公約 Minamata Convention": "聯合國《汞水俣公約》（Minamata Convention on Mercury）官方網站，監測最新新聞（News）、締約方大會（COP）會議議程、汞產品／製程淘汰時程與決議文件更新。",
     "斯德哥爾摩公約": "聯合國《關於持久性有機污染物的斯德哥爾摩公約》官方資訊交換所，監測締約方大會（COP）決議、POPRC 審查委員會評估、新增列管物質及特定豁免到期動態。",
     "鹿特丹公約 Rotterdam Convention": "聯合國《鹿特丹公約（PIC）》官方英文主站，監測附錄 III 事前知情同意管制清單、建議列管／候選化學品、化學品審查委員會（CRC）及締約方大會（COP）最新動態。",
     "英國 UK REACH (GOV.UK / HSE)": "英國政府官方網站（GOV.UK）與健康安全執行局（HSE）／環境食品及鄉村事務部（Defra）官方 Atom 訂閱源，監測 UK REACH 授權清單建議與決定、優先審查物質、替代過渡登錄（ATRm）公眾諮詢及 PFAS／化學品環境管制動態。",
@@ -966,7 +975,7 @@ def infer_sub_category(level: str, title: str, summary: str) -> str:
 
 def resolve_page_source(url: str, info: dict, host_to_name: dict[str, str]) -> str:
     if isinstance(info, dict) and info.get("source"):
-        return str(info["source"])
+        return normalize_chem_terms(str(info["source"]))
     host = (urlparse(url).hostname or "").lower()
     for allowed_host, name in sorted(host_to_name.items(), key=lambda kv: len(kv[0]), reverse=True):
         if host == allowed_host or host.endswith("." + allowed_host):
@@ -1679,7 +1688,7 @@ def build() -> None:
             intl_limits = normalize_chem_terms(str(p2_entry.get("intl_limits"))) if p2_entry.get("intl_limits") else None
             use_gap_diff = _sanitize_use_gap_diff(p2_entry.get("use_gap_diff")) if isinstance(p2_entry.get("use_gap_diff"), dict) else None
 
-            rec_source = str(r.get("來源機構") or "斯德哥爾摩公約").strip()
+            rec_source = normalize_chem_terms(str(r.get("來源機構") or "斯德哥爾摩公約").strip())
             rec_region = str(
                 (cfg_by_name.get(rec_source) or {}).get("region")
                 or SOURCE_REGIONS.get(rec_source, "")
