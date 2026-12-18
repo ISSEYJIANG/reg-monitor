@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "updated_at": "2026-12-17T10:13:05+08:00",
+  "updated_at": "2026-12-18T14:01:54+08:00",
   "records": {
     "https://www.legislation.gov.uk/uksi/2026/1285/made|2026-12-10|英國發布uk reach附錄17修正案：新增紋身與永久化妝墨水限制｜the reach (amendment) (no. 3) regulations 2026": {
       "mentioned_cas": [],
@@ -18191,6 +18191,52 @@
       },
       "use_gap_diff": null,
       "assessed_at": "2026-12-17T10:12:44+08:00"
+    },
+    "https://www.industrialchemicals.gov.au/news-and-notices/chemical-added-inventory-5-years-after-issue-assessment-certificate-18-december-2026|2026-12-18|澳洲 aicis 正式將評估後化學品納入工業化學品名錄": {
+      "mentioned_cas": [
+        "2923219-92-3"
+      ],
+      "chemical_group": [],
+      "intl_restricted_uses": [],
+      "intl_use_tags": [],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": false,
+        "match_basis": "none",
+        "matched_cas": [],
+        "unmatched_cas": [
+          "2923219-92-3"
+        ],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [],
+        "inter_ministerial_alerts": []
+      },
+      "use_gap_diff": null,
+      "assessed_at": "2026-12-18T14:01:38+08:00"
+    },
+    "https://eur-lex.europa.eu/legal-content/EN/TXT?uri=CELEX%3A32026R2754|2026-12-16|歐盟修訂reach附錄17致癌致突變生殖毒性物質限制": {
+      "mentioned_cas": [],
+      "chemical_group": [],
+      "intl_restricted_uses": [],
+      "intl_use_tags": [],
+      "intl_limits": null,
+      "tw_gap_assessment": {
+        "status": "OTHER_REGULATIONS_WATCH",
+        "status_label": "各國與美歐新增管制・情報備查",
+        "is_group_case": true,
+        "match_basis": "none",
+        "matched_cas": [],
+        "unmatched_cas": [],
+        "tw_matched_ids": [],
+        "tw_matched_substances": [],
+        "group_tw_coverage": [],
+        "inter_ministerial_alerts": []
+      },
+      "use_gap_diff": null,
+      "assessed_at": "2026-12-18T14:01:51+08:00"
     }
   }
 }
