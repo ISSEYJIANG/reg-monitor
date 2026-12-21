@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21 13:56",
+  "generated_at": "2026-12-21 14:18",
   "last_updated": "2026-12-21 13:55",
   "last_run_log": "最後排程/執行完成時間：2026-12-21 13:56:19\n寫入基準頁面：267｜失敗：0｜新增有效動態：0｜健康度異常：0｜數量驟減警告：0｜AI 完整率：100.0%",
   "health_summary": {
@@ -1156,7 +1156,7 @@
       "last_checked": "2026-12-21 13:44",
       "health_status": "manual_review",
       "health_label": "手動檢視",
-      "health_note": "防爬蟲封鎖（HTTP 403 Cloudflare）｜冷卻至 2026-12-28｜最後探測：2026-12-21 13:44",
+      "health_note": "官網設有防爬蟲驗證（HTTP 403 Cloudflare）｜下次排程自動重試｜最後探測：2026-12-21 13:44",
       "manual_link_label": "請點擊開啟官網 ↗",
       "http_status": 403,
       "last_run_count": 0,
@@ -1165,7 +1165,6 @@
       "fetch_channel": "manual_review",
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Cloudflare）",
-      "cooldown_until": "2026-12-28 13:44",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1189,7 +1188,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1213,7 +1211,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1237,7 +1234,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1261,7 +1257,6 @@
       "fetch_channel": "official_api",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1285,7 +1280,6 @@
       "fetch_channel": "official_api",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1309,7 +1303,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1333,7 +1326,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1357,7 +1349,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1381,7 +1372,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1405,7 +1395,6 @@
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1429,7 +1418,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1453,7 +1441,6 @@
       "fetch_channel": "official_api",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1477,7 +1464,6 @@
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1501,7 +1487,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1510,14 +1495,14 @@
       "region": "日本",
       "definition": "日本經濟產業省《化學物質審查及製造等規制法（化審法）》專區，監測第一種／第二種特定化學物質指定、製造輸入許可規定及產業合規公告。",
       "mode": "probe_crawl",
-      "mode_desc": "單次探測＋防戳熔斷（7 天冷卻自動降級藍燈｜路徑：/policy/chemical_management/kasinhou/）",
+      "mode_desc": "單次探測＋防戳熔斷（遇防爬驗證自動轉藍燈，下次排程重試｜路徑：/policy/chemical_management/kasinhou/）",
       "display_url": "https://www.meti.go.jp/policy/chemical_management/kasinhou/index.html",
       "page_count": 47,
       "attachment_count": 19,
       "last_checked": "2026-12-21 13:44",
       "health_status": "manual_review",
       "health_label": "手動檢視",
-      "health_note": "防爬蟲封鎖（HTTP 202 AWS WAF）｜冷卻至 2026-12-24｜最後探測：2026-12-17 09:59",
+      "health_note": "官網設有防爬蟲驗證（HTTP 202 AWS WAF）｜下次排程自動重試｜最後探測：2026-12-17 09:59",
       "manual_link_label": "請點擊開啟 METI 官網 ↗",
       "http_status": 202,
       "last_run_count": 0,
@@ -1526,7 +1511,6 @@
       "fetch_channel": "manual_review",
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 202 AWS WAF）",
-      "cooldown_until": "2026-12-24 10:11",
       "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
@@ -1535,14 +1519,14 @@
       "region": "歐盟",
       "definition": "歐洲化學品管理局（ECHA）官方首頁與 REACH／CLP 最新法規動態（支援英／德文頁面關鍵字判讀與繁體中文摘要），追蹤 SVHC、附錄 17 限制與公眾諮詢。",
       "mode": "probe_crawl",
-      "mode_desc": "單次探測＋防戳熔斷（7 天冷卻自動降級藍燈｜路徑：/de/、/news-and-events/、/hot-topics/、/regulations/）",
+      "mode_desc": "單次探測＋防戳熔斷（遇防爬驗證自動轉藍燈，下次排程重試｜路徑：/de/、/news-and-events/、/hot-topics/、/regulations/）",
       "display_url": "https://echa.europa.eu/de/home",
       "page_count": 0,
       "attachment_count": 0,
       "last_checked": "2026-12-21 13:44",
       "health_status": "manual_review",
       "health_label": "手動檢視",
-      "health_note": "防爬蟲封鎖（HTTP 403 Azure WAF）｜冷卻至 2026-12-24｜最後探測：2026-12-17 09:59",
+      "health_note": "官網設有防爬蟲驗證（HTTP 403 Azure WAF）｜下次排程自動重試｜最後探測：2026-12-17 09:59",
       "manual_link_label": "請點擊開啟 ECHA 官網 ↗",
       "http_status": 403,
       "last_run_count": 0,
@@ -1551,7 +1535,6 @@
       "fetch_channel": "manual_review",
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Azure WAF）",
-      "cooldown_until": "2026-12-24 10:11",
       "last_direct_probe_at": "2026-12-17 09:59"
     },
     {
@@ -1575,7 +1558,6 @@
       "fetch_channel": "official_api",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1599,7 +1581,6 @@
       "fetch_channel": "official_api",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1623,7 +1604,6 @@
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1647,7 +1627,6 @@
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1671,7 +1650,6 @@
       "fetch_channel": "direct_html",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1695,7 +1673,6 @@
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     },
     {
@@ -1719,7 +1696,6 @@
       "fetch_channel": "official_rss",
       "diagnosis": "",
       "diagnosis_reason": "",
-      "cooldown_until": "",
       "last_direct_probe_at": "2026-12-21 13:44"
     }
   ],

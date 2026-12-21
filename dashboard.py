@@ -1755,8 +1755,8 @@ if (selected_view_key == GLOBAL_VIEW_KEY or selected_view_key.startswith("region
             "border-left:4px solid #3B82F6;color:#BFDBFE;font-size:0.84rem;line-height:1.55;'>"
             "<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:#3B82F6;"
             "margin-top:6px;flex-shrink:0;'></span>"
-            "<span>提示：標示為『手動檢視（藍燈）』之官方網站因設有安全驗證機制阻擋自動巡查，請每週直接點擊下方連結檢視最新公告；"
-            "系統每週仍會自動探測一次，若官網放寬存取將自動恢復綠燈。</span>"
+            "<span>提示：標示為『手動檢視（藍燈）』之官方網站因設有安全驗證機制阻擋自動巡查，建議點擊下方連結檢視最新公告；"
+            "系統每次排程仍會自動單次探測，若官網放寬存取將自動恢復綠燈。</span>"
             "</div>",
             unsafe_allow_html=True,
         )
@@ -1876,7 +1876,7 @@ with st.expander("監測資料來源與範圍定義", expanded=False):
             if mode == "rss":
                 mode_desc = f"官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：{prefix_str}）"
             elif mode == "probe_crawl":
-                mode_desc = f"單次探測＋防戳熔斷（7 天冷卻自動降級藍燈｜路徑：{prefix_str}）"
+                mode_desc = f"單次探測＋防戳熔斷（遇防爬驗證自動轉藍燈，下次排程重試｜路徑：{prefix_str}）"
             elif mode == "manual":
                 mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
             elif mode == "api":

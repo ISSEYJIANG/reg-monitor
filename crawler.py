@@ -61,7 +61,6 @@ TW_GAP_CACHE_PATH = BASE_DIR / "tw_gap_cache.json"
 LOG_PATH = BASE_DIR / "last_run.log"
 DASHBOARD_URL = "https://ISSEYJIANG.github.io/reg-monitor/"
 REQUEST_TIMEOUT = 20
-COOLDOWN_DAYS = 7
 TRANSIENT_RETRY_WAIT = 30
 TRANSIENT_MAX_RETRIES = 1
 TRANSIENT_SOURCE_BUDGET = 2
@@ -1155,7 +1154,6 @@ def evaluate_source_health(
     entry_validators: dict | None = None,
     diagnosis: str = "",
     diagnosis_reason: str = "",
-    cooldown_until: str = "",
     last_direct_probe_at: str = "",
 ) -> dict:
     """綜合連線狀態、304 條件式無異動、病因分類、HTTP 錯誤碼與 50% 數量暴跌規則，產出單一機構健康度稽核紀錄。"""
@@ -1260,8 +1258,6 @@ def evaluate_source_health(
         rec["diagnosis"] = diagnosis
     if diagnosis_reason:
         rec["diagnosis_reason"] = diagnosis_reason
-    if cooldown_until:
-        rec["cooldown_until"] = cooldown_until
     if last_direct_probe_at:
         rec["last_direct_probe_at"] = last_direct_probe_at
     if entry_validators:
@@ -1852,7 +1848,7 @@ def crawl_via_polite_probe(
 ) -> tuple[dict[str, dict], dict[str, str], list[str], dict]:
     """單次禮貌探測自動恢復模式（嚴格不重試、支援條件式 304 與精確病因診斷）：
     - 若遭防爬蟲封鎖（HTTP 403 / 429 / 202 WAF / Cloudflare / Access Denied / Captcha）或 SPA 動態前端：
-      立即熔斷停止（零重試），回傳確切病因以自動降級藍燈「手動檢視」並寫入 7 天冷卻期。
+      立即熔斷停止（零重試），回傳確切病因以自動降級藍燈「手動檢視」，待下次排程再自動單次探測。
     - 若 HTTP 404 / 410：直接標註「官網頁面異動（404/410）」。
     - 若恢復 HTTP 200 / 304 且達基準 50% 以上：自動恢復綠燈正常。
     """
@@ -5364,7 +5360,7 @@ def build_alert_email(
             f'<div style="font-size:14px;font-weight:bold;color:#0369A1;margin-bottom:6px;">'
             f'🔵 本週藍燈手動檢視快速連結（共 {len(manual_sources):,} 個來源）</div>'
             '<div style="font-size:12px;color:#475569;margin-bottom:10px;">'
-            '以下官方網站目前設有瀏覽器驗證或防爬機制，系統每週僅做單次禮貌探測並保留歷史基準，建議點擊直達連結快速巡查：</div>'
+            '以下官方網站目前設有瀏覽器驗證或防爬機制，系統每次排程僅做單次禮貌探測並保留歷史基準，建議點擊直達連結快速巡查：</div>'
             f'<ul style="margin:0;padding-left:18px;font-size:13px;color:#1E293B;">{"".join(manual_items_html)}</ul>'
             '</div>'
         )
@@ -5950,14 +5946,18 @@ def main() -> None:
     source_health_map: dict[str, dict] = {}
     run_checked_at = now_taipei().strftime("%Y-%m-%d %H:%M")
 
-    def _is_in_cooldown(prev_entry: dict) -> tuple[bool, str]:
-        raw_until = str(prev_entry.get("cooldown_until") or "").strip()
-        if not raw_until:
-            return False, ""
-        dt_until = parse_taipei_dt(raw_until)
-        if dt_until is None:
-            return False, ""
-        return now_taipei() < dt_until, raw_until
+    def _format_manual_reason(raw_reason: str, mode: str) -> str:
+        text = str(raw_reason or "").strip()
+        if not text:
+            return "需人工檢視官方公告頁" if mode == "manual" else "官網設有防爬蟲驗證"
+        if mode == "manual":
+            return text
+        m_block = re.match(r"^防爬蟲封鎖[（(](.+?)[）)]$", text)
+        if m_block:
+            return f"官網設有防爬蟲驗證（{m_block.group(1).strip()}）"
+        if text.startswith("官網"):
+            return text
+        return f"官網設有防爬蟲驗證（{text}）"
 
     def _build_blue_manual_entry(
         *,
@@ -5967,15 +5967,14 @@ def main() -> None:
         http_status: int | None,
         diagnosis: str,
         diagnosis_reason: str,
-        cooldown_until: str,
         last_probe_at: str,
         fallback_manual_note: str,
     ) -> dict:
-        reason_text = diagnosis_reason or fallback_manual_note or "防爬蟲或瀏覽器驗證限制"
-        cd_date = cooldown_until[:10] if cooldown_until else ""
+        raw_reason = diagnosis_reason or fallback_manual_note or "防爬蟲或瀏覽器驗證限制"
+        reason_text = _format_manual_reason(raw_reason, mode)
         note_parts = [reason_text]
-        if cd_date:
-            note_parts.append(f"冷卻至 {cd_date}")
+        if mode != "manual":
+            note_parts.append("下次排程自動重試")
         if last_probe_at:
             note_parts.append(f"最後探測：{last_probe_at}")
         final_note = "｜".join(note_parts)
@@ -5993,8 +5992,7 @@ def main() -> None:
             "failure_count": 0,
             "errors": [],
             "diagnosis": diagnosis or "anti_bot_block",
-            "diagnosis_reason": reason_text,
-            "cooldown_until": cooldown_until,
+            "diagnosis_reason": raw_reason,
             "last_direct_probe_at": last_probe_at,
             "checked_at": run_checked_at,
         }
@@ -6007,10 +6005,9 @@ def main() -> None:
         direct_http_status: int | None,
         diagnosis: str,
         diagnosis_reason: str,
-        cooldown_until: str,
         last_probe_at: str,
     ) -> dict:
-        """純官方兩層架構：無官方 Feed/API 且直連受阻時，維持防戳熔斷（7 天冷卻期）並自動降級為藍燈手動檢視。"""
+        """純官方兩層架構：單次探測遭防爬蟲驗證阻擋時，立即熔斷（零重試）並轉藍燈手動檢視，下次排程自動重試。"""
         src_name = src["name"]
         blue_entry = _build_blue_manual_entry(
             src_name=src_name,
@@ -6019,12 +6016,11 @@ def main() -> None:
             http_status=direct_http_status,
             diagnosis=diagnosis,
             diagnosis_reason=diagnosis_reason,
-            cooldown_until=cooldown_until,
             last_probe_at=last_probe_at,
             fallback_manual_note=str(src.get("manual_note") or ""),
         )
         print(
-            f"  [防戳熔斷｜降級藍燈] 【{src_name}】無可用官方自動化介面且直連受阻，轉為「手動檢視」"
+            f"  [防戳熔斷｜轉藍燈] 【{src_name}】單次探測遭防爬蟲驗證阻擋，轉為「手動檢視」"
             f"（{blue_entry['note']}），保留既有 {prev_success_cnt:,} 頁基準。",
             flush=True,
         )
@@ -6075,7 +6071,6 @@ def main() -> None:
                 http_status=None,
                 diagnosis="manual",
                 diagnosis_reason=manual_note,
-                cooldown_until="",
                 last_probe_at=str(prev_rec.get("last_direct_probe_at") or run_checked_at),
                 fallback_manual_note=manual_note,
             )
@@ -6084,34 +6079,7 @@ def main() -> None:
             source_stats.append((src_name, 0, 0, 0, "手動檢視", health_entry["note"]))
             continue
 
-        # 7 天冷卻期防戳保護：冷卻期間跳過直連探測，直接維持藍燈手動檢視與病因紀錄（官方 RSS / API 不受直連冷卻限制）
-        in_cooldown, existing_cooldown_until = _is_in_cooldown(prev_rec)
-        if in_cooldown and mode not in ("rss", "api"):
-            prev_diag = str(prev_rec.get("diagnosis") or "anti_bot_block")
-            prev_reason = str(prev_rec.get("diagnosis_reason") or src.get("manual_note") or "防爬蟲封鎖")
-            prev_probe_at = str(prev_rec.get("last_direct_probe_at") or prev_rec.get("checked_at") or run_checked_at)
-            prev_http = prev_rec.get("direct_http_status") or prev_rec.get("http_status")
-            print(
-                f"\n>>> [7天冷卻期｜跳過直連] 【{src_name}】冷卻至 {existing_cooldown_until}（原因：{prev_reason}），"
-                "維持藍燈手動檢視，不發送直連請求。",
-                flush=True,
-            )
-            health_entry = _degrade_to_blue_manual(
-                src=src,
-                mode=mode,
-                prev_success_cnt=raw_prev_success,
-                direct_http_status=prev_http,
-                diagnosis=prev_diag,
-                diagnosis_reason=prev_reason,
-                cooldown_until=existing_cooldown_until,
-                last_probe_at=prev_probe_at,
-            )
-            health_entry["prefixes_sig"] = cur_prefixes_sig
-            source_health_map[src_name] = health_entry
-            source_stats.append((src_name, 0, 0, 0, health_entry["label"], health_entry["note"]))
-            continue
-
-        # 純官方兩層架構：第一順位官方 RSS/API → 第二順位官方直連（支援 ETag / 304 條件式請求）
+        # 純官方兩層架構：第一順位官方 RSS/API → 第二順位官方直連（支援 ETag / 304 條件式請求；每次排程皆照常單次探測，不跨次冷卻鎖定）
         try:
             if mode == "rss":
                 pages, texts, failures, diag = crawl_via_rss(
@@ -6163,10 +6131,9 @@ def main() -> None:
                 "diagnosis_reason": exc_diag["reason"],
             }
 
-        # 熔斷觸發（防爬蟲封鎖 / SPA 動態前端 / probe_manual_review）→ 寫入 7 天冷卻期並自動降級藍燈手動檢視
+        # 熔斷觸發（防爬蟲封鎖 / SPA 動態前端 / probe_manual_review）→ 當次立即停手不重試，轉藍燈手動檢視並於下次排程自動重試
         is_circuit_broken = bool(diag.get("circuit_broken") or diag.get("probe_manual_review"))
         if is_circuit_broken:
-            new_cooldown_until = (now_taipei() + timedelta(days=COOLDOWN_DAYS)).strftime("%Y-%m-%d %H:%M")
             diag_code = str(diag.get("diagnosis") or "anti_bot_block")
             diag_reason = str(diag.get("diagnosis_reason") or diag.get("probe_reason") or src.get("manual_note") or "防爬蟲封鎖")
             health_entry = _degrade_to_blue_manual(
@@ -6176,7 +6143,6 @@ def main() -> None:
                 direct_http_status=diag.get("entry_http_status"),
                 diagnosis=diag_code,
                 diagnosis_reason=diag_reason,
-                cooldown_until=new_cooldown_until,
                 last_probe_at=run_checked_at,
             )
             health_entry["prefixes_sig"] = cur_prefixes_sig

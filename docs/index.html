@@ -5595,7 +5595,7 @@
         return {
           status: "manual_review",
           label: s.health_label || "手動檢視",
-          note: s.health_note || "官網設防爬蟲或瀏覽器驗證（冷卻期間跳過直連）",
+          note: s.health_note || "官網設有防爬蟲驗證｜下次排程自動重試",
           linkLabel: s.manual_link_label || "請點擊開啟官網 ↗",
         };
       }
@@ -5851,7 +5851,7 @@
             </div>
             <div class="manual-review-tip" role="note">
               <span class="health-dot health-dot-manual" aria-hidden="true"></span>
-              <span>提示：標示為『手動檢視（藍燈）』之官方網站因設有安全驗證機制阻擋自動巡查，請每週直接點擊下方連結檢視最新公告；系統每週仍會自動探測一次，若官網放寬存取將自動恢復綠燈。</span>
+              <span>提示：標示為『手動檢視（藍燈）』之官方網站因設有安全驗證機制阻擋自動巡查，建議點擊下方連結檢視最新公告；系統每次排程仍會自動單次探測，若官網放寬存取將自動恢復綠燈。</span>
             </div>
             <div class="table-wrap">
               <table class="reg-table">

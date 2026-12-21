@@ -1048,7 +1048,7 @@ def resolve_source_health(
     """回傳單一機構的標準化健康度欄位（供 docs/dashboard_data.json 與 dashboard.py 共用）。
 
     燈號判定優先級：
-    - manual / manual_review（藍燈「手動檢視」）：自動降級並顯示確切病因、冷卻期與最後探測時間。
+    - manual / manual_review（藍燈「手動檢視」）：遇防爬蟲驗證自動轉藍燈，顯示確切原因與最後探測時間，下次排程自動重試。
     - 純官方管道（官方 RSS / 官方 API）或條件式 HTTP 304 無異動：維持綠燈正常。
     - 自動巡查來源：紅燈（連線異常） > 橘燈（數量驟減） > 綠燈（正常）。
     """
@@ -1064,23 +1064,24 @@ def resolve_source_health(
                 "fetch_channel": "direct_html",
                 "diagnosis": "",
                 "diagnosis_reason": "",
-                "cooldown_until": "",
                 "last_direct_probe_at": "",
             }
         return {
             "fetch_channel": str(raw_rec.get("fetch_channel") or "direct_html"),
             "diagnosis": str(raw_rec.get("diagnosis") or ""),
             "diagnosis_reason": str(raw_rec.get("diagnosis_reason") or ""),
-            "cooldown_until": str(raw_rec.get("cooldown_until") or ""),
             "last_direct_probe_at": str(raw_rec.get("last_direct_probe_at") or raw_rec.get("checked_at") or ""),
         }
 
     def _make_manual_review(raw_rec: dict | None = None) -> dict:
         raw_note = str(raw_rec.get("note") or "") if isinstance(raw_rec, dict) else ""
+        if raw_note and "冷卻至" in raw_note:
+            raw_note = re.sub(r"冷卻至\s*\d{4}-\d{2}-\d{2}", "下次排程自動重試", raw_note)
+            raw_note = re.sub(r"^防爬蟲封鎖[（(](.+?)[）)]", r"官網設有防爬蟲驗證（\1）", raw_note)
         manual_note = str(
             raw_note
             or cfg_dict.get("manual_note")
-            or "官網設防爬蟲或瀏覽器驗證（冷卻期間跳過直連）"
+            or "官網設有防爬蟲驗證｜下次排程自動重試"
         )
         prev_cnt = (
             int(raw_rec.get("last_success_count") or raw_rec.get("prev_success_count") or page_count)
@@ -1858,7 +1859,7 @@ def build() -> None:
         if mode == "rss":
             mode_desc = f"官方 RSS / Atom 訂閱源（支援 ETag / 304｜路徑：{prefix_str}）"
         elif mode == "probe_crawl":
-            mode_desc = f"單次探測＋防戳熔斷（7 天冷卻自動降級藍燈｜路徑：{prefix_str}）"
+            mode_desc = f"單次探測＋防戳熔斷（遇防爬驗證自動轉藍燈，下次排程重試｜路徑：{prefix_str}）"
         elif mode == "manual":
             mode_desc = "手動檢視（官方公告直達連結，不發送自動請求）"
         elif mode == "api":
