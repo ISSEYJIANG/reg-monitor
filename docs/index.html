@@ -2038,6 +2038,20 @@
       font-weight: 700;
     }
 
+    .pill-date-fallback {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #BAE6FD;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    html[data-theme="light"] .pill-date-fallback {
+      background: #F0F9FF;
+      border-color: #7DD3FC;
+      color: #0369A1;
+    }
+
     .pill-source {
       background: var(--bg-subtle);
       border-color: var(--border-soft);
@@ -5010,16 +5024,44 @@
       return s > anchorStr ? "" : s;
     }
 
-    function getRecordSortDate(r, anchorStr = getAnchorDateStr()) {
+    function getRecordFilterDateInfo(r, anchorStr = getAnchorDateStr()) {
       const pubIso = getSafePastIso(r?.page_updated, anchorStr);
-      if (pubIso) return pubIso;
-      const seenIso = getSafePastIso(r?.first_seen, anchorStr);
-      if (seenIso) return seenIso;
-      const effIso = getSafePastIso(r?.eff_date, anchorStr);
-      if (effIso) return effIso;
+      if (pubIso) {
+        return { date: pubIso, isFallback: false, source: "page_updated" };
+      }
       const crawlIso = getSafePastIso(r?.crawl_time, anchorStr);
-      if (crawlIso) return crawlIso;
-      return "";
+      if (crawlIso) {
+        return { date: crawlIso, isFallback: true, source: "crawl_time" };
+      }
+      const seenIso = getSafePastIso(r?.first_seen, anchorStr);
+      if (seenIso) {
+        return { date: seenIso, isFallback: true, source: "first_seen" };
+      }
+      const effIso = getSafePastIso(r?.eff_date, anchorStr);
+      if (effIso) {
+        return { date: effIso, isFallback: true, source: "eff_date" };
+      }
+      return { date: "", isFallback: false, source: "none" };
+    }
+
+    function getRecordSortDate(r, anchorStr = getAnchorDateStr()) {
+      return getRecordFilterDateInfo(r, anchorStr).date;
+    }
+
+    function buildPubDatePillsHtml(r, anchorStr = getAnchorDateStr(), opts = {}) {
+      const prefix = opts.prefix || "";
+      const rawPub = String(r?.page_updated || "").trim();
+      const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
+      const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
+      const dateInfo = getRecordFilterDateInfo(r, anchorStr);
+      const showFallbackPill = dateInfo.isFallback && state.timeRange !== "all";
+      const dateTitle = dateInfo.isFallback
+        ? `官方頁面未標註發布日期（巡查日：${dateInfo.date}）`
+        : "發布／頁面更新日期";
+      const fallbackPill = showFallbackPill
+        ? `<span class="meta-pill pill-date-fallback" title="官方頁面未標註發布日期，系統改以巡查日期（${esc(dateInfo.date)}）納入時間範圍篩選">依巡查日篩選</span>`
+        : "";
+      return `<span class="meta-pill pill-date" title="${esc(dateTitle)}">${esc(prefix)}${esc(pubDate)}</span>${fallbackPill}`;
     }
 
     function applyTheme(theme) {
@@ -5111,7 +5153,7 @@
       const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
       const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
-      const pubDate = esc((!rawPub || isFuturePub) ? "未標註" : rawPub);
+      const pubDatePills = buildPubDatePillsHtml(r, anchorStr);
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
       const effBadge = effDateRaw
         ? `<span class="meta-pill pill-effective" title="法規預計生效／施行日期">生效：${esc(effDateRaw)}</span>`
@@ -5127,7 +5169,7 @@
           <article class="yellow-compact-item ${isOpen ? "expanded" : ""}" data-yellow-key="${esc(rowKey)}">
             <div class="yellow-compact-row" role="button" tabindex="0" aria-expanded="${String(isOpen)}">
               ${seqBadge}
-              <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
+              ${pubDatePills}
               <span class="meta-pill pill-source yellow-src-pill" title="來源機構：${esc(r.source)}">${esc(r.source)}</span>
               ${effBadge}
               <span class="meta-pill pill-cat-yellow" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
@@ -5155,7 +5197,7 @@
           <div class="record-meta-row">
             <div class="record-badges">
               ${seqBadge}
-              <span class="meta-pill pill-date" title="發布／頁面更新日期">${pubDate}</span>
+              ${pubDatePills}
               <span class="meta-pill pill-source" title="來源機構">${esc(r.source)}</span>
               ${effBadge}
               <span class="meta-pill pill-cat-red" title="法規動態分類"><span class="pill-dot"></span>${esc(r.sub_category)}</span>
@@ -5918,13 +5960,13 @@
       const tabAllBtn = document.getElementById("tab-all-btn");
       if (tab7Btn) {
         tab7Btn.textContent = `近 7 天（${fmtNum(rows7d.length)} 筆）`;
-        tab7Btn.title = `以最後巡查日為基準：${cutoff7} ～ ${anchorStr}（含當日共 7 天，不含無日期紀錄）`;
+        tab7Btn.title = `以最後巡查日為基準：${cutoff7} ～ ${anchorStr}（含當日共 7 天；頁面更新日未標註者改依巡查日篩選）`;
         tab7Btn.classList.toggle("active", state.timeRange === "7");
         tab7Btn.setAttribute("aria-selected", String(state.timeRange === "7"));
       }
       if (tab30Btn) {
         tab30Btn.textContent = `近 30 天（${fmtNum(rows30d.length)} 筆）`;
-        tab30Btn.title = `以最後巡查日為基準：${cutoff30} ～ ${anchorStr}（含當日共 30 天，不含無日期紀錄）`;
+        tab30Btn.title = `以最後巡查日為基準：${cutoff30} ～ ${anchorStr}（含當日共 30 天；頁面更新日未標註者改依巡查日篩選）`;
         tab30Btn.classList.toggle("active", state.timeRange === "30");
         tab30Btn.setAttribute("aria-selected", String(state.timeRange === "30"));
       }
@@ -6016,7 +6058,9 @@
     // Phase 2: TW Gap Radar Workbench & Use-Gap Matrix Slide-over Drawer
     // =========================================
     function getFilteredRadarData(scopedInput = null) {
-      const scoped = Array.isArray(scopedInput) ? scopedInput : getViewRecords();
+      const scoped = Array.isArray(scopedInput)
+        ? scopedInput
+        : filterByTimeRange(getViewRecords(), state.timeRange);
       const kw = state.radarKeyword.trim().toLowerCase();
       const baseRows = scoped.filter((r) => {
         const gap = getRecordGapObj(r);
@@ -6073,7 +6117,7 @@
       const intlCntEl = document.getElementById("ws-tab-intl-count");
       const radRedEl = document.getElementById("ws-tab-radar-red");
       const radYelEl = document.getElementById("ws-tab-radar-yel");
-      const radarScopeDesc = `${viewLabel}（目前視角／條件範圍共 ${fmtNum(baseRadarRows.length)} 筆）`;
+      const radarScopeDesc = `${viewLabel}｜${periodLabel}（目前視角／條件範圍共 ${fmtNum(baseRadarRows.length)} 筆）`;
 
       if (intlCntEl) {
         intlCntEl.textContent = fmtNum(activeIntlCount);
@@ -6202,7 +6246,7 @@
     }
 
     function renderRadarWorkspace() {
-      const scoped = getViewRecords();
+      const { activePeriodRecs: scoped, periodLabel } = getActivePeriodContext();
       populateRadarFilterOptions(scoped);
       const radarData = getFilteredRadarData(scoped);
       syncWorkspaceTabs(null, radarData);
@@ -6297,19 +6341,19 @@
       if (!rows.length) {
         const matchSummary = document.getElementById("radar-match-summary");
         if (matchSummary) {
-          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：顯示 0 筆${delibHiddenNote}`;
+          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}｜${periodLabel}）：顯示 0 筆${delibHiddenNote}`;
         }
         if (state.radarStatus === "all" && delibCnt > 0) {
           listEl.innerHTML = `
             <div class="radar-empty-box">
-              <div>目前視角之實質管制聚焦清單為 0 筆；另有 <b>${fmtNum(delibCnt)} 筆</b>「公約審議中／程序動態」未於預設檢視展開。</div>
+              <div>目前視角（${esc(periodLabel)}）之實質管制聚焦清單為 0 筆；另有 <b>${fmtNum(delibCnt)} 筆</b>「公約審議中／程序動態」未於預設檢視展開。</div>
               <button type="button" class="btn-radar-reset" data-radar-kpi="CONVENTION_DELIBERATION">展開公約審議中／程序動態（${fmtNum(delibCnt)} 筆）</button>
             </div>
           `;
         } else {
           listEl.innerHTML = `
             <div class="radar-empty-box">
-              <div>目前複合篩選條件下無符合之國內落差評估案件（0 筆）。</div>
+              <div>目前複合篩選條件（${esc(periodLabel)}）下無符合之國內落差評估案件（0 筆）。</div>
               <button type="button" class="btn-radar-reset js-radar-reset-inline">重設所有篩選條件</button>
             </div>
           `;
@@ -6321,7 +6365,7 @@
         const subGroups = buildFilteredSubstanceGroups(rows, anchorStr);
         const matchSummary = document.getElementById("radar-match-summary");
         if (matchSummary) {
-          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：彙整為 ${fmtNum(subGroups.length)} 組物質／家族（涵蓋 ${fmtNum(rows.length)} 筆動態）${delibHiddenNote}`;
+          matchSummary.textContent = `目前視角（${getViewDisplayLabel()}｜${periodLabel}）：彙整為 ${fmtNum(subGroups.length)} 組物質／家族（涵蓋 ${fmtNum(rows.length)} 筆動態）${delibHiddenNote}`;
         }
         listEl.innerHTML = renderSubstanceRollupHtml(subGroups, anchorStr);
         return;
@@ -6329,7 +6373,7 @@
 
       const matchSummary = document.getElementById("radar-match-summary");
       if (matchSummary) {
-        matchSummary.textContent = `目前視角（${getViewDisplayLabel()}）：顯示 ${fmtNum(rows.length)} 筆國際法規動態${delibHiddenNote}`;
+        matchSummary.textContent = `目前視角（${getViewDisplayLabel()}｜${periodLabel}）：顯示 ${fmtNum(rows.length)} 筆國際法規動態${delibHiddenNote}`;
       }
 
       listEl.innerHTML = rows.map((r) => {
@@ -6338,7 +6382,7 @@
         const groupTagHtml = buildGroupCaseTagHtml(r, gap);
         const rawPub = String(r.page_updated || "").trim();
         const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
-        const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
+        const pubDatePills = buildPubDatePillsHtml(r, anchorStr);
         const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
         const matchedSet = new Set(gap.matched_cas);
         const casArr = Array.isArray(r.mentioned_cas) ? r.mentioned_cas : [];
@@ -6376,7 +6420,7 @@
               <div class="radar-case-badges">
                 <span class="gap-pill-btn ${meta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${meta.dotClass}"></span><span>${esc(meta.fullLabel)}</span></span>
                 ${groupTagHtml}
-                <span class="meta-pill pill-date" title="發布／頁面更新日期">${esc(pubDate)}</span>
+                ${pubDatePills}
                 <span class="meta-pill pill-source">${esc(r.source)}</span>
                 ${effDateRaw ? `<span class="meta-pill pill-effective">生效：${esc(effDateRaw)}</span>` : ""}
                 <span class="meta-pill ${r.color === "red" ? "pill-cat-red" : "pill-cat-yellow"}">${esc(r.sub_category)}</span>
@@ -6553,7 +6597,7 @@
           const rGroupTag = buildGroupCaseTagHtml(r, rGap);
           const rawPub = String(r.page_updated || "").trim();
           const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
-          const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
+          const pubDatePills = buildPubDatePillsHtml(r, anchorStr);
           const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
           return `
             <div class="sub-rollup-rec-item">
@@ -6561,7 +6605,7 @@
                 <div class="radar-case-badges">
                   <span class="gap-pill-btn ${rMeta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${rMeta.dotClass}"></span><span>${esc(rMeta.shortLabel)}</span></span>
                   ${rGroupTag}
-                  <span class="meta-pill pill-date">${esc(pubDate)}</span>
+                  ${pubDatePills}
                   <span class="meta-pill pill-source">${esc(r.source)}</span>
                   ${effDateRaw ? `<span class="meta-pill pill-effective">生效：${esc(effDateRaw)}</span>` : ""}
                   <span class="meta-pill ${r.color === "red" ? "pill-cat-red" : "pill-cat-yellow"}">${esc(r.sub_category)}</span>
@@ -6590,7 +6634,7 @@
                 </div>
                 <div class="sub-rollup-metrics">
                   <span class="meta-pill pill-source">關聯動態：${fmtNum(g.records.length)} 筆（${fmtNum(g.sources.size)} 機構）</span>
-                  <span class="meta-pill pill-date">最新發布：${esc(g.latestDate || "未標註")}</span>
+                  <span class="meta-pill pill-date">最新動態：${esc(g.latestDate || "未標註")}</span>
                   <span class="sub-rollup-chevron" aria-hidden="true">▼</span>
                 </div>
               </div>
@@ -6643,7 +6687,7 @@
       const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
       const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
-      const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
+      const pubDatePills = buildPubDatePillsHtml(r, anchorStr, { prefix: "發布：" });
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
 
       const headBadges = document.getElementById("gap-drawer-head-badges");
@@ -6655,7 +6699,7 @@
           <span class="gap-pill-btn ${meta.pillClass}" style="pointer-events:none;"><span class="gap-dot ${meta.dotClass}"></span><span>${esc(meta.fullLabel)}</span></span>
           ${groupTagHtml}
           <span class="meta-pill pill-source">${esc(r.source)}</span>
-          <span class="meta-pill pill-date">發布：${esc(pubDate)}</span>
+          ${pubDatePills}
           ${effDateRaw ? `<span class="meta-pill pill-effective">預計生效：${esc(effDateRaw)}</span>` : ""}
         `;
       }
@@ -7246,6 +7290,7 @@
           renderKpisAndOverview();
           renderCategoryGrid();
           renderFilteredSections();
+          renderRadarWorkspace();
         });
       });
     }
