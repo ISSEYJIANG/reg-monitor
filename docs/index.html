@@ -5711,8 +5711,8 @@
 
       const totalPages = activeSources.reduce((acc, s) => acc + s.page_count, 0);
       const totalAtts = activeSources.reduce((acc, s) => acc + s.attachment_count, 0);
-      const redCount = activePeriodRecs.filter((r) => r.color === "red").length;
-      const yellowCount = activePeriodRecs.filter((r) => r.color === "yellow").length;
+      const redCount = applyIntlFilters(activePeriodRecs, { colorFilter: "red" }).length;
+      const yellowCount = applyIntlFilters(activePeriodRecs, { colorFilter: "yellow" }).length;
 
       // Sync risk-level dropdown option counts & PFAS pill count with current view + active time range
       syncPfasFocusButton(activePeriodRecs);
@@ -5949,12 +5949,12 @@
         `法規動態 8 大類別統計與定義（${getViewDisplayLabel()}｜${periodLabel}）`;
 
       document.getElementById("cat-grid-8").innerHTML = DATA.categories.map((cat) => {
-        const cnt = activePeriodRecs.filter((r) => r.sub_category === cat.name).length;
+        const cnt = applyIntlFilters(activePeriodRecs, { selectedCats: new Set([cat.name]) }).length;
         const isRed = cat.color === "red";
         const isSel = state.selectedCats.has(cat.name);
         const activeCls = isSel ? (isRed ? "active-red" : "active-yellow") : "";
         return `
-          <button type="button" class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"} ${activeCls}" data-intl-cat="${esc(cat.name)}" data-intl-cat-color="${isRed ? "red" : "yellow"}" aria-pressed="${String(isSel)}" title="點擊篩選下方「${esc(cat.name)}」類別動態（支援多選，再次點擊取消）">
+          <button type="button" class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"} ${activeCls}" data-intl-cat="${esc(cat.name)}" data-intl-cat-color="${isRed ? "red" : "yellow"}" aria-pressed="${String(isSel)}" title="點擊鎖定下方「${esc(cat.name)}」類別動態（再次點擊恢復全部；如需多選請使用下方下拉選單）">
             <div class="cat-card-head">
               <div class="cat-card-title"><span class="dot ${isRed ? "dot-red" : "dot-yellow"}"></span>${esc(cat.name)}</div>
               <div class="${isRed ? "cat-card-num-red" : "cat-card-num-yellow"}">${fmtNum(cnt)}<span class="cat-card-unit">筆</span></div>
@@ -5963,6 +5963,47 @@
           </button>
         `;
       }).join("");
+    }
+
+    function applyIntlFilters(rows, opts = {}) {
+      const {
+        pfasOnly = false,
+        colorFilter = "all",
+        selectedCats = null,
+        keyword = "",
+      } = opts;
+      let out = Array.isArray(rows) ? rows.slice() : [];
+      if (pfasOnly) {
+        out = out.filter(isPfasRecord);
+      }
+      if (colorFilter === "red") {
+        out = out.filter((r) => r.color === "red");
+      } else if (colorFilter === "yellow") {
+        out = out.filter((r) => r.color === "yellow");
+      }
+      if (selectedCats && selectedCats.size > 0) {
+        out = out.filter((r) => selectedCats.has(r.sub_category));
+      }
+      const kw = String(keyword || "").trim().toLowerCase();
+      if (kw) {
+        out = out.filter((r) =>
+          (r.title || "").toLowerCase().includes(kw) ||
+          (r.sub_category || "").toLowerCase().includes(kw) ||
+          (r.summary || "").toLowerCase().includes(kw) ||
+          (r.action || "").toLowerCase().includes(kw) ||
+          (r.source || "").toLowerCase().includes(kw)
+        );
+      }
+      return out;
+    }
+
+    function clearIntlAuxFilters() {
+      state.pfasOnly = false;
+      state.keyword = "";
+      const kwEl = document.getElementById("keyword-input");
+      if (kwEl && kwEl.value) kwEl.value = "";
+      syncSearchClearBtn();
+      syncPfasFocusButton(null);
     }
 
     function syncIntlCardActiveStates() {
@@ -5988,30 +6029,12 @@
     }
 
     function getFilteredData() {
-      let filtered = getViewRecords().slice();
-      if (state.pfasOnly) {
-        filtered = filtered.filter(isPfasRecord);
-      }
-      if (state.colorFilter === "red") {
-        filtered = filtered.filter((r) => r.color === "red");
-      } else if (state.colorFilter === "yellow") {
-        filtered = filtered.filter((r) => r.color === "yellow");
-      }
-
-      if (state.selectedCats.size > 0) {
-        filtered = filtered.filter((r) => state.selectedCats.has(r.sub_category));
-      }
-
-      const kw = state.keyword.trim().toLowerCase();
-      if (kw) {
-        filtered = filtered.filter((r) =>
-          (r.title || "").toLowerCase().includes(kw) ||
-          (r.sub_category || "").toLowerCase().includes(kw) ||
-          (r.summary || "").toLowerCase().includes(kw) ||
-          (r.action || "").toLowerCase().includes(kw) ||
-          (r.source || "").toLowerCase().includes(kw)
-        );
-      }
+      let filtered = applyIntlFilters(getViewRecords(), {
+        pfasOnly: state.pfasOnly,
+        colorFilter: state.colorFilter,
+        selectedCats: state.selectedCats,
+        keyword: state.keyword,
+      });
 
       filtered = sortRecordsThreeTier(filtered);
 
@@ -7267,20 +7290,13 @@
         if (intlColorBtn) {
           const nextColor = intlColorBtn.getAttribute("data-intl-color");
           if (nextColor) {
-            state.colorFilter = state.colorFilter === nextColor ? "all" : nextColor;
-            if (state.colorFilter !== "all" && state.selectedCats.size > 0 && Array.isArray(DATA?.categories)) {
-              const allowedSet = new Set(
-                DATA.categories.filter((c) => c.color === state.colorFilter).map((c) => c.name)
-              );
-              let removed = false;
-              for (const c of [...state.selectedCats]) {
-                if (!allowedSet.has(c)) {
-                  state.selectedCats.delete(c);
-                  removed = true;
-                }
-              }
-              if (removed) renderCatChips();
-            }
+            const hadSubFilters =
+              state.selectedCats.size > 0 || state.pfasOnly || state.keyword.trim().length > 0;
+            const isCleanToggleOff = state.colorFilter === nextColor && !hadSubFilters;
+            state.colorFilter = isCleanToggleOff ? "all" : nextColor;
+            state.selectedCats.clear();
+            clearIntlAuxFilters();
+            renderCatChips();
             state.archiveLimit = ARCHIVE_PAGE_SIZE;
             renderFilteredSections();
           }
@@ -7289,15 +7305,18 @@
         const intlCatBtn = e.target.closest("[data-intl-cat]");
         if (intlCatBtn) {
           const catName = intlCatBtn.getAttribute("data-intl-cat");
-          const catColor = intlCatBtn.getAttribute("data-intl-cat-color");
           if (catName) {
-            if (state.selectedCats.has(catName)) {
-              state.selectedCats.delete(catName);
-            } else {
+            const isOnlyThisCatClean =
+              state.selectedCats.size === 1 &&
+              state.selectedCats.has(catName) &&
+              state.colorFilter === "all" &&
+              !state.pfasOnly &&
+              state.keyword.trim().length === 0;
+            state.colorFilter = "all";
+            clearIntlAuxFilters();
+            state.selectedCats.clear();
+            if (!isOnlyThisCatClean) {
               state.selectedCats.add(catName);
-              if (state.colorFilter !== "all" && catColor && catColor !== state.colorFilter) {
-                state.colorFilter = "all";
-              }
             }
             state.archiveLimit = ARCHIVE_PAGE_SIZE;
             renderCatChips();
