@@ -6687,6 +6687,8 @@
       const anchorStr = getAnchorDateStr();
       const rawPub = String(r.page_updated || "").trim();
       const isFuturePub = /^\d{4}-\d{2}-\d{2}$/.test(rawPub) && rawPub > anchorStr;
+      const pubDate = (!rawPub || isFuturePub) ? "未標註" : rawPub;
+      const dateInfo = getRecordFilterDateInfo(r, anchorStr);
       const pubDatePills = buildPubDatePillsHtml(r, anchorStr, { prefix: "發布：" });
       const effDateRaw = String(r.effective_date || "").trim() || (isFuturePub ? rawPub : "");
 
@@ -6781,7 +6783,7 @@
             <a class="reg-link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="font-size:0.78rem;">官方原文連結 ↗</a>
           </div>
           <div class="drawer-kv-list">
-            <div><span class="drawer-kv-label">發布／修訂日（時間篩選基準）</span>${esc(pubDate)}</div>
+            <div><span class="drawer-kv-label">發布／修訂日（時間篩選基準）</span>${esc(pubDate)}${dateInfo.isFallback ? `（依巡查日 ${esc(dateInfo.date)} 篩選）` : ""}</div>
             <div><span class="drawer-kv-label">法規預計生效日</span>${esc(effDateRaw || "原文未標註")}</div>
             <div><span class="drawer-kv-label">國際濃度／暴露限值</span>${esc(r.intl_limits || "原文未載明具體限值")}</div>
             <div>
