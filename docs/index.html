@@ -1317,11 +1317,39 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text-primary);
+      cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 10px;
       box-shadow: var(--shadow-card);
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+    }
+
+    .kpi-focus-card:hover {
+      background: var(--bg-card-hover);
+      transform: translateY(-1px);
+    }
+
+    .kpi-focus-card:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);
+    }
+
+    .kpi-focus-card.active-red {
+      border-color: var(--risk-red);
+      background: var(--bg-card-hover);
+      box-shadow: 0 0 0 1px var(--risk-red-border), var(--shadow-card);
+    }
+
+    .kpi-focus-card.active-yellow {
+      border-color: var(--risk-yellow);
+      background: var(--bg-card-hover);
+      box-shadow: 0 0 0 1px var(--risk-yellow-border), var(--shadow-card);
     }
 
     .kpi-card-top {
@@ -1397,11 +1425,39 @@
       border-radius: 11px;
       padding: 12px 14px 11px;
       border: 1px solid var(--border);
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text-primary);
+      cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       box-shadow: var(--shadow-card);
       min-width: 0;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+    }
+
+    .cat-card:hover {
+      background: var(--bg-card-hover);
+      transform: translateY(-1px);
+    }
+
+    .cat-card:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);
+    }
+
+    .cat-card.active-red {
+      border-color: var(--risk-red);
+      background: var(--bg-card-hover);
+      box-shadow: 0 0 0 1px var(--risk-red-border), var(--shadow-card);
+    }
+
+    .cat-card.active-yellow {
+      border-color: var(--risk-yellow);
+      background: var(--bg-card-hover);
+      box-shadow: 0 0 0 1px var(--risk-yellow-border), var(--shadow-card);
     }
 
     .cat-card-red {
@@ -5739,22 +5795,24 @@
         healthBadgeBtn.setAttribute("aria-label", `${healthLabelEl.textContent}（${ariaDetail}），點擊展開各國／機構監測狀態總表`);
       }
 
-      // Focused 2 KPI Cards (Strictly synced with selected view + active time range)
+      // Focused 2 KPI Cards (Strictly synced with selected view + active time range, clickable to filter below)
+      const isRedActive = state.colorFilter === "red";
+      const isYellowActive = state.colorFilter === "yellow";
       document.getElementById("kpi-grid").innerHTML = `
-        <div class="kpi-focus-card kpi-focus-red">
+        <button type="button" class="kpi-focus-card kpi-focus-red ${isRedActive ? "active-red" : ""}" data-intl-color="red" aria-pressed="${String(isRedActive)}" title="點擊篩選下方「紅色警示」動態（再次點擊取消）">
           <div class="kpi-card-top">
             <div class="kpi-label"><span class="dot dot-red"></span><span>紅色警示（管制動態）</span><span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
             <div class="kpi-value kpi-value-red">${fmtNum(redCount)}<span class="kpi-unit">筆</span></div>
           </div>
           <div class="kpi-sub">管制加嚴、新增列管、REACH 附錄 17、PFAS 清單與豁免到期</div>
-        </div>
-        <div class="kpi-focus-card kpi-focus-yellow">
+        </button>
+        <button type="button" class="kpi-focus-card kpi-focus-yellow ${isYellowActive ? "active-yellow" : ""}" data-intl-color="yellow" aria-pressed="${String(isYellowActive)}" title="點擊篩選下方「黃色關注」動態（再次點擊取消）">
           <div class="kpi-card-top">
             <div class="kpi-label"><span class="dot dot-yellow"></span><span>黃色關注（程序動態）</span><span class="kpi-scope-chip">${esc(periodLabel)}</span></div>
             <div class="kpi-value kpi-value-yellow">${fmtNum(yellowCount)}<span class="kpi-unit">筆</span></div>
           </div>
           <div class="kpi-sub">締約方會議預告、修法草案討論與官方公眾諮詢</div>
-        </div>
+        </button>
       `;
 
       const overviewEl = document.getElementById("overview-section");
@@ -5893,16 +5951,40 @@
       document.getElementById("cat-grid-8").innerHTML = DATA.categories.map((cat) => {
         const cnt = activePeriodRecs.filter((r) => r.sub_category === cat.name).length;
         const isRed = cat.color === "red";
+        const isSel = state.selectedCats.has(cat.name);
+        const activeCls = isSel ? (isRed ? "active-red" : "active-yellow") : "";
         return `
-          <div class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"}">
+          <button type="button" class="cat-card ${isRed ? "cat-card-red" : "cat-card-yellow"} ${activeCls}" data-intl-cat="${esc(cat.name)}" data-intl-cat-color="${isRed ? "red" : "yellow"}" aria-pressed="${String(isSel)}" title="點擊篩選下方「${esc(cat.name)}」類別動態（支援多選，再次點擊取消）">
             <div class="cat-card-head">
               <div class="cat-card-title"><span class="dot ${isRed ? "dot-red" : "dot-yellow"}"></span>${esc(cat.name)}</div>
               <div class="${isRed ? "cat-card-num-red" : "cat-card-num-yellow"}">${fmtNum(cnt)}<span class="cat-card-unit">筆</span></div>
             </div>
             <div class="cat-card-desc">${esc(cat.desc)}</div>
-          </div>
+          </button>
         `;
       }).join("");
+    }
+
+    function syncIntlCardActiveStates() {
+      const colorSel = document.getElementById("color-filter");
+      if (colorSel && colorSel.value !== state.colorFilter) {
+        colorSel.value = state.colorFilter;
+      }
+      document.querySelectorAll("[data-intl-color]").forEach((btn) => {
+        const col = btn.getAttribute("data-intl-color");
+        const isAct = state.colorFilter === col;
+        btn.classList.toggle("active-red", isAct && col === "red");
+        btn.classList.toggle("active-yellow", isAct && col === "yellow");
+        btn.setAttribute("aria-pressed", String(isAct));
+      });
+      document.querySelectorAll("[data-intl-cat]").forEach((btn) => {
+        const cat = btn.getAttribute("data-intl-cat");
+        const col = btn.getAttribute("data-intl-cat-color");
+        const isAct = state.selectedCats.has(cat);
+        btn.classList.toggle("active-red", isAct && col === "red");
+        btn.classList.toggle("active-yellow", isAct && col === "yellow");
+        btn.setAttribute("aria-pressed", String(isAct));
+      });
     }
 
     function getFilteredData() {
@@ -6015,6 +6097,7 @@
     }
 
     function renderFilteredSections() {
+      syncIntlCardActiveStates();
       const filteredData = getFilteredData();
       renderRecordsSection(filteredData);
       syncWorkspaceTabs(filteredData);
@@ -7178,6 +7261,48 @@
           const recId = drawerTrigger.getAttribute("data-rec-id");
           const subId = drawerTrigger.getAttribute("data-sub-id") || null;
           if (recId !== null) openGapDrawer(recId, subId);
+          return;
+        }
+        const intlColorBtn = e.target.closest("[data-intl-color]");
+        if (intlColorBtn) {
+          const nextColor = intlColorBtn.getAttribute("data-intl-color");
+          if (nextColor) {
+            state.colorFilter = state.colorFilter === nextColor ? "all" : nextColor;
+            if (state.colorFilter !== "all" && state.selectedCats.size > 0 && Array.isArray(DATA?.categories)) {
+              const allowedSet = new Set(
+                DATA.categories.filter((c) => c.color === state.colorFilter).map((c) => c.name)
+              );
+              let removed = false;
+              for (const c of [...state.selectedCats]) {
+                if (!allowedSet.has(c)) {
+                  state.selectedCats.delete(c);
+                  removed = true;
+                }
+              }
+              if (removed) renderCatChips();
+            }
+            state.archiveLimit = ARCHIVE_PAGE_SIZE;
+            renderFilteredSections();
+          }
+          return;
+        }
+        const intlCatBtn = e.target.closest("[data-intl-cat]");
+        if (intlCatBtn) {
+          const catName = intlCatBtn.getAttribute("data-intl-cat");
+          const catColor = intlCatBtn.getAttribute("data-intl-cat-color");
+          if (catName) {
+            if (state.selectedCats.has(catName)) {
+              state.selectedCats.delete(catName);
+            } else {
+              state.selectedCats.add(catName);
+              if (state.colorFilter !== "all" && catColor && catColor !== state.colorFilter) {
+                state.colorFilter = "all";
+              }
+            }
+            state.archiveLimit = ARCHIVE_PAGE_SIZE;
+            renderCatChips();
+            renderFilteredSections();
+          }
           return;
         }
         const kpiBtn = e.target.closest("[data-radar-kpi]");
