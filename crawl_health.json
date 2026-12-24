@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-21 13:44",
+  "checked_at": "2026-12-24 10:17",
   "sources": {
     "汞水俣公約 Minamata Convention": {
       "source": "汞水俣公約 Minamata Convention",
@@ -7,7 +7,7 @@
       "fetch_channel": "manual_review",
       "status": "manual_review",
       "label": "手動檢視",
-      "note": "官網設有防爬蟲驗證（HTTP 403 Cloudflare）｜下次排程自動重試｜最後探測：2026-12-21 13:44",
+      "note": "官網設有防爬蟲驗證（HTTP 403 Cloudflare）｜下次排程自動重試｜最後探測：2026-12-24 10:17",
       "http_status": 403,
       "observed_count": 0,
       "prev_success_count": 10,
@@ -16,8 +16,8 @@
       "errors": [],
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Cloudflare）",
-      "last_direct_probe_at": "2026-12-21 13:44",
-      "checked_at": "2026-12-21 13:44",
+      "last_direct_probe_at": "2026-12-24 10:17",
+      "checked_at": "2026-12-24 10:17",
       "prefixes_sig": "8d85bb54deb8"
     },
     "斯德哥爾摩公約": {
@@ -33,8 +33,8 @@
       "last_success_count": 99,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "4f53cda18c2b"
     },
     "鹿特丹公約 Rotterdam Convention": {
@@ -50,8 +50,8 @@
       "last_success_count": 25,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "6318d32df14c"
     },
     "美國 US EPA": {
@@ -62,17 +62,17 @@
       "label": "正常",
       "note": "正常（HTTP 200）",
       "http_status": 200,
-      "observed_count": 2085,
+      "observed_count": 2078,
       "prev_success_count": 2085,
-      "last_success_count": 2085,
+      "last_success_count": 2078,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.epa.gov/sitemap.xml": {
-          "etag": "W/\"1797828314\"",
-          "last_modified": "Mon, 21 Dec 2026 04:45:14 GMT"
+          "etag": "W/\"1798075622\"",
+          "last_modified": "Thu, 24 Dec 2026 01:27:02 GMT"
         }
       },
       "prefixes_sig": "d6611ce67e74"
@@ -90,8 +90,8 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "425ed14fc0cc"
     },
     "美國國會法案 Congress.gov (H.R. 8016)": {
@@ -107,8 +107,8 @@
       "last_success_count": 1,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.govinfo.gov/bulkdata/BILLSTATUS/119/hr/BILLSTATUS-119hr8016.xml": {
           "last_modified": "Fri, 28 Aug 2026 08:35:28 GMT"
@@ -129,8 +129,8 @@
       "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "c33371e71d70"
     },
     "韓國化學物質安全院 NICS": {
@@ -146,8 +146,8 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "4e140192afff"
     },
     "韓國 K-REACH 資訊系統": {
@@ -163,8 +163,8 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "4b8ec8908f36"
     },
     "澳洲環境部 IChEMS": {
@@ -180,12 +180,12 @@
       "last_success_count": 25,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.dcceew.gov.au/environment/protection/chemicals-management/national-standard": {
-          "etag": "\"1797832331\"",
-          "last_modified": "Mon, 21 Dec 2026 05:52:11 GMT"
+          "etag": "\"1798079122\"",
+          "last_modified": "Thu, 24 Dec 2026 02:25:22 GMT"
         }
       },
       "prefixes_sig": "c16557477faa"
@@ -203,13 +203,13 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.industrialchemicals.gov.au/news/rss.xml": {
-          "etag": "\"1797832417\"",
-          "last_modified": "Mon, 21 Dec 2026 05:53:37 GMT",
-          "last_item_count": 249
+          "etag": "\"1798079193\"",
+          "last_modified": "Thu, 24 Dec 2026 02:26:33 GMT",
+          "last_item_count": 251
         }
       },
       "prefixes_sig": "0c2d4df48b54"
@@ -227,25 +227,46 @@
       "last_success_count": 11,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "ed774cddcb37"
     },
     "日本 e-Gov 法令 API（化審法・毒劇法）": {
       "source": "日本 e-Gov 法令 API（化審法・毒劇法）",
       "mode": "api",
       "fetch_channel": "official_api",
-      "status": "ok",
-      "label": "正常",
-      "note": "運作正常（官方 API）",
-      "http_status": 200,
-      "observed_count": 3,
+      "status": "error",
+      "label": "連線異常",
+      "note": "連線逾時（Timeout）官網暫時無法連線（本次僅抓到 0 頁／上次 3 頁，已保留既有基準）",
+      "http_status": null,
+      "observed_count": 0,
       "prev_success_count": 3,
       "last_success_count": 3,
-      "failure_count": 0,
-      "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "failure_count": 3,
+      "errors": [
+        {
+          "url": "https://laws.e-gov.go.jp/api/2/law_revisions/349CO0000000202",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時（Timeout）官網暫時無法連線"
+        },
+        {
+          "url": "https://laws.e-gov.go.jp/api/2/law_revisions/348AC0000000117",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時（Timeout）官網暫時無法連線"
+        },
+        {
+          "url": "https://laws.e-gov.go.jp/api/2/law_revisions/340CO0000000002",
+          "http_status": null,
+          "error_type": "timeout",
+          "reason": "連線逾時（Timeout）官網暫時無法連線"
+        }
+      ],
+      "checked_at": "2026-12-24 10:17",
+      "diagnosis": "timeout",
+      "diagnosis_reason": "連線逾時（Timeout）官網暫時無法連線",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "b11beeba9407"
     },
     "日本厚生勞動省 MHLW": {
@@ -256,18 +277,18 @@
       "label": "正常",
       "note": "運作正常（官方 RSS）",
       "http_status": 200,
-      "observed_count": 165,
-      "prev_success_count": 148,
-      "last_success_count": 165,
+      "observed_count": 161,
+      "prev_success_count": 165,
+      "last_success_count": 161,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.mhlw.go.jp/stf/news.rdf": {
-          "etag": "\"11caa-6631e3e3d0548\"",
-          "last_modified": "Mon, 21 Dec 2026 05:36:44 GMT",
-          "last_item_count": 165
+          "etag": "\"11428-66357d0f3bfba\"",
+          "last_modified": "Thu, 24 Dec 2026 02:17:59 GMT",
+          "last_item_count": 161
         }
       },
       "prefixes_sig": "7e5c1b693489"
@@ -278,19 +299,19 @@
       "fetch_channel": "direct_html",
       "status": "ok",
       "label": "正常",
-      "note": "無異動（HTTP 304）",
+      "note": "無異動（HTTP 304，共驗證 8 頁）",
       "http_status": 304,
       "observed_count": 8,
       "prev_success_count": 8,
       "last_success_count": 8,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.env.go.jp/press/chemi/index.html": {
           "etag": "\"b404d895a12b2011834b9361777f0671\"",
-          "last_modified": "Fri, 18 Dec 2026 07:00:47 GMT"
+          "last_modified": "Wed, 23 Dec 2026 04:36:01 GMT"
         }
       },
       "prefixes_sig": "5227c7742a1a"
@@ -301,7 +322,7 @@
       "fetch_channel": "manual_review",
       "status": "manual_review",
       "label": "手動檢視",
-      "note": "官網設有防爬蟲驗證（HTTP 202 AWS WAF）｜下次排程自動重試｜最後探測：2026-12-17 09:59",
+      "note": "官網設有防爬蟲驗證（HTTP 202 AWS WAF）｜下次排程自動重試｜最後探測：2026-12-24 10:17",
       "http_status": 202,
       "observed_count": 0,
       "prev_success_count": 47,
@@ -310,8 +331,8 @@
       "errors": [],
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 202 AWS WAF）",
-      "last_direct_probe_at": "2026-12-17 09:59",
-      "checked_at": "2026-12-21 13:44",
+      "last_direct_probe_at": "2026-12-24 10:17",
+      "checked_at": "2026-12-24 10:17",
       "prefixes_sig": "51aaccb379d6"
     },
     "歐洲化學品管理局 ECHA": {
@@ -320,7 +341,7 @@
       "fetch_channel": "manual_review",
       "status": "manual_review",
       "label": "手動檢視",
-      "note": "官網設有防爬蟲驗證（HTTP 403 Azure WAF）｜下次排程自動重試｜最後探測：2026-12-17 09:59",
+      "note": "官網設有防爬蟲驗證（HTTP 403 Azure WAF）｜下次排程自動重試｜最後探測：2026-12-24 10:17",
       "http_status": 403,
       "observed_count": 0,
       "prev_success_count": 0,
@@ -329,8 +350,8 @@
       "errors": [],
       "diagnosis": "anti_bot_block",
       "diagnosis_reason": "防爬蟲封鎖（HTTP 403 Azure WAF）",
-      "last_direct_probe_at": "2026-12-17 09:59",
-      "checked_at": "2026-12-21 13:44",
+      "last_direct_probe_at": "2026-12-24 10:17",
+      "checked_at": "2026-12-24 10:17",
       "prefixes_sig": "226b649c89cb"
     },
     "歐盟官方公報網 EUR-Lex": {
@@ -346,25 +367,58 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "45bba662fc09"
     },
     "歐盟化學品資料庫 ECHA Chem": {
       "source": "歐盟化學品資料庫 ECHA Chem",
       "mode": "api",
       "fetch_channel": "official_api",
-      "status": "ok",
-      "label": "正常",
-      "note": "運作正常（官方 API）",
-      "http_status": 200,
-      "observed_count": 5,
+      "status": "error",
+      "label": "連線異常",
+      "note": "HTTP 502 官網暫時無法連線（本次僅抓到 0 頁／上次 5 頁，已保留既有基準）",
+      "http_status": 502,
+      "observed_count": 0,
       "prev_success_count": 5,
       "last_success_count": 5,
-      "failure_count": 0,
-      "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "failure_count": 5,
+      "errors": [
+        {
+          "url": "https://chem.echa.europa.eu/api-obligation-list/v1/candidateList?pageIndex=1&pageSize=10&orderBy=dateOfInclusion&orderType=desc",
+          "http_status": 502,
+          "error_type": "transient_server_error",
+          "reason": "HTTP 502 官網暫時無法連線"
+        },
+        {
+          "url": "https://chem.echa.europa.eu/api-obligation-list/v1/authorisationList?pageIndex=1&pageSize=10&orderBy=entryNumber&orderType=desc",
+          "http_status": 502,
+          "error_type": "transient_server_error",
+          "reason": "HTTP 502 官網暫時無法連線"
+        },
+        {
+          "url": "https://chem.echa.europa.eu/api-obligation-list/v1/restrictionList?pageIndex=1&pageSize=10&orderBy=entryNumber&orderType=desc",
+          "http_status": 502,
+          "error_type": "transient_server_error",
+          "reason": "HTTP 502 官網暫時無法連線"
+        },
+        {
+          "url": "https://chem.echa.europa.eu/api-obligation-list/v1/popsList?pageIndex=1&pageSize=10&orderBy=dateOfInclusion&orderType=desc",
+          "http_status": 502,
+          "error_type": "transient_server_error",
+          "reason": "HTTP 502 官網暫時無法連線"
+        },
+        {
+          "url": "https://chem.echa.europa.eu/api-harmonised-list/v1?pageIndex=1&pageSize=10&orderBy=effectiveDate&orderType=desc",
+          "http_status": 502,
+          "error_type": "transient_server_error",
+          "reason": "HTTP 502 官網暫時無法連線"
+        }
+      ],
+      "checked_at": "2026-12-24 10:17",
+      "diagnosis": "transient_server_error",
+      "diagnosis_reason": "HTTP 502 官網暫時無法連線",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "4164596bb4a2"
     },
     "歐盟執委會 European Commission": {
@@ -380,8 +434,8 @@
       "last_success_count": 30,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://commission.europa.eu/node/2/rss_en": {
           "last_item_count": 30
@@ -402,8 +456,8 @@
       "last_success_count": 15,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://environment.ec.europa.eu/node/686/rss_en": {
           "last_item_count": 30
@@ -424,8 +478,8 @@
       "last_success_count": 6,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "prefixes_sig": "ac9c2e25bb81"
     },
     "英國 UK REACH (GOV.UK / HSE)": {
@@ -434,22 +488,22 @@
       "fetch_channel": "official_rss",
       "status": "ok",
       "label": "正常",
-      "note": "運作正常（官方 RSS｜無異動 HTTP 304）",
-      "http_status": 304,
+      "note": "運作正常（官方 RSS）",
+      "http_status": 200,
       "observed_count": 20,
       "prev_success_count": 20,
       "last_success_count": 20,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.gov.uk/search/all.atom?keywords=%22UK+REACH%22&organisations%5B%5D=health-and-safety-executive&organisations%5B%5D=department-for-environment-food-rural-affairs&order=updated-newest": {
           "etag": "W/\"ef2fd44eb912b4f4b9f0001826fea6ae\"",
           "last_item_count": 10
         },
         "https://www.gov.uk/search/all.atom?level_one_taxon=3cf97f69-84de-41ae-bc7b-7e2cc238fa58&level_two_taxon=22ad4441-9fb5-447b-950c-bf33466b31bb&order=updated-newest": {
-          "etag": "W/\"eee0850406acb659fa15844d8a480d43\"",
+          "etag": "W/\"fbaa7eaeba0554a04f1e8034db62f588\"",
           "last_item_count": 10
         }
       },
@@ -468,8 +522,8 @@
       "last_success_count": 48,
       "failure_count": 0,
       "errors": [],
-      "checked_at": "2026-12-21 13:44",
-      "last_direct_probe_at": "2026-12-21 13:44",
+      "checked_at": "2026-12-24 10:17",
+      "last_direct_probe_at": "2026-12-24 10:17",
       "entry_validators": {
         "https://www.legislation.gov.uk/uksi?title=REACH": {
           "last_modified": "Mon, 14 Dec 2026 23:59:59 GMT",
@@ -488,11 +542,11 @@
     }
   },
   "ai_audit": {
-    "changed_pages_detected": 5,
-    "ai_attempted": 5,
-    "ai_succeeded": 5,
-    "ai_irrelevant_filtered": 5,
-    "ai_no_substantive_filtered": 4,
+    "changed_pages_detected": 28,
+    "ai_attempted": 28,
+    "ai_succeeded": 28,
+    "ai_irrelevant_filtered": 28,
+    "ai_no_substantive_filtered": 23,
     "ai_relevant_matched": 0,
     "ai_archived": 0,
     "ai_failed": 0,
